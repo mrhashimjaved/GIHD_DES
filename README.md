@@ -35,6 +35,20 @@ There is no build system or package manager in this repository. The application 
 
 The login page stores the selected user and stream in `sessionStorage`. If `form.html` is opened without a DEO session, it redirects back to `login.html`. If `qc.html` is opened without a QC session, it redirects back to `login.html`.
 
+## Landing Dashboard
+
+`index.html` shows a live Supabase dashboard when the page loads.
+
+The dashboard displays:
+
+- Today's date.
+- Total submitted Stream A records.
+- Total submitted Stream B records.
+- Number of matched `Serial_No` pairs with no numeric/select differences.
+- Number of matched `Serial_No` pairs with at least one numeric/select difference.
+
+The query and comparison logic lives in `js/index.js`. It fetches `serial_no`, `stream`, and `numeric_data` from Supabase `records`, then compares matched Stream A/B pairs in the browser using Supabase client queries only.
+
 ## Registration And Login
 
 DEOs log in with their name, Stream A/B selection, and the default DEO password:

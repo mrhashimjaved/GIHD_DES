@@ -301,6 +301,19 @@ body::before {
   flex: 1; text-align: center;
   font-family: var(--mono); font-size: 11px; color: var(--text3);
 }
+.dashboard-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ice2);
+  margin-bottom: 14px;
+}
+.dashboard-status {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 12px;
+  text-align: center;
+}
 
 .stat-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
@@ -651,32 +664,36 @@ footer {
           <div class="card-dot card-dot-r"></div>
           <div class="card-dot card-dot-y"></div>
           <div class="card-dot card-dot-g"></div>
-          <div class="card-title-bar">DataEntryPro — Session</div>
+          <div class="card-title-bar">DataEntryPro - Live Dashboard</div>
         </div>
+
+        <div class="dashboard-date" id="dashboardDate">Date: --</div>
 
         <div class="stat-grid">
           <div class="stat-item">
-            <div class="stat-num">102</div>
-            <div class="stat-label">Variables</div>
+            <div class="stat-num" id="streamACount">--</div>
+            <div class="stat-label">Stream A Cases</div>
           </div>
           <div class="stat-item">
-            <div class="stat-num">60</div>
-            <div class="stat-label">Schools</div>
+            <div class="stat-num" id="streamBCount">--</div>
+            <div class="stat-label">Stream B Cases</div>
           </div>
           <div class="stat-item">
-            <div class="stat-num">2</div>
-            <div class="stat-label">Data Streams</div>
+            <div class="stat-num" id="noDiffCount">--</div>
+            <div class="stat-label">No Differences</div>
           </div>
           <div class="stat-item">
-            <div class="stat-num">0</div>
-            <div class="stat-label">Missing Allowed</div>
+            <div class="stat-num" id="diffCount">--</div>
+            <div class="stat-label">Differences</div>
           </div>
         </div>
 
         <div class="stream-row">
-          <div class="stream-pill">◉ Stream 1</div>
-          <div class="stream-pill stream-pill-2">◉ Stream 2</div>
+          <div class="stream-pill">Stream A</div>
+          <div class="stream-pill stream-pill-2">Stream B</div>
         </div>
+
+        <div class="dashboard-status" id="dashboardStatus">Loading live counts...</div>
 
         <div class="card-tools">
           <div class="tool-row">
@@ -862,5 +879,6 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
   });
 });
 </script>
+<script type="module" src="js/index.js"></script>
 </body>
 </html>
