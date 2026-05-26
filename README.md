@@ -12,6 +12,7 @@ The system is designed for Data Entry Operators (DEOs) entering questionnaire re
 |-- login.html        # DEO/QC sign-in, DEO registration, and stream selection
 |-- select.html       # Post-login category selection page
 |-- form.html         # Main data entry form and submit logic
+|-- placeholder.html  # Temporary page for planned modules not yet implemented
 |-- qc.html           # QC dashboard for Stream A/B comparison and export
 |-- js/               # Supabase, auth, DES storage, login, and QC modules
 |-- supabase_schema.sql # Supabase tables, seed users, and RLS policy template
@@ -55,7 +56,26 @@ The category handling logic lives in `js/select.js`. Selecting a category stores
 - `category_label`
 - `category_form`
 
-These values are saved in `sessionStorage` and included in submitted records as `category` and `category_label`. The current category mappings all route to `form.html` so the category can be captured immediately; when specialized EASE, attendance, or academic forms are added, update the relevant target in `js/select.js`.
+These values are saved in `sessionStorage` and included in submitted records as `category` and `category_label`.
+
+Current routing:
+
+- Usual Implementation MM&F routes to `form.html`.
+- Usual Implementation EASE routes to `placeholder.html`.
+- Attendance Data routes to `placeholder.html`.
+- Academic Record Data routes to `placeholder.html`.
+
+When specialized EASE, attendance, or academic forms are added, update the relevant target in `js/select.js`.
+
+The selection page also shows live tool counts from Supabase:
+
+- MMAPP
+- RCADS25
+- PSC35
+- Attendance Record
+- Academic Record
+
+Counts are calculated from `records.record_data.category` in the browser using Supabase client queries. Older records without a category are counted as MM&F records because the original DES form collected MMAPP and RCADS25.
 
 QC users also see a Quality Control Dashboard option on `select.html`.
 

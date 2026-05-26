@@ -24,9 +24,18 @@
   .eyebrow{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px;}
   h1{font-size:28px;font-weight:600;margin-bottom:8px;}
   .sub{font-size:14px;color:var(--text2);line-height:1.6;max-width:660px;}
+  .summary-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;margin:24px 0;}
+  .summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
+  .summary-title{font-size:14px;font-weight:600;color:var(--text);}
+  .summary-status{font-family:var(--mono);font-size:11px;color:var(--text2);}
+  .counts-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+  .count-item{border:1px solid var(--border);background:var(--surface2);border-radius:8px;padding:12px;min-height:82px;}
+  .count-label{font-size:11px;color:var(--text2);line-height:1.35;margin-bottom:8px;}
+  .count-value{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--accent);}
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;}
   .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:left;cursor:pointer;color:var(--text);transition:border-color .2s,transform .15s,background .2s;min-height:150px;}
   .card:hover{border-color:var(--accent);transform:translateY(-2px);background:#1d2231;}
+  .card.placeholder .tag{color:var(--warning);border-color:rgba(255,179,71,.3);}
   .card.qc{border-color:rgba(0,200,150,.35);}
   .tag{display:inline-flex;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);border:1px solid rgba(79,142,247,.25);border-radius:999px;padding:4px 8px;margin-bottom:14px;}
   .card-title{font-size:17px;font-weight:600;margin-bottom:8px;}
@@ -35,7 +44,8 @@
   .btn{border:1px solid var(--border);background:var(--surface2);color:var(--text2);border-radius:8px;padding:10px 14px;font-size:13px;text-decoration:none;cursor:pointer;}
   .btn:hover{border-color:var(--accent);color:var(--text);}
   .hidden{display:none!important;}
-  @media(max-width:720px){.grid{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}}
+  @media(max-width:900px){.counts-grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:720px){.grid,.counts-grid{grid-template-columns:1fr}.topbar,.summary-head{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -49,6 +59,35 @@
     <div class="eyebrow">Category Selection</div>
     <h1>Select data category</h1>
     <p class="sub">Choose the workflow you want to enter. The selected category is stored with the session and attached to submitted records.</p>
+  </section>
+
+  <section class="summary-panel" aria-labelledby="countsTitle">
+    <div class="summary-head">
+      <div class="summary-title" id="countsTitle">Tool counts</div>
+      <div class="summary-status" id="countsStatus">Loading counts...</div>
+    </div>
+    <div class="counts-grid">
+      <div class="count-item">
+        <div class="count-label">MMAPP</div>
+        <div class="count-value" id="countMmapp">--</div>
+      </div>
+      <div class="count-item">
+        <div class="count-label">RCADS25</div>
+        <div class="count-value" id="countRcads">--</div>
+      </div>
+      <div class="count-item">
+        <div class="count-label">PSC35</div>
+        <div class="count-value" id="countPsc">--</div>
+      </div>
+      <div class="count-item">
+        <div class="count-label">Attendance Record</div>
+        <div class="count-value" id="countAttendance">--</div>
+      </div>
+      <div class="count-item">
+        <div class="count-label">Academic Record</div>
+        <div class="count-value" id="countAcademic">--</div>
+      </div>
+    </div>
   </section>
 
   <section class="grid" id="categoryGrid"></section>
