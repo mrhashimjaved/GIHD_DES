@@ -83,7 +83,7 @@ QC users also see a Quality Control Dashboard option on `select.html`.
 
 `index.html` shows a live Supabase dashboard when the page loads.
 
-The top-left landing page brand displays `GIHD - Data Entry System (DES)`.
+The landing page browser title, top-left brand, dashboard card title, and footer now use GIHD DES naming. The top-left brand displays `GIHD - Data Entry System (DES)`.
 
 The dashboard displays:
 
