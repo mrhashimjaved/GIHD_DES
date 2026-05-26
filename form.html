@@ -599,6 +599,8 @@ const FORM_SECTIONS = [
 let currentDEO = null;
 let currentStream = null;
 let currentUserId = null;
+let currentCategory = null;
+let currentCategoryLabel = null;
 let submittedKeys = new Set();
 
 // ── INIT — read session set by login.html ─────────────────────
@@ -612,15 +614,19 @@ let submittedKeys = new Set();
 
   const deo    = sessionStorage.getItem('deo');
   const stream = sessionStorage.getItem('stream');
-  if (!deo || !stream || (desSession && desSession.role !== 'DEO')) {
+  const category = sessionStorage.getItem('category');
+  const categoryLabel = sessionStorage.getItem('category_label');
+  if (!deo || !stream || !category || (desSession && desSession.role !== 'DEO')) {
     // Not logged in — bounce back to login
-    window.location.href = 'login.html';
+    window.location.href = deo && stream ? 'select.html' : 'login.html';
     return;
   }
   currentDEO    = deo;
   currentStream = String(stream).toUpperCase() === '2' ? 'B' : String(stream).toUpperCase();
   if (currentStream !== 'A' && currentStream !== 'B') currentStream = 'A';
   currentUserId = desSession?.id || null;
+  currentCategory = category;
+  currentCategoryLabel = categoryLabel || category;
 
   // Update topbar
   document.getElementById('deoName').textContent   = currentDEO;
@@ -628,7 +634,7 @@ let submittedKeys = new Set();
   const badge = document.getElementById('streamBadge');
   badge.textContent  = 'Stream ' + currentStream;
   badge.className    = 'badge badge-stream' + (currentStream === 'A' ? '1' : '2');
-  document.getElementById('formTitle').textContent  = 'Data Entry — Stream ' + currentStream;
+  document.getElementById('formTitle').textContent  = currentCategoryLabel + ' — Stream ' + currentStream;
   document.getElementById('sbStream').textContent   = currentStream;
   document.getElementById('sbDeo').textContent      = currentDEO;
 
@@ -640,6 +646,9 @@ function doLogout() {
   sessionStorage.removeItem('deo');
   sessionStorage.removeItem('stream');
   sessionStorage.removeItem('des_user');
+  sessionStorage.removeItem('category');
+  sessionStorage.removeItem('category_label');
+  sessionStorage.removeItem('category_form');
   window.location.href = 'login.html';
 }
 
@@ -851,6 +860,8 @@ async function submitData(overwrite) {
     stream: currentStream,
     deo: currentDEO,
     deo_id: currentUserId,
+    category: currentCategory,
+    category_label: currentCategoryLabel,
     timestamp: new Date().toISOString(),
     overwrite: overwrite,
   };

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Select Category - Data Entry System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3350;
+    --accent:#4f8ef7; --accent2:#7c4dff; --success:#00c896;
+    --warning:#ffb347; --danger:#ff4d6d;
+    --text:#e8ecf4; --text2:#8892b0; --text3:#4a5568;
+    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:32px 20px;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(79,142,247,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .page{position:relative;z-index:1;max-width:980px;margin:0 auto;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px;}
+  .brand{font-family:var(--mono);font-weight:600;color:var(--accent);}
+  .session-pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;color:var(--text2);font-size:13px;}
+  .header{margin-bottom:24px;}
+  .eyebrow{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px;}
+  h1{font-size:28px;font-weight:600;margin-bottom:8px;}
+  .sub{font-size:14px;color:var(--text2);line-height:1.6;max-width:660px;}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:left;cursor:pointer;color:var(--text);transition:border-color .2s,transform .15s,background .2s;min-height:150px;}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px);background:#1d2231;}
+  .card.qc{border-color:rgba(0,200,150,.35);}
+  .tag{display:inline-flex;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);border:1px solid rgba(79,142,247,.25);border-radius:999px;padding:4px 8px;margin-bottom:14px;}
+  .card-title{font-size:17px;font-weight:600;margin-bottom:8px;}
+  .card-desc{font-size:13px;color:var(--text2);line-height:1.55;}
+  .actions{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap;}
+  .btn{border:1px solid var(--border);background:var(--surface2);color:var(--text2);border-radius:8px;padding:10px 14px;font-size:13px;text-decoration:none;cursor:pointer;}
+  .btn:hover{border-color:var(--accent);color:var(--text);}
+  .hidden{display:none!important;}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topbar">
+    <div class="brand">DataEntryPro</div>
+    <div class="session-pill" id="sessionSummary">Loading session...</div>
+  </div>
+
+  <section class="header">
+    <div class="eyebrow">Category Selection</div>
+    <h1>Select data category</h1>
+    <p class="sub">Choose the workflow you want to enter. The selected category is stored with the session and attached to submitted records.</p>
+  </section>
+
+  <section class="grid" id="categoryGrid"></section>
+
+  <section class="grid hidden" id="qcGrid">
+    <button class="card qc" type="button" id="qcDashboardBtn">
+      <span class="tag">QC</span>
+      <div class="card-title">Quality Control Dashboard</div>
+      <div class="card-desc">Compare Stream A and Stream B, resolve differences, export reports, and push validated data to Google Sheets.</div>
+    </button>
+  </section>
+
+  <div class="actions">
+    <a class="btn" href="login.html">Back to Login</a>
+    <button class="btn" type="button" id="logoutBtn">Logout</button>
+  </div>
+</main>
+
+<script type="module" src="js/select.js"></script>
+</body>
+</html>

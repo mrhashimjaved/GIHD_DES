@@ -9,6 +9,7 @@ export const GOOGLE_SHEETS_URL =
 
 export const FORM_PAGE = "form.html";
 export const QC_PAGE = "qc.html";
+export const SELECT_PAGE = "select.html";
 
 export const QC_USERS = [
   { name: "Arsalan", password: "qc@gihd" },

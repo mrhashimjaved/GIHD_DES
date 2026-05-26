@@ -1,9 +1,8 @@
 import {
   DEFAULT_DEO_PASSWORD,
-  FORM_PAGE,
   LEGACY_DEO_LIST,
-  QC_PAGE,
   QC_USERS,
+  SELECT_PAGE,
 } from "./supabase-config.js";
 import {
   fetchUsers,
@@ -196,7 +195,7 @@ async function handleLogin(event) {
       const user = await loginUser(name, password);
       if (user.role !== "QC") throw new Error("QC access is restricted.");
       saveSession(user, null);
-      window.location.href = QC_PAGE;
+      window.location.href = SELECT_PAGE;
       return;
     }
 
@@ -216,7 +215,7 @@ async function handleLogin(event) {
     if (user.role !== "DEO") throw new Error("This account is not a DEO account.");
 
     saveSession(user, state.selectedStream);
-    window.location.href = FORM_PAGE;
+    window.location.href = SELECT_PAGE;
   } catch (error) {
     showError(error.message);
   } finally {

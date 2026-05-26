@@ -48,6 +48,9 @@ export function saveSession(user, stream) {
   sessionStorage.setItem("deo", session.name);
   if (stream) sessionStorage.setItem("stream", stream);
   else sessionStorage.removeItem("stream");
+  sessionStorage.removeItem("category");
+  sessionStorage.removeItem("category_label");
+  sessionStorage.removeItem("category_form");
 }
 
 export function getSession() {
@@ -62,6 +65,9 @@ export function clearSession() {
   sessionStorage.removeItem(SESSION_KEY);
   sessionStorage.removeItem("deo");
   sessionStorage.removeItem("stream");
+  sessionStorage.removeItem("category");
+  sessionStorage.removeItem("category_label");
+  sessionStorage.removeItem("category_form");
 }
 
 // Ensures the two fixed QC users exist when run from a trusted SQL/admin context.

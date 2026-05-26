@@ -10,6 +10,7 @@ The system is designed for Data Entry Operators (DEOs) entering questionnaire re
 .
 |-- index.html        # Landing page
 |-- login.html        # DEO/QC sign-in, DEO registration, and stream selection
+|-- select.html       # Post-login category selection page
 |-- form.html         # Main data entry form and submit logic
 |-- qc.html           # QC dashboard for Stream A/B comparison and export
 |-- js/               # Supabase, auth, DES storage, login, and QC modules
@@ -27,13 +28,36 @@ There is no build system or package manager in this repository. The application 
 2. Click the login/start button to go to `login.html`.
 3. Select the Data Entry Operator name and enter the password.
 4. Select Stream A or Stream B.
-5. Continue to `form.html`.
-6. Enter one questionnaire record.
-7. Submit the record to Supabase.
-8. QC users validate Stream A/B differences in `qc.html`.
-9. Validated records can be exported to CSV or pushed to Google Sheets.
+5. Continue to `select.html`.
+6. Choose a data category.
+7. Continue to the mapped data entry form.
+8. Enter one questionnaire record.
+9. Submit the record to Supabase.
+10. QC users validate Stream A/B differences in `qc.html`.
+11. Validated records can be exported to CSV or pushed to Google Sheets.
 
-The login page stores the selected user and stream in `sessionStorage`. If `form.html` is opened without a DEO session, it redirects back to `login.html`. If `qc.html` is opened without a QC session, it redirects back to `login.html`.
+The login page stores the selected user and stream in `sessionStorage`. Category selection is stored by `select.html`. If `form.html` is opened without a DEO session or selected category, it redirects back to `login.html` or `select.html`. If `qc.html` is opened without a QC session, it redirects back to `login.html`.
+
+## Category Selection
+
+After login, users land on `select.html`.
+
+The page shows four category options:
+
+- Usual Implementation MM&F: current MMAPP + RCADS25 workflow.
+- Usual Implementation EASE: PSC35 + RCADS25 category.
+- Attendance Data.
+- Academic Record Data.
+
+The category handling logic lives in `js/select.js`. Selecting a category stores:
+
+- `category`
+- `category_label`
+- `category_form`
+
+These values are saved in `sessionStorage` and included in submitted records as `category` and `category_label`. The current category mappings all route to `form.html` so the category can be captured immediately; when specialized EASE, attendance, or academic forms are added, update the relevant target in `js/select.js`.
+
+QC users also see a Quality Control Dashboard option on `select.html`.
 
 ## Landing Dashboard
 
@@ -411,6 +435,8 @@ Each submission includes:
 - `stream`
 - `deo`
 - `deo_id`
+- `category`
+- `category_label`
 - `timestamp`
 - `overwrite`
 - One key for each field ID in `FORM_SECTIONS`
