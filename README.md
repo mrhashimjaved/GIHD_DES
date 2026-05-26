@@ -23,6 +23,8 @@ The system is designed for Data Entry Operators (DEOs) entering questionnaire re
 
 There is no build system or package manager in this repository. The application runs as static HTML/JS in the browser and uses Supabase as the primary database.
 
+The repository includes `.nojekyll` so GitHub Pages serves the static files directly from the published branch root.
+
 ## User Flow
 
 1. Open `index.html`.
