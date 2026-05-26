@@ -1,4 +1,9 @@
-import { ADMIN_PASSWORD, DEFAULT_DEO_PASSWORD, QC_USERS } from "./supabase-config.js";
+import {
+  ADMIN_PASSWORD,
+  DEFAULT_DEO_PASSWORD,
+  LEGACY_DEO_LIST,
+  QC_USERS,
+} from "./supabase-config.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 const SESSION_KEY = "des_user";
@@ -100,6 +105,24 @@ export async function syncDefaultDeoPassword() {
     .from("users")
     .update({ password_hash })
     .eq("role", "DEO");
+
+  if (error) throw error;
+}
+
+// Creates the configured legacy DEO names in Supabase so suggested users can log in.
+export async function syncLegacyDeos() {
+  if (!isSupabaseConfigured || LEGACY_DEO_LIST.length === 0) return;
+
+  const password_hash = await hashPassword(DEFAULT_DEO_PASSWORD);
+  const rows = LEGACY_DEO_LIST.map((name) => ({
+    name,
+    password_hash,
+    role: "DEO",
+  }));
+
+  const { error } = await supabase
+    .from("users")
+    .upsert(rows, { onConflict: "name" });
 
   if (error) throw error;
 }

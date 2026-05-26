@@ -89,7 +89,7 @@ Registration is name-only for DEOs. New DEO rows are saved in Supabase with:
 - `role`: `DEO`
 - `password_hash`: SHA-256 hash of the default password `gihd`
 
-On login page load, existing Supabase users with role `DEO` are also synced to the default `gihd` password policy. QC credentials are not changed by this sync.
+On login page load, the configured legacy DEO list in `js/supabase-config.js` is synced into Supabase as real `DEO` users. This keeps names such as `Amama` usable from the suggestion list without requiring separate manual registration. Existing Supabase users with role `DEO` are also synced to the default `gihd` password policy. QC credentials are not changed by this sync.
 
 QC users log in from the same page by selecting role `QC`:
 
@@ -231,6 +231,8 @@ export const LEGACY_DEO_LIST = [
 ```
 
 New DEOs should normally use the Register tab on `login.html`; the legacy suggestion list no longer includes a generic `Other` option.
+
+Legacy DEO names are treated as configured users. If one of these names must be removed permanently, delete it from `LEGACY_DEO_LIST`; otherwise the login page will recreate it in Supabase on the next load.
 
 ### Change the Form Page Name
 

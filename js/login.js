@@ -15,6 +15,7 @@ import {
   removeDeo,
   saveSession,
   syncDefaultDeoPassword,
+  syncLegacyDeos,
 } from "./auth.js";
 import { isSupabaseConfigured } from "./supabase-client.js";
 
@@ -53,6 +54,7 @@ async function init() {
   applyRoleSelection();
 
   try {
+    await syncLegacyDeos();
     await syncDefaultDeoPassword();
     await loadRegisteredUsers();
   } catch (error) {
