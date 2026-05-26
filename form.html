@@ -592,30 +592,42 @@ const FORM_SECTIONS = [
   <button class="btn-submit" id="submitBtn" onclick="handleSubmit()">Submit Record ↗</button>
 </div>
 
+<script type="module" src="js/des-storage.js"></script>
+
 <!-- ═══════════════════ MAIN SCRIPT ═══════════════════════════ -->
 <script>
 let currentDEO = null;
 let currentStream = null;
+let currentUserId = null;
 let submittedKeys = new Set();
 
 // ── INIT — read session set by login.html ─────────────────────
 (function init() {
+  let desSession = null;
+  try {
+    desSession = JSON.parse(sessionStorage.getItem('des_user') || 'null');
+  } catch(e) {
+    desSession = null;
+  }
+
   const deo    = sessionStorage.getItem('deo');
   const stream = sessionStorage.getItem('stream');
-  if (!deo || !stream) {
+  if (!deo || !stream || (desSession && desSession.role !== 'DEO')) {
     // Not logged in — bounce back to login
     window.location.href = 'login.html';
     return;
   }
   currentDEO    = deo;
-  currentStream = parseInt(stream);
+  currentStream = String(stream).toUpperCase() === '2' ? 'B' : String(stream).toUpperCase();
+  if (currentStream !== 'A' && currentStream !== 'B') currentStream = 'A';
+  currentUserId = desSession?.id || null;
 
   // Update topbar
   document.getElementById('deoName').textContent   = currentDEO;
   document.getElementById('deoAvatar').textContent  = currentDEO[0].toUpperCase();
   const badge = document.getElementById('streamBadge');
   badge.textContent  = 'Stream ' + currentStream;
-  badge.className    = 'badge badge-stream' + currentStream;
+  badge.className    = 'badge badge-stream' + (currentStream === 'A' ? '1' : '2');
   document.getElementById('formTitle').textContent  = 'Data Entry — Stream ' + currentStream;
   document.getElementById('sbStream').textContent   = currentStream;
   document.getElementById('sbDeo').textContent      = currentDEO;
@@ -627,6 +639,7 @@ function doLogout() {
   if (!confirm('Logout? Any unsaved data will be lost.')) return;
   sessionStorage.removeItem('deo');
   sessionStorage.removeItem('stream');
+  sessionStorage.removeItem('des_user');
   window.location.href = 'login.html';
 }
 
@@ -837,6 +850,7 @@ async function submitData(overwrite) {
   const payload = {
     stream: currentStream,
     deo: currentDEO,
+    deo_id: currentUserId,
     timestamp: new Date().toISOString(),
     overwrite: overwrite,
   };
@@ -846,19 +860,25 @@ async function submitData(overwrite) {
   }));
 
   try {
-    await fetch(GOOGLE_SHEETS_URL, {
-      method: 'POST', mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    if (window.desStorage?.submitDesRecord) {
+      await window.desStorage.submitDesRecord(payload, FORM_SECTIONS, {
+        alsoPostToSheets: false
+      });
+    } else {
+      await fetch(GOOGLE_SHEETS_URL, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
     submittedKeys.add(buildKey());
-    showToast('✓ Record submitted successfully!', 'success');
+    showToast('Record submitted successfully.', 'success');
     clearForm();
   } catch(e) {
-    showToast('Submission failed — check your connection.', 'error');
+    showToast('Submission failed. Check Supabase settings or connection.', 'error');
     console.error(e);
   }
-  btn.disabled = false; btn.textContent = 'Submit Record ↗';
+  btn.disabled = false; btn.textContent = 'Submit Record';
 }
 
 function clearFormConfirm() {
