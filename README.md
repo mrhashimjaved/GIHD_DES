@@ -278,6 +278,12 @@ Before publishing the current work to GitHub:
 - Confirm that committing the Supabase anon key in `js/supabase-config.js` is acceptable for this project. Supabase anon keys are intended for browser use, but the database policies must remain restrictive.
 - Decide whether to push directly to `main` or push a feature branch first.
 
+Current publish status:
+
+- The Supabase-backed DES/QC/admin workflow has been locally tested by registering and removing a DEO.
+- The supporting SQL migrations have been run in Supabase.
+- The project is acceptable to push to `main` while it is still pre-live and contains no production data.
+
 ## QC Workflow
 
 QC users log in through `login.html` by selecting role `QC` and using the fixed QC credentials. They are redirected to `qc.html`.
