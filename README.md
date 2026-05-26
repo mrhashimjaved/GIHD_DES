@@ -92,6 +92,8 @@ The dashboard displays:
 - Number of matched `Serial_No` pairs with at least one numeric/select difference.
 - A Tools Overview panel with live counts for MMAPP, RCADS25, PSC35, Attendance Record, and Academic Record.
 
+The older static checklist under the dashboard card has been removed, so the only tool summary shown below the stream stats is the live Tools Overview panel.
+
 The query and comparison logic lives in `js/index.js`. It fetches `serial_no`, `stream`, `numeric_data`, and `record_data` from Supabase `records`, then compares matched Stream A/B pairs in the browser using Supabase client queries only.
 
 Tool counts are calculated from `records.record_data.category`. Existing records without a category are counted as the original MM&F workflow, so they increase both MMAPP and RCADS25 counts. PSC35, Attendance Record, and Academic Record show `0 (To be implemented)` until records exist for those categories.

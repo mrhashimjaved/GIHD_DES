@@ -390,25 +390,6 @@ body::before {
   color: #b094ff;
 }
 
-.card-tools {
-  display: flex; flex-direction: column; gap: 6px;
-}
-.tool-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px;
-  background: rgba(0,0,0,.15);
-  border-radius: 6px;
-  font-size: 12px; color: var(--text2);
-}
-.tool-check {
-  width: 16px; height: 16px; border-radius: 4px;
-  background: rgba(45,212,191,.2);
-  border: 1px solid rgba(45,212,191,.4);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 9px; color: var(--teal);
-  flex-shrink: 0;
-}
-
 /* ── DIVIDER ─────────────────────────────────────────────── */
 .section-divider {
   max-width: 1100px; margin: 0 auto;
@@ -731,6 +712,7 @@ footer {
 
         <div class="dashboard-status" id="dashboardStatus">Loading live counts...</div>
 
+        <!-- Replaces the old static checklist with live Supabase-backed tool counts. -->
         <div class="tools-overview" aria-labelledby="toolsOverviewTitle">
           <div class="tools-overview-head">
             <div class="tools-overview-title" id="toolsOverviewTitle">Tools Overview</div>
@@ -757,25 +739,6 @@ footer {
               <div class="tools-overview-name">Academic Record</div>
               <div class="tools-overview-count" id="toolAcademicCount">--</div>
             </div>
-          </div>
-        </div>
-
-        <div class="card-tools">
-          <div class="tool-row">
-            <div class="tool-check">✓</div>
-            Demographics &amp; Identifiers
-          </div>
-          <div class="tool-row">
-            <div class="tool-check">✓</div>
-            MMAPP (32 items)
-          </div>
-          <div class="tool-row">
-            <div class="tool-check">✓</div>
-            RCADS (25 items)
-          </div>
-          <div class="tool-row">
-            <div class="tool-check">✓</div>
-            Assessor Notes
           </div>
         </div>
       </div>
