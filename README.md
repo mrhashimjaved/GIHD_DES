@@ -11,6 +11,9 @@ The system is designed for Data Entry Operators (DEOs) entering questionnaire re
 |-- index.html        # Landing page
 |-- login.html        # DEO/QC sign-in, DEO registration, and stream selection
 |-- select.html       # Post-login category selection page
+|-- nsmhp-form.html   # NSMHP pre/post entry for three routes
+|-- nsmhp-qc.html     # NSMHP Stream A/B comparison and export
+|-- supabase_nsmhp.sql # Separate NSMHP tables and development RLS
 |-- form.html         # Main data entry form and submit logic
 |-- placeholder.html  # Temporary page for planned modules not yet implemented
 |-- qc.html           # QC dashboard for Stream A/B comparison and export
@@ -80,6 +83,22 @@ The selection page also shows live tool counts from Supabase:
 Counts are calculated from `records.record_data.category` in the browser using Supabase client queries. Older records without a category are counted as MM&F records because the original DES form collected MMAPP and RCADS25.
 
 QC users also see a Quality Control Dashboard option on `select.html`.
+
+## NSMHP Project
+
+After login, `select.html` offers GIHD and NSMHP project choices. NSMHP has three routes:
+
+- MM&F Class 6-7 Boys: full SEAL assessment.
+- MM&F Class 6-7 Girls: SEAL without Domain 6.
+- EASE Class 8: APQ parental involvement subscale and PSYCHLOPS Teen.
+
+Each route uses `nsmhp-form.html` for pre (`t0`) and post (`t1`) assessments. Field names and response codes are based on `Source Files/NSMHP_Batch_1_Assessment_Tools.md`. The form stores raw values and numeric responses; it does not calculate psychometric scores. Blank answers remain blank. Special codes are available where documented. These fields should be checked against the original paper forms and SPSS dictionaries before live collection, especially APQ parent applicability and exact item wording.
+
+Run `supabase_nsmhp.sql` in the Supabase SQL Editor before submitting NSMHP records. NSMHP uses separate `nsmhp_records` and `nsmhp_corrections` tables, so the existing GIHD `records` uniqueness rule and QC data are unchanged. NSMHP records are unique by participant serial number, route, wave, and stream. Duplicate submissions are rejected; they do not overwrite a previous assessment.
+
+QC users can open `nsmhp-qc.html` from the NSMHP selection. It compares Stream A/B numeric fields within the same route and wave, accepts A/B/manual corrections, tracks confirmed wrong DEO values in `nsmhp_deo_errors`, and exports the DEO error report and validated pairs as CSV. Validated pairs can also be sent to the configured Google Apps Script endpoint. Google Sheets delivery uses `no-cors`, so verify receipt in the target sheet. The current Apps Script may need a separate NSMHP tab/routing rule before using the Sheets button.
+
+The SQL migration follows the existing static anon-key access model. It is intended for testing only; move authentication and RLS to Supabase Auth or a server-side service before entering real participant data.
 
 ## Landing Dashboard
 

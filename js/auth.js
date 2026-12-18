@@ -56,6 +56,8 @@ export function saveSession(user, stream) {
   sessionStorage.removeItem("category");
   sessionStorage.removeItem("category_label");
   sessionStorage.removeItem("category_form");
+  sessionStorage.removeItem("project");
+  sessionStorage.removeItem("nsmhp_route");
 }
 
 export function getSession() {
@@ -73,6 +75,8 @@ export function clearSession() {
   sessionStorage.removeItem("category");
   sessionStorage.removeItem("category_label");
   sessionStorage.removeItem("category_form");
+  sessionStorage.removeItem("project");
+  sessionStorage.removeItem("nsmhp_route");
 }
 
 // Ensures the two fixed QC users exist when run from a trusted SQL/admin context.

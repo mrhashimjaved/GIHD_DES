@@ -55,6 +55,9 @@ const els = {
   qcGrid: document.getElementById("qcGrid"),
   qcDashboardBtn: document.getElementById("qcDashboardBtn"),
   logoutBtn: document.getElementById("logoutBtn"),
+  gihdSummary: document.getElementById("gihdSummary"),
+  nsmhpGrid: document.getElementById("nsmhpGrid"),
+  nsmhpQcBtn: document.getElementById("nsmhpQcBtn"),
   countsStatus: document.getElementById("countsStatus"),
   countMmapp: document.getElementById("countMmapp"),
   countRcads: document.getElementById("countRcads"),
@@ -75,7 +78,21 @@ function initSelectionPage() {
   renderSession(session);
   renderCategories(session);
   bindActions();
+  setProject(sessionStorage.getItem("project") === "nsmhp" ? "nsmhp" : "gihd");
   loadToolCounts();
+}
+
+function setProject(project) {
+  sessionStorage.setItem("project", project);
+  const isGihd = project === "gihd";
+  els.gihdSummary.classList.toggle("hidden", !isGihd);
+  els.categoryGrid.classList.toggle("hidden", !isGihd);
+  els.nsmhpGrid.classList.toggle("hidden", isGihd || getSession()?.role === "QC");
+  els.qcDashboardBtn.classList.toggle("hidden", !isGihd);
+  els.nsmhpQcBtn.classList.toggle("hidden", isGihd);
+  document.querySelectorAll("[data-project]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.project === project));
+  });
 }
 
 // Shows the logged-in role, name, and stream context.
@@ -102,6 +119,17 @@ function renderCategories(session) {
 }
 
 function bindActions() {
+  document.querySelectorAll("[data-project]").forEach((button) => {
+    button.addEventListener("click", () => setProject(button.dataset.project));
+  });
+  document.querySelectorAll("[data-route]").forEach((button) => {
+    button.addEventListener("click", () => {
+      sessionStorage.setItem("project", "nsmhp");
+      sessionStorage.setItem("nsmhp_route", button.dataset.route);
+      window.location.href = "nsmhp-form.html";
+    });
+  });
+  els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html"; });
   els.logoutBtn.addEventListener("click", () => {
     clearSession();
     window.location.href = "login.html";
@@ -118,6 +146,7 @@ function selectCategory(categoryId) {
   if (!category) return;
 
   sessionStorage.setItem("category", category.id);
+  sessionStorage.setItem("project", "gihd");
   sessionStorage.setItem("category_label", category.label);
   sessionStorage.setItem("category_form", category.target);
 

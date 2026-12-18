@@ -56,12 +56,16 @@
   </div>
 
   <section class="header">
-    <div class="eyebrow">Category Selection</div>
-    <h1>Select data category</h1>
-    <p class="sub">Choose the workflow you want to enter. The selected category is stored with the session and attached to submitted records.</p>
+    <div class="eyebrow">Project Selection</div>
+    <h1>Select project and data category</h1>
   </section>
 
-  <section class="summary-panel" aria-labelledby="countsTitle">
+  <div class="actions" role="group" aria-label="Project">
+    <button class="btn" type="button" data-project="gihd">GIHD</button>
+    <button class="btn" type="button" data-project="nsmhp">NSMHP</button>
+  </div>
+
+  <section class="summary-panel" id="gihdSummary" aria-labelledby="countsTitle">
     <div class="summary-head">
       <div class="summary-title" id="countsTitle">Tool counts</div>
       <div class="summary-status" id="countsStatus">Loading counts...</div>
@@ -92,11 +96,20 @@
 
   <section class="grid" id="categoryGrid"></section>
 
+  <section class="grid hidden" id="nsmhpGrid">
+    <button class="card" type="button" data-route="mmf_boys"><span class="tag">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Boys</div></button>
+    <button class="card" type="button" data-route="mmf_girls"><span class="tag">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Girls</div></button>
+    <button class="card" type="button" data-route="ease"><span class="tag">APQ + PSYCHLOPS Teen</span><div class="card-title">EASE Class 8</div></button>
+  </section>
+
   <section class="grid hidden" id="qcGrid">
     <button class="card qc" type="button" id="qcDashboardBtn">
       <span class="tag">QC</span>
       <div class="card-title">Quality Control Dashboard</div>
       <div class="card-desc">Compare Stream A and Stream B, resolve differences, export reports, and push validated data to Google Sheets.</div>
+    </button>
+    <button class="card qc" type="button" id="nsmhpQcBtn">
+      <span class="tag">QC</span><div class="card-title">NSMHP Quality Control</div>
     </button>
   </section>
 

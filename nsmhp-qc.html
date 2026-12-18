@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NSMHP Quality Control</title>
+  <style>
+    :root{font-family:Arial,sans-serif;color:#152128;background:#f3f6f5}*{box-sizing:border-box}body{margin:0}header{background:#fff;border-bottom:1px solid #d5dfdc;padding:16px 24px;display:flex;justify-content:space-between}main{max-width:1100px;margin:auto;padding:24px 16px}a{color:#076d61}h1{font-size:24px}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat,article{background:#fff;border:1px solid #d5dfdc;border-radius:6px;padding:16px}.stat strong{display:block;font-size:23px}article{margin:14px 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #d5dfdc;vertical-align:top}td.diff{color:#b42318;font-weight:bold}input,select,button{font:inherit;padding:8px}button{cursor:pointer}.actions{display:flex;gap:8px;flex-wrap:wrap}#message{min-height:24px;color:#8c2b19}.scroll{overflow-x:auto}
+  </style>
+</head>
+<body><header><strong>NSMHP Quality Control</strong><a href="select.html">Categories</a></header>
+<main><h1>Stream A/B comparison</h1><div class="actions"><button id="refreshBtn">Refresh</button><button id="csvBtn">Download validated CSV</button><button id="errorCsvBtn">Download DEO errors CSV</button><button id="sheetsBtn">Push validated to Google Sheets</button></div><p id="message" role="status"></p><div class="stats" id="stats"></div><h2>Cases requiring review</h2><div id="cases"></div><h2>DEO error report</h2><div id="errorReport"></div></main>
+<script type="module" src="js/nsmhp-qc.js"></script></body></html>
