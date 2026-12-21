@@ -1,3 +1,4 @@
+import { bindGrowingText } from "./growing-text.js";
 import { requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
@@ -34,7 +35,7 @@ function init() {
       event.preventDefault();
       return;
     }
-    if ([...form.querySelectorAll("input, select")].some((control) => control.value !== "")
+    if ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "")
       && !confirm("Return to projects and discard the unsaved responses?")) event.preventDefault();
   });
   clearButton.addEventListener("click", () => {
@@ -45,6 +46,7 @@ function init() {
   });
   clearButton.disabled = false;
   renderQuestions();
+  bindGrowingText(form);
 }
 
 function resetEntry(form) {
@@ -78,6 +80,10 @@ function renderQuestion(item) {
     if (route === "ease") control.appendChild(new Option("777 - Not applicable", "777"));
     control.appendChild(new Option("999 - Missing", "999"));
     bindResponseKeys(control);
+  } else if (item.type === "text") {
+    control = document.createElement("textarea");
+    control.className = "growing-text";
+    control.rows = 1;
   } else {
     control = document.createElement("input");
     control.type = item.type;

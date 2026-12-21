@@ -3,7 +3,7 @@
 .workspace-controls { display: grid; gap: 16px; }
 .entry-step { display: grid; justify-items: start; gap: 8px; }
 .entry-step .section-title { margin: 0; }
-.nsmhp-entry input, .nsmhp-entry select { padding: 8px 10px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
+.nsmhp-entry input, .nsmhp-entry select, .nsmhp-entry textarea { padding: 8px 10px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
 .access-message:empty { display: none; }
 .workspace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .workspace-card { min-width: 0; background: var(--card); color: var(--ink); border: 1px solid var(--hair); box-shadow: var(--shadow); border-radius: 18px; padding: 16px; text-align: start; cursor: pointer; }
@@ -25,12 +25,12 @@
 .questionnaire thead th:first-child { width: 58%; border-start-start-radius: 17px; }
 .questionnaire thead th:last-child { border-start-end-radius: 17px; }
 .questionnaire tbody th { background: none; font-size: 14px; }
-.questionnaire tbody th, .questionnaire td { vertical-align: middle; }
+.questionnaire tbody th, .questionnaire td { vertical-align: top; }
 .questionnaire tbody tr:nth-child(even) { background: var(--surface-2); }
 .questionnaire tbody tr:focus-within { background: var(--tint); }
 .questionnaire tbody tr:last-child > * { border-bottom: 0; }
 .nsmhp-entry label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
-.nsmhp-entry input, .nsmhp-entry select { width: 100%; }
+.nsmhp-entry input, .nsmhp-entry select, .nsmhp-entry textarea { width: 100%; }
 .nsmhp-entry .notice { margin-block: 12px; padding: 10px 12px; border-radius: 10px; background: var(--warning-bg); color: var(--warning-ink); }
 @media (max-width: 580px) {
   .workspace-grid { grid-template-columns: 1fr; }
@@ -91,3 +91,17 @@
   color: #fff;
 }
 [data-entry-stream] .progress-fill { background: var(--stream-accent); }
+
+.growing-text {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  max-width: 100%;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font: inherit;
+  line-height: 1.45;
+}

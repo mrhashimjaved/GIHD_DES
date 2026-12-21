@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GIHD data entry</title>
 <link rel="stylesheet" href="qc-dashboard.css">
-<link rel="stylesheet" href="workspace-theme.css?v=streams">
+<link rel="stylesheet" href="workspace-theme.css?v=growing-text">
 <style>
   :root {
     --surface2: var(--surface-2); --border: var(--hair);
@@ -44,9 +44,9 @@
   .field-range{font-size:10px;color:var(--text3);font-family:var(--mono);background:var(--surface2);padding:2px 6px;border-radius:4px;}
   .field-error{font-size:11px;color:var(--danger);margin-top:5px;display:none;font-family:var(--mono);}
   .field-error.show{display:block;}
-  select,input[type="text"],input[type="number"]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--sans);font-size:14px;padding:11px 14px;transition:border-color .2s,box-shadow .2s;}
-  select{cursor:pointer;} select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.15);} select option{background:var(--surface);}
-  input.error,select.error{border-color:var(--danger)!important;}
+  select,input[type="number"],textarea.growing-text{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--sans);font-size:14px;padding:11px 14px;transition:border-color .2s,box-shadow .2s;}
+  select{cursor:pointer;} select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.15);} select option{background:var(--surface);}
+  input.error,select.error,textarea.error{border-color:var(--danger)!important;}
   .missing-codes{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;}
   .mc-btn{padding:3px 7px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-size:10px;font-family:var(--mono);color:var(--text3);cursor:pointer;transition:all .15s;}
   .mc-btn:hover{border-color:var(--warning);color:var(--warning);}
@@ -618,9 +618,13 @@ let currentUserId = null;
 let currentCategory = null;
 let currentCategoryLabel = null;
 let submittedKeys = new Set();
+let fitTextField = () => {};
 
 (async function init() {
-  const { requireSession } = await import("./js/auth.js");
+  const [{ requireSession }, { bindGrowingText, fitGrowingText }] = await Promise.all([
+    import("./js/auth.js"),
+    import("./js/growing-text.js"),
+  ]);
   const session = await requireSession({ project: "gihd", roles: ["DEO"] });
   if (!session) return;
   const category = sessionStorage.getItem("category");
@@ -646,13 +650,15 @@ let submittedKeys = new Set();
   document.getElementById('sbStream').textContent   = currentStream;
   document.getElementById('sbDeo').textContent      = currentDEO;
 
+  fitTextField = fitGrowingText;
   buildForm();
+  bindGrowingText(document.getElementById('formBody'));
   document.getElementById('backToProjects').addEventListener('click', (event) => {
     if (document.getElementById('submitBtn').disabled) {
       event.preventDefault();
       return;
     }
-    if ([...document.querySelectorAll('#formBody input, #formBody select')].some((control) => control.value !== '')
+    if ([...document.querySelectorAll('#formBody input, #formBody select, #formBody textarea')].some((control) => control.value !== '')
       && !confirm('Return to projects and discard the unsaved responses?')) event.preventDefault();
   });
 })();
@@ -709,19 +715,18 @@ function buildField(f) {
   // Input element
   let inputHtml = '';
   if (f.readonly) {
-    inputHtml = `<input type="text" id="${f.id}" placeholder="Auto-filled" readonly
-      style="opacity:.5;cursor:not-allowed;background:var(--bg);">`;
+    inputHtml = `<textarea class="growing-text" id="${f.id}" rows="1" placeholder="Auto-filled" readonly></textarea>`;
   } else if (f.type === 'select') {
     const opts = (f.options || []).map(o =>
       `<option value="${o.v}">${o.v} — ${o.l}</option>`).join('');
     inputHtml = `<select id="${f.id}" onchange="onFieldChange('${f.id}')">
       <option value="">— select —</option>${opts}</select>`;
+  } else if (f.type === 'text') {
+    inputHtml = `<textarea class="growing-text" id="${f.id}" rows="1" placeholder="Enter value"
+      oninput="onFieldChange('${f.id}')" autocomplete="off"></textarea>`;
   } else {
-    const placeholder = f.type === 'number'
-      ? (f.min !== undefined ? f.min : '') + '…' + (f.max !== undefined ? f.max : '')
-      : 'Enter value';
-    inputHtml = `<input type="${f.type === 'number' ? 'number' : 'text'}"
-      id="${f.id}" placeholder="${placeholder}"
+    const placeholder = (f.min !== undefined ? f.min : '') + '…' + (f.max !== undefined ? f.max : '');
+    inputHtml = `<input type="number" id="${f.id}" placeholder="${placeholder}"
       oninput="onFieldChange('${f.id}')" autocomplete="off">`;
   }
 
@@ -740,7 +745,7 @@ function buildField(f) {
 
   wrap.innerHTML = `
     <div class="field-meta">
-      <span class="field-name">${f.label}</span>
+      <label class="field-name" for="${f.id}">${f.label}</label>
       <span style="display:flex;gap:4px;align-items:center;">${rangeHtml}${noteHtml}</span>
     </div>
     ${inputHtml}
@@ -753,6 +758,7 @@ function applyMissingCode(fieldId, code) {
   const el = document.getElementById(fieldId);
   if (!el) return;
   el.value = code;
+  fitTextField(el);
   el.classList.remove('error');
   document.getElementById('err_' + fieldId).classList.remove('show');
   document.querySelectorAll('.mc-btn[data-field="' + fieldId + '"]').forEach(b => {
@@ -768,7 +774,10 @@ function onFieldChange(fieldId) {
   if (fieldId === 'School_ID') {
     const el = document.getElementById('School_ID');
     const nameEl = document.getElementById('School_Name');
-    if (nameEl && el) nameEl.value = SCHOOL_NAME_MAP[el.value] || '';
+    if (nameEl && el) {
+      nameEl.value = SCHOOL_NAME_MAP[el.value] || '';
+      fitTextField(nameEl);
+    }
   }
   validateField(fieldId);
   updateProgress();
@@ -905,7 +914,11 @@ function clearForm() {
   document.getElementById("pairStatus").textContent = "";
   FORM_SECTIONS.forEach(s => s.fields.forEach(f => {
     const el = document.getElementById(f.id);
-    if (el) { el.value = ''; el.classList.remove('error'); }
+    if (el) {
+      el.value = '';
+      el.classList.remove('error');
+      fitTextField(el);
+    }
     const errEl = document.getElementById('err_' + f.id);
     if (errEl) errEl.classList.remove('show');
     document.querySelectorAll('.mc-btn[data-field="' + f.id + '"]').forEach(b =>
