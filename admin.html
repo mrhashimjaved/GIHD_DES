@@ -11,6 +11,12 @@
   <main>
     <nav><a href="select.html?view=back">Back to projects</a> · <a href="progress.html">Data entry progress</a> · <a href="export.html">Export NSMHP data</a></nav>
     <h1>Manage users</h1>
+    <section id="phasePanel" hidden aria-labelledby="phaseTitle">
+      <h2 id="phaseTitle">Portal phase</h2>
+      <p id="phaseStatus" role="status">Checking phase…</p>
+      <p id="phaseHint"></p>
+      <button id="goLive" type="button" hidden disabled>Switch portal to Live</button>
+    </section>
     <p id="message" role="status">Loading users…</p>
     <details id="addUser" hidden>
       <summary>Add user</summary>
@@ -39,6 +45,6 @@
       </table>
     </div>
   </main>
-  <script type="module" src="js/admin.js?v=exports"></script>
+  <script type="module" src="js/admin.js?v=live-phase"></script>
 </body>
 </html>

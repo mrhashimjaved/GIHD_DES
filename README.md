@@ -111,6 +111,8 @@ In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account 
 
 Every signed-in user can open **Change password** from the project page. The form verifies the current password, accepts a new password of up to 72 bytes, then ends the user's sessions and returns to sign-in. Apply [supabase_change_password.sql](supabase_change_password.sql) after the portal account migrations to enable it. The first-login password change remains required for new accounts.
 
+The Admin panel also shows the portal phase. Apply [supabase_live_phase.sql](supabase_live_phase.sql) to initialize it as **Testing**. After the planned test-data cleanup, Admin can use the one-time **Switch portal to Live** button. The database refuses the switch while GIHD or NSMHP records, QC corrections, or DEO error rows remain. The transition records when and which Admin activated Live, and the button disappears afterward. It does not delete data, change access controls, or harden the test-phase authentication model; those production-readiness tasks remain separate.
+
 **Data entry progress** is available to Admin and QC for their assigned projects. It shows submissions by stream, paired entries and missing streams. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP.
 
 ## Data export

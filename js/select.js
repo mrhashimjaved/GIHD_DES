@@ -1,5 +1,5 @@
 import { FORM_PAGE, QC_PAGE } from "./supabase-config.js";
-import { logout, requireSession } from "./auth.js";
+import { callPortal, logout, requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 const PLACEHOLDER_PAGE = "placeholder.html";
@@ -73,7 +73,19 @@ const els = {
 const session = await requireSession();
 if (session) initSelectionPage();
 
+async function showPortalPhase() {
+  try {
+    const phase = await callPortal("des_portal_phase");
+    const label = document.getElementById("portalPhase");
+    label.textContent = phase === "live" ? "Portal: Live" : "Portal: Testing";
+    label.hidden = false;
+  } catch {
+    // Existing deployments can still use the portal before the phase migration.
+  }
+}
+
 function initSelectionPage() {
+  showPortalPhase();
   renderSession();
   if (session.role === "DEO") renderCategories();
   document.getElementById("progressLink").classList.toggle("hidden", session.role === "DEO");

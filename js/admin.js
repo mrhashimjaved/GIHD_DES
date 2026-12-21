@@ -5,6 +5,7 @@ const body = document.getElementById("users");
 let exportPermissionsAvailable = false;
 
 if (await requireSession({ roles: ["Admin"] })) {
+  loadPhase();
   try {
     const users = await callPortal("des_admin_users");
     exportPermissionsAvailable = users.some((user) => Object.hasOwn(user, "can_export"));
@@ -15,6 +16,48 @@ if (await requireSession({ roles: ["Admin"] })) {
     message.textContent = "";
   } catch (error) {
     message.textContent = error.message;
+  }
+}
+
+async function loadPhase() {
+  const panel = document.getElementById("phasePanel");
+  const status = document.getElementById("phaseStatus");
+  const hint = document.getElementById("phaseHint");
+  const button = document.getElementById("goLive");
+  panel.hidden = false;
+  try {
+    const state = await callPortal("des_admin_phase_status");
+    const remaining = Number(state.remaining);
+    status.textContent = state.phase === "live" ? "Live" : "Testing";
+    button.hidden = state.phase === "live";
+    button.disabled = state.phase !== "testing" || remaining !== 0;
+    hint.textContent = state.phase === "live"
+      ? "The one-time transition is complete."
+      : remaining
+        ? `${remaining.toLocaleString("en-US")} test entries or QC artifacts remain. Complete the data cleanup before switching to Live.`
+        : "The test data is clear. This one-time action marks the portal Live. It does not delete data or change access controls; review authentication and RLS before collecting real data.";
+    if (!button.dataset.bound) {
+      button.dataset.bound = "true";
+      button.addEventListener("click", async () => {
+        if (!confirm("Switch this portal to Live? This one-time action cannot be undone from the Admin panel.")) return;
+        button.disabled = true;
+        status.textContent = "Switching…";
+        try {
+          await callPortal("des_admin_go_live");
+          await loadPhase();
+        } catch (error) {
+          status.textContent = error.message;
+          await loadPhase();
+        }
+      });
+    }
+  } catch (error) {
+    status.textContent = error.code === "PGRST202"
+      ? "Portal phase setup is pending. Run the Supabase live-phase migration."
+      : error.message;
+    hint.textContent = "";
+    button.hidden = false;
+    button.disabled = true;
   }
 }
 
