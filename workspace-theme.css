@@ -22,13 +22,23 @@
 .nsmhp-entry #operatorContext { color: var(--muted); }
 .nsmhp-entry .context, .nsmhp-entry .toolbar { margin-block: 16px; }
 .nsmhp-entry .toolbar { display: flex; flex-wrap: wrap; gap: 12px; }
-.nsmhp-entry fieldset { min-width: 0; margin: 0 0 16px; padding: 16px; border: 1px solid var(--hair); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
-.nsmhp-entry legend { padding-inline: 5px; font-weight: 700; }
-.nsmhp-entry .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.questionnaire { margin-block: 12px 16px; border: 1px solid var(--hair); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+.questionnaire table { table-layout: fixed; }
+.questionnaire thead th { color: var(--muted); font-size: 14px; }
+.questionnaire thead th:first-child { width: 58%; border-start-start-radius: 17px; }
+.questionnaire thead th:last-child { border-start-end-radius: 17px; }
+.questionnaire tbody th { background: none; font-size: 14px; }
+.questionnaire tbody th, .questionnaire td { vertical-align: middle; }
+.questionnaire tbody tr:nth-child(even) { background: var(--surface-2); }
+.questionnaire tbody tr:focus-within { background: var(--tint); }
+.questionnaire tbody tr:last-child > * { border-bottom: 0; }
 .nsmhp-entry label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
 .nsmhp-entry input, .nsmhp-entry select { width: 100%; }
 .nsmhp-entry .notice { margin-block: 12px; padding: 10px 12px; border-radius: 10px; background: var(--warning-bg); color: var(--warning-ink); }
 @media (max-width: 580px) {
-  .workspace-grid, .nsmhp-entry .fields { grid-template-columns: 1fr; }
+  .workspace-grid { grid-template-columns: 1fr; }
+  .questionnaire thead th:first-child { width: 53%; }
+  .questionnaire th, .questionnaire td { padding: 8px; }
+  .questionnaire input, .questionnaire select { min-width: 0; padding-inline: 5px; }
   .workspace-controls label { margin-inline-start: 0; }
 }

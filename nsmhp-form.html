@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css">
-<link rel="stylesheet" href="workspace-theme.css">
+  <link rel="stylesheet" href="workspace-theme.css?v=questionnaire">
 </head>
 <body class="nsmhp-entry">
   <header class="topbar"><div class="wrap top-row">
@@ -22,10 +22,18 @@
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
         <label>Assessment wave <select id="wave" required><option value="t0">Pre (t0)</option><option value="t1">Post (t1)</option></select></label>
       </div>
-      <div id="sections"></div>
+      <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear).</p>
+      <div class="questionnaire">
+        <table aria-label="Assessment questionnaire">
+          <thead>
+            <tr><th scope="col">Question</th><th scope="col">Response</th></tr>
+          </thead>
+          <tbody id="questions"></tbody>
+        </table>
+      </div>
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js"></script>
+  <script type="module" src="js/nsmhp-form.js?v=questionnaire"></script>
 </body>
 </html>

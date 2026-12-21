@@ -19,44 +19,76 @@ function init() {
   document.getElementById("routeContext").textContent = route === "mmf_girls"
     ? "SEAL Domain 6 is not collected for girls."
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
-  document.getElementById("wave").addEventListener("change", renderSections);
+  document.getElementById("wave").addEventListener("change", renderQuestions);
   document.getElementById("entryForm").addEventListener("submit", submitRecord);
-  renderSections();
+  renderQuestions();
 }
 
-// Rebuilds the questionnaire from the route and assessment wave.
-function renderSections() {
+// Keep the assessment's item order while displaying all questions in one table.
+function renderQuestions() {
   const wave = document.getElementById("wave").value;
-  const container = document.getElementById("sections");
-  container.replaceChildren();
-  getNsmhpSections(route, wave).forEach((section) => {
-    const fieldset = document.createElement("fieldset");
-    const legend = document.createElement("legend");
-    legend.textContent = section.title;
-    const grid = document.createElement("div");
-    grid.className = "fields";
-    section.fields.forEach((item) => {
-      const label = document.createElement("label");
-      label.textContent = item.label;
-      let control;
-      if (item.type === "select") {
-        control = document.createElement("select");
-        control.appendChild(new Option("Select response", ""));
-        item.options.forEach(([value, text]) => control.appendChild(new Option(`${value} - ${text}`, value)));
-        control.appendChild(new Option("222 - Unclear", "222"));
-        if (route === "ease") control.appendChild(new Option("777 - Not applicable", "777"));
-        control.appendChild(new Option("999 - Missing", "999"));
-      } else {
-        control = document.createElement("input");
-        control.type = item.type;
-        if (item.type === "number") control.min = "0";
-      }
-      control.name = item.id;
-      label.appendChild(control);
-      grid.appendChild(label);
-    });
-    fieldset.append(legend, grid);
-    container.appendChild(fieldset);
+  const questions = getNsmhpSections(route, wave).flatMap((section) => section.fields);
+  const body = document.getElementById("questions");
+  body.replaceChildren(...questions.map(renderQuestion));
+}
+
+function renderQuestion(item) {
+  const row = document.createElement("tr");
+  const question = document.createElement("th");
+  question.scope = "row";
+  const label = document.createElement("label");
+  label.htmlFor = item.id;
+  label.textContent = item.label;
+  question.append(label);
+  row.append(question);
+
+  let control;
+  if (item.type === "select") {
+    control = document.createElement("select");
+    control.appendChild(new Option("Select response", ""));
+    item.options.forEach(([value, text]) => control.appendChild(new Option(`${value} - ${text}`, value)));
+    control.appendChild(new Option("222 - Unclear", "222"));
+    if (route === "ease") control.appendChild(new Option("777 - Not applicable", "777"));
+    control.appendChild(new Option("999 - Missing", "999"));
+    bindResponseKeys(control);
+  } else {
+    control = document.createElement("input");
+    control.type = item.type;
+    if (item.type === "number") control.min = "0";
+  }
+  control.id = item.id;
+  control.name = item.id;
+  row.insertCell().append(control);
+  return row;
+}
+
+// Use exact option values instead of the browser's label-prefix search.
+function bindResponseKeys(select) {
+  const sequenceWindowMs = 750;
+  const codes = Array.from(select.options, (option) => option.value).filter(Boolean);
+  let digits = "";
+  let lastKeyTime = 0;
+
+  const reset = () => { digits = ""; };
+  select.addEventListener("blur", reset);
+  select.addEventListener("pointerdown", reset);
+  select.addEventListener("keydown", (event) => {
+    if (!/^\d$/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+      reset();
+      return;
+    }
+    event.preventDefault();
+    if (event.repeat) return;
+
+    const now = performance.now();
+    const next = now - lastKeyTime < sequenceWindowMs ? digits + event.key : event.key;
+    digits = codes.some((code) => code.startsWith(next)) ? next : event.key;
+    lastKeyTime = now;
+    if (!codes.includes(digits) || select.value === digits) return;
+
+    select.value = digits;
+    select.dispatchEvent(new Event("input", { bubbles: true }));
+    select.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
 
@@ -90,7 +122,7 @@ async function submitRecord(event) {
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
     form.reset();
-    renderSections();
+    renderQuestions();
     status.textContent = "Record saved to Supabase.";
   } catch (error) {
     if (error.details === "DES_STREAM_A_REQUIRED") {

@@ -81,6 +81,8 @@ QC users also see a Quality Control Dashboard option on `select.html`.
 
 ## NSMHP Project
 
+The NSMHP form lists each question beside its response control in a single table. In a focused response dropdown, a digit selects the matching one-digit code. Enter all three digits quickly for a three-digit code such as `222`.
+
 After login, `select.html` offers GIHD and NSMHP project choices. NSMHP has three routes:
 
 - MM&F Class 6-7 Boys: full SEAL assessment.
