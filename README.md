@@ -37,7 +37,7 @@ The repository includes `.nojekyll` so GitHub Pages serves the static files dire
 3. QC users open the dashboard for their assigned project.
 4. Arsalan can open **Manage users** or either existing QC dashboard.
 
-Text fields on both entry forms grow to fit wrapped text.
+Text fields on both entry forms grow to fit wrapped text. Class and Section are entered separately.
 
 Use **Back to projects** from an entry form, QC dashboard, progress page, or admin panel. The entry forms confirm before discarding responses. The NSMHP header has a **Clear form** button outside the entry Tab order. It resets the serial and responses for the current wave and stream.
 
@@ -117,7 +117,9 @@ For the existing portal, apply [supabase_portal_access.sql](supabase_portal_acce
 
 Apply [supabase_admin_add_user.sql](supabase_admin_add_user.sql) after the portal access migration to enable **Add user**, the mandatory first-login password change, and the Admin/QC data entry progress dashboard.
 
-From the SQL Editor, set Arsalan's unique password. Replace the placeholder with a generated password with at least 16 characters and at most 72 bytes. Share it with Arsalan privately.
+For an existing deployment, apply [supabase_remove_password_minimum.sql](supabase_remove_password_minimum.sql) after the portal and add-user migrations to remove the old 16-character minimum. Passwords must still fit within 72 bytes.
+
+From the SQL Editor, set Arsalan's unique password. Replace the placeholder with a generated password of up to 72 bytes. Share it with Arsalan privately.
 
 ```sql
 select des_private.set_admin_password('REPLACE_WITH_A_GENERATED_PASSWORD');
@@ -280,7 +282,7 @@ Current publish status:
 
 ## QC Workflow
 
-The GIHD and NSMHP QC pages share the NSMHP dashboard styling in `qc-dashboard.css`. Both show how each count is calculated, the total it is based on, and when the data was last loaded in Pakistan time. A failed refresh keeps the last loaded figures and displays a warning.
+The GIHD and NSMHP QC pages share the NSMHP dashboard styling in `qc-dashboard.css`. The School, Class and Section filters scope comparisons, counts, error reports and exports. Both pages show how each count is calculated, the total it is based on, and when the data was last loaded in Pakistan time. A failed refresh keeps the last loaded figures and displays a warning.
 
 QC users sign in on the home page and open the QC dashboard for an assigned project.
 

@@ -1,15 +1,16 @@
 import { logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
+import { createQcFilters, loadQcRows } from "./qc-filters.js";
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin"] });
 
-let pairs = [];
 let corrections = [];
 let deoErrors = [];
 const view = createQcView();
+const filters = createQcFilters(render);
 const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
@@ -27,24 +28,20 @@ if (session) {
 async function load() {
   if (!view.start()) return;
   try {
-    const [recordsResult, correctionsResult, errorsResult] = await Promise.all([
-      supabase.from("nsmhp_records").select("*"),
-      supabase.from("nsmhp_corrections").select("*"),
-      supabase.from("nsmhp_deo_errors").select("*"),
+    const [records, savedCorrections, errors] = await Promise.all([
+      loadQcRows("nsmhp_records"),
+      loadQcRows("nsmhp_corrections"),
+      loadQcRows("nsmhp_deo_errors"),
     ]);
-    if (recordsResult.error || correctionsResult.error || errorsResult.error) {
-      throw recordsResult.error || correctionsResult.error || errorsResult.error;
-    }
-    corrections = correctionsResult.data || [];
-    deoErrors = errorsResult.data || [];
+    corrections = savedCorrections;
+    deoErrors = errors;
     const byKey = new Map();
-    (recordsResult.data || []).forEach((row) => {
+    records.forEach((row) => {
       const key = keyOf(row);
       if (!byKey.has(key)) byKey.set(key, { key, serial_no: row.serial_no, route: row.route, wave: row.wave });
       byKey.get(key)[row.stream] = row;
     });
-    pairs = [...byKey.values()];
-    render();
+    filters.load([...byKey.values()]);
     view.success();
   } catch (error) {
     view.fail(error);
@@ -63,6 +60,7 @@ function differences(pair) {
 }
 
 function render() {
+  const pairs = filters.selected;
   const a = pairs.filter((p) => p.A).length;
   const b = pairs.filter((p) => p.B).length;
   const missing = pairs.filter((p) => !p.A || !p.B).length;
@@ -144,12 +142,19 @@ function render() {
   renderErrorReport();
 }
 
+function visibleErrors() {
+  if (!filters.active) return deoErrors;
+  const keys = new Set(filters.selected.map((pair) => pair.key));
+  return deoErrors.filter((error) => keys.has(keyOf(error)));
+}
+
 function renderErrorReport() {
   const report = document.getElementById("errorReport");
   report.replaceChildren();
-  if (!deoErrors.length) { report.innerHTML = '<p class="empty">No confirmed errors.</p>'; return; }
+  const errors = visibleErrors();
+  if (!errors.length) { report.innerHTML = '<p class="empty">No confirmed errors.</p>'; return; }
   const grouped = new Map();
-  deoErrors.forEach((error) => {
+  errors.forEach((error) => {
     const name = error.deo_name || "Unknown DEO";
     if (!grouped.has(name)) grouped.set(name, []);
     grouped.get(name).push(error);
@@ -192,7 +197,7 @@ async function saveCorrection(pair, diff, source, manual) {
 }
 
 function validatedDataset() {
-  return pairs.filter((p) => p.A && p.B && differences(p).every((d) => d.corrected)).map((pair) => {
+  return filters.selected.filter((p) => p.A && p.B && differences(p).every((d) => d.corrected)).map((pair) => {
     const result = { ...pair.A.record_data, project: "nsmhp", route: pair.route, wave: pair.wave, Serial_No: pair.serial_no };
     corrections.filter((row) => keyOf(row) === pair.key).forEach((row) => { result[row.field_name] = row.correct_value; });
     return result;
@@ -210,9 +215,10 @@ function downloadCsv() {
 }
 
 function downloadErrorsCsv() {
-  if (!deoErrors.length) { showQcMessage("No confirmed errors to download.", "warning"); return; }
+  const errors = visibleErrors();
+  if (!errors.length) { showQcMessage("No confirmed errors to download.", "warning"); return; }
   const keys = ["deo_name", "serial_no", "route", "wave", "stream", "field_name", "wrong_value"];
-  const csv = [keys.map(quoteQcCsv).join(","), ...deoErrors.map((row) => keys.map((key) => quoteQcCsv(row[key])).join(","))].join("\r\n");
+  const csv = [keys.map(quoteQcCsv).join(","), ...errors.map((row) => keys.map((key) => quoteQcCsv(row[key])).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = "nsmhp_deo_errors.csv"; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

@@ -17,6 +17,10 @@ if (await requireSession({ passwordChange: true })) {
       message.textContent = "The passwords must match.";
       return;
     }
+    if (!password.trim() || password.trim().toLowerCase() === "gihd") {
+      message.textContent = "Choose a nonblank password different from the initial password.";
+      return;
+    }
     if (new TextEncoder().encode(password).length > 72) {
       message.textContent = "Use a password of at most 72 bytes.";
       return;

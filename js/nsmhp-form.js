@@ -2,7 +2,7 @@ import { bindGrowingText } from "./growing-text.js";
 import { requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
-import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js";
+import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-section";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
@@ -140,8 +140,12 @@ async function submitRecord(event) {
   sections.flatMap((section) => section.fields).forEach((item) => {
     const value = form.elements.namedItem(item.id).value.trim();
     payload[item.id] = value;
-    if ((item.type === "number" || item.type === "select") && value !== "") numericData[item.id] = Number(value);
+    // Post class is new metadata. Older Post entries have no comparable numeric field.
+    if (item.id !== "t1_Class_Num" && (item.type === "number" || item.type === "select") && value !== "") {
+      numericData[item.id] = Number(value);
+    }
   });
+  payload[`${wave}_Class_Section`] = [payload[`${wave}_Class_Num`], payload[`${wave}_Section`]].filter(Boolean).join("-");
   const expectedGender = route === "mmf_boys" ? "1" : route === "mmf_girls" ? "2" : null;
   if (expectedGender && payload[`${wave}_Child_gender`] !== expectedGender) {
     status.textContent = `Select ${expectedGender === "1" ? "Boy" : "Girl"} for this route.`;

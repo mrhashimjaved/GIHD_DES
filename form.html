@@ -126,7 +126,7 @@ const MISSING_CODES = {
 // ║  These field IDs are combined to detect duplicate records.   ║
 // ║  Must match the `id` values of fields defined below.        ║
 // ╚═══════════════════════════════════════════════════════════════╝
-const IDENTIFIER_FIELDS = ["School_ID","Child_Name","Father_Name","Child_Roll_num","Class_Section"];
+const IDENTIFIER_FIELDS = ["School_ID","Child_Name","Father_Name","Child_Roll_num","Class_Num","Section"];
 
 // ╔═══════════════════════════════════════════════════════════════╗
 // ║  ★  SECTION 5 — FORM SECTIONS & FIELDS  ★                    ║
@@ -235,7 +235,12 @@ const FORM_SECTIONS = [
         missingCodes: [222, 999]
       },
       {
-        id: "Class_Section", label: "Class / Section",
+        id: "Class_Num", label: "Class",
+        type: "text", required: true, allowMissing: true,
+        missingCodes: [999]
+      },
+      {
+        id: "Section", label: "Section",
         type: "text", required: true, allowMissing: true,
         missingCodes: [999]
       },
@@ -861,9 +866,10 @@ function handleSubmit() {
     const cn = document.getElementById('Child_Name')?.value || '';
     const fn = document.getElementById('Father_Name')?.value || '';
     const rn = document.getElementById('Child_Roll_num')?.value || '';
-    const cl = document.getElementById('Class_Section')?.value || '';
+    const cl = document.getElementById('Class_Num').value;
+    const section = document.getElementById('Section').value;
     document.getElementById('dupMsg').textContent =
-      `A record for School "${sc}", Class "${cl}", Roll ${rn} — Child: "${cn}" / Father: "${fn}" already exists in this session. Overwrite it?`;
+      `A record for School "${sc}", Class "${cl}", Section "${section}", Roll ${rn} — Child: "${cn}" / Father: "${fn}" already exists in this session. Overwrite it?`;
     document.getElementById('dupModal').classList.add('show');
     return;
   }
@@ -890,6 +896,7 @@ async function submitData(overwrite) {
     const el = document.getElementById(f.id);
     payload[f.id] = el ? el.value.trim() : '';
   }));
+  payload.Class_Section = [payload.Class_Num, payload.Section].filter(Boolean).join('-');
 
   try {
     await window.desStorage.submitDesRecord(payload, FORM_SECTIONS);

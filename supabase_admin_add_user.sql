@@ -53,8 +53,11 @@ begin
   if account.id is null or not account.must_change_password then
     raise exception 'No initial password change is pending' using errcode = '42501';
   end if;
-  if new_password is null or length(new_password) < 16 or octet_length(new_password) > 72 then
-    raise exception 'Use at least 16 characters and at most 72 bytes';
+  if new_password is null or new_password !~ '[^[:space:]]' or lower(btrim(new_password)) = 'gihd' then
+    raise exception 'Choose a nonblank password different from the initial password';
+  end if;
+  if octet_length(new_password) > 72 then
+    raise exception 'Use a password of at most 72 bytes';
   end if;
   update public.users set password_hash = crypt(new_password, gen_salt('bf', 12)), must_change_password = false
   where id = account.id and active and must_change_password;

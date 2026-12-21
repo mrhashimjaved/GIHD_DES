@@ -50,13 +50,13 @@ export function getNsmhpSections(route, wave) {
     field(`${wave}_School_ID`, "School ID"), field(`${wave}_School_Name`, "School name"),
     field(`${wave}_Child_Name`, "Child name"), field(`${wave}_Father_Name`, "Father name"),
     scale(`${wave}_Child_gender`, "Child gender", [[1, "Boy"], [2, "Girl"]]),
-    field(`${wave}_Class_Section`, "Class and section"),
+    field(`${wave}_Class_Num`, "Class", "number"),
+    field(`${wave}_Section`, "Section"),
     field(`${wave}_Child_Roll_num`, "School roll number", "number"),
     field(`${wave}_Observations`, "Observations"), field(`${wave}_DOE`, "DOE"),
   ];
   if (wave === "t0") demographics.push(
     field("t0_Child_age", "Child age", "number"),
-    field("t0_Class_Num", "Class number", "number"),
     field("t0_Number_of_siblings", "Number of siblings", "number"),
     field("t0_Assent_Date", "Assent date", "date"),
   );

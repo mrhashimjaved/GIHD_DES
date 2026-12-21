@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>NSMHP quality control</title>
-  <link rel="stylesheet" href="qc-dashboard.css">
+  <link rel="stylesheet" href="qc-dashboard.css?v=filters">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to dashboard</a>
@@ -37,6 +37,15 @@
   </header>
   <main class="wrap dashboard">
     <p class="banner" id="message" role="status" hidden></p>
+    <section class="panel qc-filters" aria-labelledby="filterTitle">
+      <h2 class="section-title" id="filterTitle">Filter comparisons</h2>
+      <div class="actions">
+        <div class="filter-field"><label for="schoolFilter">School</label><select id="schoolFilter" disabled><option value="">All schools</option></select></div>
+        <div class="filter-field"><label for="classFilter">Class</label><select id="classFilter" disabled><option value="">All classes</option></select></div>
+        <div class="filter-field"><label for="sectionFilter">Section</label><select id="sectionFilter" disabled><option value="">All sections</option></select></div>
+        <button class="btn" id="clearQcFilters" type="button" disabled>Clear filters</button>
+      </div>
+    </section>
     <section id="overview" aria-labelledby="overviewTitle">
       <h2 class="section-title" id="overviewTitle">Overview</h2>
       <p class="answer" id="answer" aria-live="polite">Loading Stream A and Stream B records.</p>
@@ -57,6 +66,6 @@
       <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=filters"></script>
 </body>
 </html>

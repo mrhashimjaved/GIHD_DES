@@ -1,13 +1,12 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
+import { createQcFilters, loadQcRows } from "./qc-filters.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 const state = {
-  records: [],
   corrections: [],
   errors: [],
-  comparisons: [],
 };
 
 const els = {
@@ -25,6 +24,7 @@ const els = {
 };
 
 const view = createQcView();
+const filters = createQcFilters(render);
 const session = await requireSession({ project: "gihd", roles: ["QC", "Admin"] });
 init();
 
@@ -52,22 +52,15 @@ async function loadDashboard() {
   if (!view.start()) return;
   setBusy(true);
   try {
-    const [recordsResult, correctionsResult, errorsResult] = await Promise.all([
-      supabase.from("records").select("*").order("serial_no", { ascending: true }),
-      supabase.from("qc_corrections").select("*").order("timestamp", { ascending: false }),
-      supabase.from("deo_errors").select("*, users(name)").order("timestamp", { ascending: false }),
+    const [records, corrections, errors] = await Promise.all([
+      loadQcRows("records", "*", "serial_no"),
+      loadQcRows("qc_corrections", "*", "timestamp", false),
+      loadQcRows("deo_errors", "*, users(name)", "timestamp", false),
     ]);
 
-    if (recordsResult.error) throw recordsResult.error;
-    if (correctionsResult.error) throw correctionsResult.error;
-    if (errorsResult.error) throw errorsResult.error;
-
-    state.records = recordsResult.data || [];
-    state.corrections = correctionsResult.data || [];
-    state.errors = errorsResult.data || [];
-    state.comparisons = compareStreams(state.records, state.corrections);
-
-    render();
+    state.corrections = corrections;
+    state.errors = errors;
+    filters.load(compareStreams(records, corrections));
     view.success();
   } catch (error) {
     view.fail(error);
@@ -130,13 +123,13 @@ function render() {
 }
 
 function getStats() {
-  const streamA = state.records.filter((record) => record.stream === "A").length;
-  const streamB = state.records.filter((record) => record.stream === "B").length;
-  const perfect = state.comparisons.filter((item) => item.isPerfect || item.isResolved).length;
-  const differences = state.comparisons.filter(
+  const streamA = filters.selected.filter((item) => item.streamA).length;
+  const streamB = filters.selected.filter((item) => item.streamB).length;
+  const perfect = filters.selected.filter((item) => item.isPerfect || item.isResolved).length;
+  const differences = filters.selected.filter(
     (item) => item.differences.length > 0 && !item.isResolved
   ).length;
-  const problematic = state.comparisons.filter((item) => item.status === "problem").length;
+  const problematic = filters.selected.filter((item) => item.status === "problem").length;
 
   return { streamA, streamB, perfect, differences, problematic };
 }
@@ -148,7 +141,7 @@ function renderStats() {
   view.overview({
     target: "statsGrid",
     unit: "serials",
-    total: state.comparisons.length,
+    total: filters.selected.length,
     validated: stats.perfect,
     open: stats.differences,
     missing: stats.problematic,
@@ -163,10 +156,10 @@ function renderStats() {
 }
 
 function renderMismatches() {
-  const openCases = state.comparisons.filter(
+  const openCases = filters.selected.filter(
     (item) => item.differences.length > 0 && !item.isResolved
   );
-  els.mismatchCount.textContent = `${openCases.length.toLocaleString("en-US")} of ${state.comparisons.length.toLocaleString("en-US")} serials`;
+  els.mismatchCount.textContent = `${openCases.length.toLocaleString("en-US")} of ${filters.selected.length.toLocaleString("en-US")} serials`;
 
   if (openCases.length === 0) {
     els.mismatchList.innerHTML = '<div class="empty">No unresolved numeric mismatches found.</div>';
@@ -231,7 +224,7 @@ function renderCaseCard(item) {
 }
 
 function renderProblems() {
-  const problems = state.comparisons.filter((item) => item.status === "problem");
+  const problems = filters.selected.filter((item) => item.status === "problem");
   if (problems.length === 0) {
     els.problemList.innerHTML = '<div class="empty">No missing stream pairs.</div>';
     return;
@@ -283,7 +276,9 @@ function renderErrorReport() {
 function buildErrorReport() {
   const map = new Map();
 
+  const serials = new Set(filters.selected.map((item) => item.serialNo));
   state.errors.forEach((error) => {
+    if (filters.active && !serials.has(String(error.serial_no))) return;
     const deoName = error.users?.name || "Unknown";
     if (!map.has(deoName)) map.set(deoName, { deoName, count: 0, fields: new Set() });
     const item = map.get(deoName);
@@ -302,7 +297,7 @@ async function saveCorrectionFromButton(button) {
   const serialNo = button.dataset.serial;
   const fieldName = button.dataset.field;
   const source = button.dataset.source;
-  const comparison = state.comparisons.find((item) => item.serialNo === serialNo);
+  const comparison = filters.selected.find((item) => item.serialNo === serialNo);
   const diff = comparison?.differences.find((item) => item.fieldName === fieldName);
 
   if (!comparison || !diff) return;
@@ -368,7 +363,7 @@ function getValidatedDataset() {
     ])
   );
 
-  return state.comparisons
+  return filters.selected
     .filter((item) => item.streamA && item.streamB)
     .filter((item) => item.differences.length === 0 || item.isResolved)
     .map((item) => {

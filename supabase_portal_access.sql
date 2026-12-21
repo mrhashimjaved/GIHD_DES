@@ -60,8 +60,11 @@ create or replace function des_private.set_admin_password(new_password text)
 returns void language plpgsql security definer
 set search_path = public, extensions, pg_temp as $$
 begin
-  if new_password is null or length(new_password) < 16 or octet_length(new_password) > 72 then
-    raise exception 'Use at least 16 characters and at most 72 bytes';
+  if new_password is null or new_password !~ '[^[:space:]]' or lower(btrim(new_password)) in ('gihd', 'qc@gihd', 'admin@gihd') then
+    raise exception 'Choose a nonblank password different from the shared portal passwords';
+  end if;
+  if octet_length(new_password) > 72 then
+    raise exception 'Use a password of at most 72 bytes';
   end if;
   update public.users set password_hash = crypt(new_password, gen_salt('bf', 12))
   where name = 'Arsalan' and role = 'Admin';

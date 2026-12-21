@@ -176,10 +176,10 @@ function bindActions() {
         || !["t0", "t1"].includes(sessionStorage.getItem("nsmhp_wave")) || !hasStream("nsmhp_stream")) return;
       sessionStorage.setItem("project", "nsmhp");
       sessionStorage.setItem("nsmhp_route", button.dataset.route);
-      window.location.href = "nsmhp-form.html?view=growing-text";
+      window.location.href = "nsmhp-form.html?view=class-section";
     });
   });
-  els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html?view=back"; });
+  els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html?view=filters"; });
   els.logoutBtn.addEventListener("click", logout);
   els.waveField.querySelectorAll("[data-wave]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -203,7 +203,7 @@ function bindActions() {
   });
 
   els.qcDashboardBtn.addEventListener("click", () => {
-    window.location.href = QC_PAGE + "?view=back";
+    window.location.href = QC_PAGE + "?view=filters";
   });
 }
 
@@ -217,7 +217,7 @@ function selectCategory(categoryId) {
   sessionStorage.setItem("category_label", category.label);
   sessionStorage.setItem("category_form", category.target);
 
-  window.location.href = category.target + "?view=growing-text";
+  window.location.href = category.target + "?view=class-section";
 }
 
 // Fetches all record categories through Supabase client queries and updates the count panel.
