@@ -1,5 +1,6 @@
 import { requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
+import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
@@ -85,13 +86,20 @@ async function submitRecord(event) {
   try {
     if (!isSupabaseConfigured) throw new Error("Supabase is not configured.");
     const row = { serial_no: serialNo, route, wave, stream: session.stream, deo_id: session.id, deo_name: session.name, record_data: payload, numeric_data: numericData };
+    await checkStreamA("nsmhp", row);
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
     form.reset();
     renderSections();
     status.textContent = "Record saved to Supabase.";
   } catch (error) {
-    status.textContent = error.code === "23505" ? "This serial number already exists for this route, wave, and stream." : error.message;
+    if (error.details === "DES_STREAM_A_REQUIRED") {
+      status.textContent = streamARequiredMessage("nsmhp");
+    } else if (error.code === "23505") {
+      status.textContent = "This serial number already exists for this route, wave, and stream.";
+    } else {
+      status.textContent = error.message;
+    }
     if (error.code === "42P01" || error.code === "PGRST205") document.getElementById("schemaNotice").hidden = false;
   } finally {
     button.disabled = false;

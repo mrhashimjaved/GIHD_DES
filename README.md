@@ -37,6 +37,8 @@ The repository includes `.nojekyll` so GitHub Pages serves the static files dire
 3. QC users open the dashboard for their assigned project.
 4. Arsalan can open **Manage users** or either existing QC dashboard.
 
+Stream B submissions require an existing Stream A entry. GIHD matches by serial, and NSMHP matches by serial, route and assessment wave. A blocked submission keeps the current form values on screen for retry. Apply [supabase_stream_b_requires_stream_a.sql](supabase_stream_b_requires_stream_a.sql) after the portal access migration to enforce the check in Supabase too.
+
 ## Category Selection
 
 After login, users land on `select.html`.

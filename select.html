@@ -3,131 +3,91 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Select Category - Data Entry System</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
-  :root {
-    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3350;
-    --accent:#4f8ef7; --accent2:#7c4dff; --success:#00c896;
-    --warning:#ffb347; --danger:#ff4d6d;
-    --text:#e8ecf4; --text2:#8892b0; --text3:#4a5568;
-    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:32px 20px;}
-  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(79,142,247,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
-  .page{position:relative;z-index:1;max-width:980px;margin:0 auto;}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px;}
-  .brand{font-family:var(--mono);font-weight:600;color:var(--accent);}
-  .session-pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;color:var(--text2);font-size:13px;}
-  .header{margin-bottom:24px;}
-  .eyebrow{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px;}
-  h1{font-size:28px;font-weight:600;margin-bottom:8px;}
-  .sub{font-size:14px;color:var(--text2);line-height:1.6;max-width:660px;}
-  .summary-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;margin:24px 0;}
-  .summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
-  .summary-title{font-size:14px;font-weight:600;color:var(--text);}
-  .summary-status{font-family:var(--mono);font-size:11px;color:var(--text2);}
-  .counts-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
-  .count-item{border:1px solid var(--border);background:var(--surface2);border-radius:8px;padding:12px;min-height:82px;}
-  .count-label{font-size:11px;color:var(--text2);line-height:1.35;margin-bottom:8px;}
-  .count-value{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--accent);}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;}
-  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:left;cursor:pointer;color:var(--text);transition:border-color .2s,transform .15s,background .2s;min-height:150px;}
-  .card:hover{border-color:var(--accent);transform:translateY(-2px);background:#1d2231;}
-  .card.placeholder .tag{color:var(--warning);border-color:rgba(255,179,71,.3);}
-  .card.qc{border-color:rgba(0,200,150,.35);}
-  .tag{display:inline-flex;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);border:1px solid rgba(79,142,247,.25);border-radius:999px;padding:4px 8px;margin-bottom:14px;}
-  .card-title{font-size:17px;font-weight:600;margin-bottom:8px;}
-  .card-desc{font-size:13px;color:var(--text2);line-height:1.55;}
-  .actions{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap;}
-  .btn{border:1px solid var(--border);background:var(--surface2);color:var(--text2);border-radius:8px;padding:10px 14px;font-size:13px;text-decoration:none;cursor:pointer;}
-  .btn:hover{border-color:var(--accent);color:var(--text);}
-  .hidden{display:none!important;}
-  @media(max-width:900px){.counts-grid{grid-template-columns:repeat(3,1fr)}}
-  @media(max-width:720px){.grid,.counts-grid{grid-template-columns:1fr}.topbar,.summary-head{align-items:flex-start;flex-direction:column}}
-</style>
+<title>Projects | GIHD Data Entry</title>
+<link rel="stylesheet" href="qc-dashboard.css">
+<link rel="stylesheet" href="workspace-theme.css">
 </head>
 <body>
-<main class="page">
-  <div class="topbar">
-    <div class="brand">DataEntryPro</div>
-    <div class="session-pill" id="sessionSummary">Loading session...</div>
-  </div>
-
-  <section class="header">
-    <div class="eyebrow">Project Selection</div>
-    <h1>Select project and data category</h1>
-  </section>
-
-  <div class="actions" role="group" aria-label="Project">
-    <button class="btn" type="button" hidden data-project="gihd">GIHD</button>
-    <button class="btn" type="button" hidden data-project="nsmhp">NSMHP</button>
-  </div>
-
-  <label id="streamField" class="hidden">
-    Stream
-    <select id="streamSelect">
-      <option value="">Select stream</option>
-      <option value="A">Stream A</option>
-      <option value="B">Stream B</option>
-    </select>
-  </label>
-  <p id="accessMessage" role="status"></p>
-
-  <section class="summary-panel hidden" id="gihdSummary" aria-labelledby="countsTitle">
-    <div class="summary-head">
-      <div class="summary-title" id="countsTitle">Tool counts</div>
-      <div class="summary-status" id="countsStatus">Loading counts...</div>
+<header class="topbar">
+  <div class="wrap top-row">
+    <div class="brand">
+      <h1>GIHD Data Entry</h1>
+      <p class="workspace-context" id="sessionSummary">Loading session…</p>
     </div>
-    <div class="counts-grid">
-      <div class="count-item">
-        <div class="count-label">MMAPP</div>
-        <div class="count-value" id="countMmapp">--</div>
+    <nav class="actions" aria-label="Account and dashboard">
+      <a class="btn hidden" href="progress.html" id="progressLink">Data entry progress</a>
+      <a class="btn hidden" href="admin.html" id="adminLink">Manage users</a>
+      <button class="btn" type="button" id="logoutBtn">Sign out</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap dashboard workspace">
+  <div class="workspace-controls">
+    <h2 class="section-title">Select a project</h2>
+    <div class="project-switch" role="group" aria-label="Project">
+      <button class="btn" type="button" hidden data-project="gihd">GIHD</button>
+      <button class="btn" type="button" hidden data-project="nsmhp">NSMHP</button>
+    </div>
+
+    <label id="streamField" class="hidden">
+      Stream
+      <select id="streamSelect">
+        <option value="">Select stream</option>
+        <option value="A">Stream A</option>
+        <option value="B">Stream B</option>
+      </select>
+    </label>
+  </div>
+  <p class="banner access-message" id="accessMessage" role="status"></p>
+
+  <section class="panel hidden" id="gihdSummary" aria-labelledby="countsTitle">
+    <div class="panel-head">
+      <div><h2 id="countsTitle">Tool counts</h2><p class="case-meta">Entries received across Stream A and Stream B.</p></div>
+      <div class="case-meta" id="countsStatus">Loading counts...</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-head">MMAPP</div>
+        <div class="stat-value" id="countMmapp">–</div>
       </div>
-      <div class="count-item">
-        <div class="count-label">RCADS25</div>
-        <div class="count-value" id="countRcads">--</div>
+      <div class="stat">
+        <div class="stat-head">RCADS25</div>
+        <div class="stat-value" id="countRcads">–</div>
       </div>
-      <div class="count-item">
-        <div class="count-label">PSC35</div>
-        <div class="count-value" id="countPsc">--</div>
+      <div class="stat">
+        <div class="stat-head">PSC35</div>
+        <div class="stat-value" id="countPsc">–</div>
       </div>
-      <div class="count-item">
-        <div class="count-label">Attendance Record</div>
-        <div class="count-value" id="countAttendance">--</div>
+      <div class="stat">
+        <div class="stat-head">Attendance Record</div>
+        <div class="stat-value" id="countAttendance">–</div>
       </div>
-      <div class="count-item">
-        <div class="count-label">Academic Record</div>
-        <div class="count-value" id="countAcademic">--</div>
+      <div class="stat">
+        <div class="stat-head">Academic Record</div>
+        <div class="stat-value" id="countAcademic">–</div>
       </div>
     </div>
   </section>
 
-  <section class="grid hidden" id="categoryGrid"></section>
+  <section class="workspace-grid hidden" id="categoryGrid"></section>
 
-  <section class="grid hidden" id="nsmhpGrid">
-    <button class="card" type="button" data-route="mmf_boys"><span class="tag">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Boys</div></button>
-    <button class="card" type="button" data-route="mmf_girls"><span class="tag">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Girls</div></button>
-    <button class="card" type="button" data-route="ease"><span class="tag">APQ + PSYCHLOPS Teen</span><div class="card-title">EASE Class 8</div></button>
+  <section class="workspace-grid hidden" id="nsmhpGrid">
+    <button class="workspace-card" type="button" data-route="mmf_boys"><span class="card-context">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Boys</div></button>
+    <button class="workspace-card" type="button" data-route="mmf_girls"><span class="card-context">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Girls</div></button>
+    <button class="workspace-card" type="button" data-route="ease"><span class="card-context">APQ + PSYCHLOPS Teen</span><div class="card-title">EASE Class 8</div></button>
   </section>
 
-  <section class="grid hidden" id="qcGrid">
-    <button class="card qc" type="button" id="qcDashboardBtn">
-      <span class="tag">QC</span>
-      <div class="card-title">Quality Control Dashboard</div>
+  <section class="workspace-grid hidden" id="qcGrid">
+    <button class="workspace-card" type="button" id="qcDashboardBtn">
+      <span class="card-context">QC</span>
+      <div class="card-title">GIHD quality control</div>
       <div class="card-desc">Compare Stream A and Stream B, resolve differences, export reports, and push validated data to Google Sheets.</div>
     </button>
-    <button class="card qc" type="button" id="nsmhpQcBtn">
-      <span class="tag">QC</span><div class="card-title">NSMHP Quality Control</div>
+    <button class="workspace-card" type="button" id="nsmhpQcBtn">
+      <span class="card-context">QC</span><div class="card-title">NSMHP quality control</div>
     </button>
   </section>
 
-  <div class="actions">
-    <a class="btn hidden" href="progress.html" id="progressLink">Data entry progress</a>
-    <a class="btn hidden" href="admin.html" id="adminLink">Manage users</a>
-    <button class="btn" type="button" id="logoutBtn">Logout</button>
-  </div>
 </main>
 
 <script type="module" src="js/select.js"></script>

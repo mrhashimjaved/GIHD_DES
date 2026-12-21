@@ -1,0 +1,34 @@
+.hidden { display: none !important; }
+.workspace-context { color: #edf4fc; font-size: 14px; }
+.workspace-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.workspace-controls .section-title { margin: 0; }
+.project-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--hair); border-radius: 14px; background: var(--surface-2); }
+.project-switch .btn { min-width: 70px; }
+.project-switch [aria-pressed="true"] { background: var(--accent-ink); color: var(--surface); }
+.workspace-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; font-size: 14px; font-weight: 600; }
+.workspace-controls select, .nsmhp-entry input, .nsmhp-entry select { padding: 8px 10px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
+.access-message:empty { display: none; }
+.workspace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.workspace-card { min-width: 0; background: var(--card); color: var(--ink); border: 1px solid var(--hair); box-shadow: var(--shadow); border-radius: 18px; padding: 16px; text-align: start; cursor: pointer; }
+.workspace-card:hover { border-color: var(--accent); }
+.card-context, .card-desc { color: var(--muted); font-size: 14px; }
+.card-title { font-size: 17px; font-weight: 700; }
+.workspace-card .pending { font-size: 12px; margin-top: 8px; }
+.workspace .stat-value { overflow-wrap: anywhere; }
+.module-pending { max-width: 620px; }
+.module-pending p { margin-top: 8px; color: var(--muted); }
+.nsmhp-entry main { max-width: 960px; padding-block: 22px 48px; }
+.nsmhp-entry h2 { font-size: 22px; }
+.nsmhp-entry #operatorContext { color: var(--muted); }
+.nsmhp-entry .context, .nsmhp-entry .toolbar { margin-block: 16px; }
+.nsmhp-entry .toolbar { display: flex; flex-wrap: wrap; gap: 12px; }
+.nsmhp-entry fieldset { min-width: 0; margin: 0 0 16px; padding: 16px; border: 1px solid var(--hair); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+.nsmhp-entry legend { padding-inline: 5px; font-weight: 700; }
+.nsmhp-entry .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.nsmhp-entry label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.nsmhp-entry input, .nsmhp-entry select { width: 100%; }
+.nsmhp-entry .notice { margin-block: 12px; padding: 10px 12px; border-radius: 10px; background: var(--warning-bg); color: var(--warning-ink); }
+@media (max-width: 580px) {
+  .workspace-grid, .nsmhp-entry .fields { grid-template-columns: 1fr; }
+  .workspace-controls label { margin-inline-start: 0; }
+}

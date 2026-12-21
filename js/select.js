@@ -120,10 +120,11 @@ function renderSession(session) {
 // Builds the four category cards and reveals QC dashboard access for QC users.
 function renderCategories() {
   els.categoryGrid.innerHTML = CATEGORIES.map((category) => `
-    <button class="card ${category.available ? "" : "placeholder"}" type="button" data-category="${category.id}">
-      <span class="tag">${category.instrument}</span>
+    <button class="workspace-card" type="button" data-category="${category.id}">
+      <span class="card-context">${category.instrument}</span>
       <div class="card-title">${category.label}</div>
       <div class="card-desc">${category.description}</div>
+      ${category.available ? "" : '<span class="pending">Form pending</span>'}
     </button>
   `).join("");
 
@@ -190,7 +191,7 @@ async function loadToolCounts() {
     if (error) throw error;
 
     renderToolCounts(calculateToolCounts(data || []));
-    els.countsStatus.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    els.countsStatus.textContent = `Updated ${new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })} Pakistan time`;
   } catch (error) {
     els.countsStatus.textContent = `Count error: ${error.message}`;
     renderToolCounts(TOOL_COUNTS);

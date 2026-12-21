@@ -4,41 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Module Pending - Data Entry System</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
-  :root {
-    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3350;
-    --accent:#4f8ef7; --warning:#ffb347;
-    --text:#e8ecf4; --text2:#8892b0;
-    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:32px 20px;display:flex;align-items:center;justify-content:center;}
-  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(79,142,247,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
-  .panel{position:relative;z-index:1;width:min(620px,100%);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:28px;}
-  .brand{font-family:var(--mono);font-weight:600;color:var(--accent);margin-bottom:24px;}
-  .tag{display:inline-flex;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--warning);border:1px solid rgba(255,179,71,.3);border-radius:999px;padding:4px 8px;margin-bottom:14px;}
-  h1{font-size:26px;font-weight:600;margin-bottom:10px;}
-  p{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:22px;}
-  .module-name{color:var(--text);}
-  .actions{display:flex;gap:10px;flex-wrap:wrap;}
-  .btn{border:1px solid var(--border);background:var(--surface2);color:var(--text2);border-radius:8px;padding:10px 14px;font-size:13px;text-decoration:none;cursor:pointer;}
-  .btn:hover{border-color:var(--accent);color:var(--text);}
-</style>
+<link rel="stylesheet" href="qc-dashboard.css">
+<link rel="stylesheet" href="workspace-theme.css">
 </head>
 <body>
-<main class="panel">
-  <div class="brand">DataEntryPro</div>
-  <span class="tag">To be implemented</span>
-  <h1 id="moduleTitle">Module not ready yet</h1>
+<header class="topbar"><div class="wrap top-row">
+  <div class="brand"><h1>GIHD Data Entry</h1></div>
+  <a class="btn" href="select.html">Projects</a>
+</div></header>
+<main class="wrap dashboard">
+<section class="panel module-pending">
+  <h2 id="moduleTitle">Module not ready yet</h2>
   <p>
     <span class="module-name" id="moduleName">This module</span> is part of the planned DES workflow,
     but its data entry form has not been implemented yet.
   </p>
-  <div class="actions">
-    <a class="btn" href="select.html">Back to Categories</a>
-    <a class="btn" href="login.html">Back to Login</a>
-  </div>
+</section>
 </main>
 
 <script type="module" src="js/placeholder.js"></script>

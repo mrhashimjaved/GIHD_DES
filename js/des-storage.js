@@ -1,4 +1,5 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
+import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 function streamToLetter(stream) {
@@ -62,6 +63,7 @@ export async function saveRecordToSupabase(payload, formSections) {
     throw new Error("Serial_No and stream are required before saving.");
   }
 
+  await checkStreamA("gihd", row);
   const { data, error } = await supabase
     .from("records")
     .upsert(row, { onConflict: "serial_no,stream" })
@@ -93,6 +95,7 @@ export async function submitDesRecord(payload, formSections, options = {}) {
 }
 
 window.desStorage = {
+  streamARequiredMessage,
   submitDesRecord,
   postToGoogleSheets,
   saveRecordToSupabase,
