@@ -109,6 +109,14 @@ The portal favicon uses a transparent-background version of the GIHD icon; the d
 
 Supabase keeps the existing user rows, passwords, and roles. The migration promotes Arsalan to Admin and gives existing accounts both projects by default to preserve their current access. Arsalan gets a separate password during setup.
 
+Apply [supabase_super_user.sql](supabase_super_user.sql) after the account and export migrations to add or promote the single Hashim account to the application **Super User** role. This preserves an existing Hashim account ID and entries. It disables Hashim's old password until a unique one is set privately in the Supabase SQL Editor:
+
+```sql
+select des_private.set_super_user_password('REPLACE_WITH_A_UNIQUE_PASSWORD');
+```
+
+Only Super User can promote a DEO or QC to Admin, change an Admin's project access, or demote an Admin. New accounts start as DEO or QC and must first set a personal password before promotion. Super User cannot create another Super User or edit its own role in the panel. Arsalan retains Admin access to regular user management and cannot assign Admin roles.
+
 In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account with project assignments. The initial password is `gihd`, and a new account must change it before loading project data. He can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
 
 **Reset password** on a DEO or QC row sets its password back to `gihd`, ends existing sessions, and forces the user to choose a new password at the next login. It also works for a removed account, but that account cannot sign in until restored. Apply [supabase_admin_reset_password.sql](supabase_admin_reset_password.sql) after the Admin account migrations to enable this action. Admin passwords are not reset from the user list.

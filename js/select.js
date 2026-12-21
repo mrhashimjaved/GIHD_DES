@@ -89,8 +89,8 @@ function initSelectionPage() {
   renderSession();
   if (session.role === "DEO") renderCategories();
   document.getElementById("progressLink").classList.toggle("hidden", session.role === "DEO");
-  document.getElementById("adminLink").classList.toggle("hidden", session.role !== "Admin");
-  document.getElementById("adminExportLink").classList.toggle("hidden", session.role !== "Admin" || !session.projects.includes("nsmhp"));
+  document.getElementById("adminLink").classList.toggle("hidden", !["Admin", "Super User"].includes(session.role));
+  document.getElementById("adminExportLink").classList.toggle("hidden", !["Admin", "Super User"].includes(session.role) || !session.projects.includes("nsmhp"));
   bindActions();
   const savedProject = sessionStorage.getItem("project");
   els.projectField.classList.toggle("hidden", !session.projects.length);

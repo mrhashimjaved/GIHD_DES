@@ -4,7 +4,8 @@ const message = document.getElementById("message");
 const body = document.getElementById("users");
 let exportPermissionsAvailable = false;
 
-if (await requireSession({ roles: ["Admin"] })) {
+const session = await requireSession({ roles: ["Admin", "Super User"] });
+if (session) {
   loadPhase();
   try {
     const users = await callPortal("des_admin_users");
@@ -106,7 +107,7 @@ function renderUser(user) {
   const actions = row.insertCell();
   status.textContent = user.active ? "Active" : "Removed";
 
-  if (user.role === "Admin") {
+  if (user.role === "Super User" || (user.role === "Admin" && session.role !== "Super User")) {
     roleCell.textContent = user.role;
     projectsCell.textContent = user.projects.map((project) => PROJECTS[project]).join(", ");
     return row;
@@ -115,6 +116,7 @@ function renderUser(user) {
   const role = document.createElement("select");
   role.setAttribute("aria-label", `Role for ${user.name}`);
   role.append(new Option("DEO", "DEO"), new Option("QC", "QC"));
+  if (session.role === "Super User") role.append(new Option("Admin", "Admin"));
   role.value = user.role;
   roleCell.append(role);
   const projects = Object.entries(PROJECTS).map(([key, name]) => {
@@ -135,6 +137,7 @@ function renderUser(user) {
   save.textContent = "Save";
   toggle.textContent = user.active ? "Remove" : "Restore";
   resetPassword.textContent = "Reset password";
+  resetPassword.hidden = user.role === "Admin";
   for (const button of [save, toggle, resetPassword]) {
     button.type = "button";
     button.setAttribute("aria-label", `${button.textContent} ${user.name}`);
@@ -197,7 +200,7 @@ function renderUser(user) {
     const assigned = projects.filter((input) => input.checked).map((input) => input.value);
     message.textContent = "Saving…";
     try {
-      await callPortal("des_admin_update", {
+      await callPortal(session.role === "Super User" ? "des_super_user_update" : "des_admin_update", {
         user_id: user.id, new_role: role.value, new_projects: assigned, enabled: active,
       });
       const canExport = active && user.role === "QC" && role.value === "QC" && user.can_export;

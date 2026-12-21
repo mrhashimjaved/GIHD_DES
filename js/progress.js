@@ -2,7 +2,7 @@ import { callPortal, logout, PROJECTS, requireSession } from "./auth.js";
 import { createQcView, statCard } from "./qc-view.js";
 
 const view = createQcView();
-const session = await requireSession({ roles: ["Admin", "QC"] });
+const session = await requireSession({ roles: ["Admin", "Super User", "QC"] });
 
 if (session) {
   document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;

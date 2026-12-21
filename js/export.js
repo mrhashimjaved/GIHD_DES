@@ -16,7 +16,7 @@ const urls = [];
 let rowsByGroup = [];
 let running = false;
 
-if (await requireSession({ project: "nsmhp", roles: ["Admin", "QC"] })) {
+if (await requireSession({ project: "nsmhp", roles: ["Admin", "Super User", "QC"] })) {
   try {
     rowsByGroup = await callPortal("des_nsmhp_export_options");
     form.hidden = false;

@@ -26,7 +26,7 @@ const els = {
 
 const view = createQcView();
 const filters = createQcFilters(render);
-const session = await requireSession({ project: "gihd", roles: ["QC", "Admin"] });
+const session = await requireSession({ project: "gihd", roles: ["QC", "Admin", "Super User"] });
 init();
 
 async function init() {

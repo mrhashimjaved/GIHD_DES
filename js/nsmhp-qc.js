@@ -6,7 +6,7 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 
-const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin"] });
+const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
 let corrections = [];
 let deoErrors = [];
