@@ -17,8 +17,12 @@ if (session) {
 
 function init() {
   document.documentElement.dataset.nsmhpWave = wave;
+  document.documentElement.dataset.entryStream = stream;
+  const streamHeading = document.getElementById("streamHeading");
+  streamHeading.textContent = `Stream ${stream}`;
+  streamHeading.hidden = false;
   document.getElementById("routeTitle").textContent = NSMHP_ROUTES[route];
-  document.getElementById("operatorContext").textContent = `${session.name} · ${wave === "t0" ? "Pre" : "Post"} · Stream ${stream}`;
+  document.getElementById("operatorContext").textContent = `${session.name} · ${wave === "t0" ? "Pre" : "Post"}`;
   document.getElementById("routeContext").textContent = route === "mmf_girls"
     ? "SEAL Domain 6 is not collected for girls."
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";

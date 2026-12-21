@@ -62,3 +62,32 @@
   --mist: linear-gradient(160deg, #dfefe9, #e9f4ef 45%, #dcefe9);
   --hero: linear-gradient(115deg, #235b56, #286d65 55%, #28766b);
 }
+
+:root[data-entry-stream="A"] {
+  --stream-accent: #194f96;
+  --stream-surface: #e2efff;
+}
+:root[data-entry-stream="B"] {
+  --stream-accent: #6a3599;
+  --stream-surface: #f1e6fc;
+}
+.topbar .entry-project { font-size: 14px; font-weight: 600; color: #edf4fc; }
+.topbar .entry-stream {
+  display: inline-block;
+  width: fit-content;
+  margin-block: 4px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--stream-surface);
+  color: var(--stream-accent);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+[data-entry-stream] .btn.primary,
+[data-entry-stream] .btn-submit {
+  background: var(--stream-accent);
+  border-color: var(--stream-accent);
+  color: #fff;
+}
+[data-entry-stream] .progress-fill { background: var(--stream-accent); }

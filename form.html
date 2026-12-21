@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GIHD data entry</title>
 <link rel="stylesheet" href="qc-dashboard.css">
+<link rel="stylesheet" href="workspace-theme.css?v=streams">
 <style>
   :root {
     --surface2: var(--surface-2); --border: var(--hair);
@@ -17,8 +18,6 @@
   .topbar{position:sticky;top:0;z-index:100;background:var(--hero);color:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;min-height:60px;flex-wrap:wrap;gap:8px;}
   .topbar-left{display:flex;align-items:center;gap:16px;}
   .topbar-brand{font-size:19px;font-weight:700;color:#fff;}
-  .badge{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;}
-  .badge-stream1,.badge-stream2{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);}
   .topbar-right{display:flex;align-items:center;gap:16px;}
   .deo-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:5px 14px 5px 8px;font-size:13px;}
   .deo-avatar{width:24px;height:24px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;}
@@ -568,8 +567,8 @@ const FORM_SECTIONS = [
 <!-- TOPBAR -->
 <div class="topbar">
   <div class="topbar-left">
-    <div class="topbar-brand">GIHD data entry</div>
-    <span class="badge" id="streamBadge">Stream —</span>
+    <p class="topbar-brand entry-project">GIHD data entry</p>
+    <h1 class="entry-stream" id="streamHeading" hidden></h1>
   </div>
   <div class="topbar-right">
     <a class="btn" id="backToProjects" href="select.html?view=back">Back to projects</a>
@@ -585,7 +584,7 @@ const FORM_SECTIONS = [
 <!-- FORM -->
 <div class="form-container">
   <div class="form-header">
-    <div class="form-title" id="formTitle">Data Entry Form</div>
+    <h2 class="form-title" id="formTitle">Data entry form</h2>
     <div class="form-sub">
       All fields are mandatory. Special codes:
       <strong style="color:var(--warning)">999</strong>=Missing ·
@@ -639,10 +638,11 @@ let submittedKeys = new Set();
   // Update topbar
   document.getElementById('deoName').textContent   = currentDEO;
   document.getElementById('deoAvatar').textContent  = currentDEO[0].toUpperCase();
-  const badge = document.getElementById('streamBadge');
-  badge.textContent  = 'Stream ' + currentStream;
-  badge.className    = 'badge badge-stream' + (currentStream === 'A' ? '1' : '2');
-  document.getElementById('formTitle').textContent  = currentCategoryLabel + ' — Stream ' + currentStream;
+  document.documentElement.dataset.entryStream = currentStream;
+  const streamHeading = document.getElementById('streamHeading');
+  streamHeading.textContent = 'Stream ' + currentStream;
+  streamHeading.hidden = false;
+  document.getElementById('formTitle').textContent = currentCategoryLabel;
   document.getElementById('sbStream').textContent   = currentStream;
   document.getElementById('sbDeo').textContent      = currentDEO;
 

@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=wave-tints">
-  <link rel="stylesheet" href="workspace-theme.css?v=wave-tints">
+  <link rel="stylesheet" href="workspace-theme.css?v=streams">
 </head>
 <body class="nsmhp-entry">
   <header class="topbar"><div class="wrap top-row">
-    <div class="brand"><h1>NSMHP data entry</h1></div>
+    <div class="brand">
+      <p class="entry-project">NSMHP data entry</p>
+      <h1 class="entry-stream" id="streamHeading" hidden></h1>
+    </div>
     <div class="actions">
       <button type="button" class="btn" id="clearBtn" tabindex="-1" disabled>Clear form</button>
       <a class="btn" id="backToProjects" href="select.html?view=back">Back to projects</a>
@@ -36,6 +39,6 @@
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=back"></script>
+  <script type="module" src="js/nsmhp-form.js?v=streams"></script>
 </body>
 </html>

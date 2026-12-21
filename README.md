@@ -83,7 +83,7 @@ QC users also see a Quality Control Dashboard option on `select.html`.
 
 ## NSMHP Project
 
-Select NSMHP first, choose the Pre or Post button, then choose a Stream A or Stream B button. The form uses a light blue tint for Pre and a light teal tint for Post. The assessment wave and stream are shown on the questionnaire. To change the wave, return to project selection.
+Select NSMHP first, choose the Pre or Post button, then choose a Stream A or Stream B button. The form uses a light blue tint for Pre and a light teal tint for Post. The questionnaire shows the assessment wave and a prominent stream heading. Stream A uses a blue accent and Stream B uses violet on both entry forms. To change the wave, return to project selection.
 
 The NSMHP form lists each question beside its response control in a single table. In a focused response dropdown, a digit selects the matching one-digit code. Enter all three digits quickly for a three-digit code such as `222`.
 

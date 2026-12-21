@@ -176,7 +176,7 @@ function bindActions() {
         || !["t0", "t1"].includes(sessionStorage.getItem("nsmhp_wave")) || !hasStream("nsmhp_stream")) return;
       sessionStorage.setItem("project", "nsmhp");
       sessionStorage.setItem("nsmhp_route", button.dataset.route);
-      window.location.href = "nsmhp-form.html?view=back";
+      window.location.href = "nsmhp-form.html?view=streams";
     });
   });
   els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html?view=back"; });
@@ -217,7 +217,7 @@ function selectCategory(categoryId) {
   sessionStorage.setItem("category_label", category.label);
   sessionStorage.setItem("category_form", category.target);
 
-  window.location.href = category.target + "?view=back";
+  window.location.href = category.target + "?view=streams";
 }
 
 // Fetches all record categories through Supabase client queries and updates the count panel.
