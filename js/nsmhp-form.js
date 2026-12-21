@@ -10,7 +10,7 @@ const stream = sessionStorage.getItem("nsmhp_stream");
 let hasUnsavedInput = false;
 if (session) {
   if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
-    window.location.replace("select.html?view=wave");
+    window.location.replace("select.html?view=entry-steps");
   } else {
     init();
   }
@@ -30,7 +30,7 @@ function init() {
       if (hasUnsavedInput && !confirm("Changing assessment wave will discard the unsaved responses on this page. Continue?")) return;
       sessionStorage.setItem("nsmhp_wave", button.dataset.wave);
       sessionStorage.removeItem("nsmhp_stream");
-      window.location.replace("select.html?view=wave");
+      window.location.replace("select.html?view=entry-steps");
     });
   });
   const form = document.getElementById("entryForm");

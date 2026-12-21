@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Projects | GIHD Data Entry</title>
 <link rel="stylesheet" href="qc-dashboard.css?v=wave">
-<link rel="stylesheet" href="workspace-theme.css?v=wave">
+<link rel="stylesheet" href="workspace-theme.css?v=entry-steps">
 </head>
 <body>
 <header class="topbar">
@@ -23,27 +23,28 @@
 </header>
 <main class="wrap dashboard workspace">
   <div class="workspace-controls">
-    <h2 class="section-title">Select a project</h2>
-    <div class="project-switch" role="group" aria-label="Project">
-      <button class="btn" type="button" hidden data-project="gihd">GIHD</button>
-      <button class="btn" type="button" hidden data-project="nsmhp">NSMHP</button>
+    <div id="projectField" class="entry-step hidden">
+      <h2 class="section-title" id="projectLabel">Select a project</h2>
+      <div class="wave-switch" role="group" aria-labelledby="projectLabel">
+        <button class="btn" type="button" hidden data-project="gihd" aria-pressed="false">GIHD</button>
+        <button class="btn" type="button" hidden data-project="nsmhp" aria-pressed="false">NSMHP</button>
+      </div>
     </div>
 
-    <div id="waveField" class="wave-field hidden">
-      <span id="waveLabel">Assessment wave</span>
+    <div id="waveField" class="entry-step hidden">
+      <h2 class="section-title" id="waveLabel">Select an assessment wave</h2>
       <div class="wave-switch" role="group" aria-labelledby="waveLabel">
         <button class="btn" type="button" data-wave="t0" aria-pressed="false">Pre</button>
         <button class="btn" type="button" data-wave="t1" aria-pressed="false">Post</button>
       </div>
     </div>
-    <label id="streamField" class="hidden">
-      Stream
-      <select id="streamSelect" disabled>
-        <option value="">Select stream</option>
-        <option value="A">Stream A</option>
-        <option value="B">Stream B</option>
-      </select>
-    </label>
+    <div id="streamField" class="entry-step hidden">
+      <h2 class="section-title" id="streamLabel">Select a stream</h2>
+      <div class="wave-switch" role="group" aria-labelledby="streamLabel">
+        <button class="btn" type="button" data-stream="A" aria-pressed="false">Stream A</button>
+        <button class="btn" type="button" data-stream="B" aria-pressed="false">Stream B</button>
+      </div>
+    </div>
   </div>
   <p class="banner access-message" id="accessMessage" role="status"></p>
 
@@ -97,6 +98,6 @@
 
 </main>
 
-<script type="module" src="js/select.js?v=wave"></script>
+<script type="module" src="js/select.js?v=entry-steps"></script>
 </body>
 </html>

@@ -50,9 +50,10 @@ const TOOL_COUNTS = {
 };
 
 const els = {
+  projectField: document.getElementById("projectField"),
   waveField: document.getElementById("waveField"),
   streamField: document.getElementById("streamField"),
-  streamSelect: document.getElementById("streamSelect"),
+  streamButtons: document.querySelectorAll("#streamField [data-stream]"),
   sessionSummary: document.getElementById("sessionSummary"),
   categoryGrid: document.getElementById("categoryGrid"),
   qcGrid: document.getElementById("qcGrid"),
@@ -79,15 +80,20 @@ function initSelectionPage() {
   document.getElementById("adminLink").classList.toggle("hidden", session.role !== "Admin");
   bindActions();
   const savedProject = sessionStorage.getItem("project");
-  const project = session.projects.includes(savedProject) ? savedProject : session.projects[0];
-  if (project) setProject(project);
-  else showAccessMessage("No projects are assigned to your account.");
+  els.projectField.classList.toggle("hidden", !session.projects.length);
+  if (session.projects.includes(savedProject)) setProject(savedProject);
+  else if (!session.projects.length) showAccessMessage("No projects are assigned to your account.");
   if (session.projects.includes("gihd")) loadToolCounts();
 }
 
 function setProject(project) {
   if (!session.projects.includes(project)) return;
+  if (project === "nsmhp" && sessionStorage.getItem("project") !== project) {
+    sessionStorage.removeItem("nsmhp_wave");
+    sessionStorage.removeItem("nsmhp_stream");
+  }
   sessionStorage.setItem("project", project);
+  showAccessMessage("");
   const isGihd = project === "gihd";
   const isDeo = session.role === "DEO";
   els.gihdSummary.classList.toggle("hidden", !isGihd);
@@ -109,8 +115,9 @@ function renderEntryControls(project) {
   const stream = sessionStorage.getItem(isNsmhp ? "nsmhp_stream" : "stream");
   els.waveField.classList.toggle("hidden", !isDeo || !isNsmhp);
   els.streamField.classList.toggle("hidden", !isDeo || (isNsmhp && !wave));
-  els.streamSelect.disabled = !isDeo || (isNsmhp && !wave);
-  els.streamSelect.value = isNsmhp && !wave ? "" : stream || "";
+  els.streamButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String((!isNsmhp || Boolean(wave)) && button.dataset.stream === stream));
+  });
   els.nsmhpGrid.classList.toggle("hidden", !wave || !["A", "B"].includes(stream));
   els.waveField.querySelectorAll("[data-wave]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.wave === wave));
@@ -127,7 +134,7 @@ function showAccessMessage(message) {
 function hasStream(key = "stream") {
   if (["A", "B"].includes(sessionStorage.getItem(key))) return true;
   showAccessMessage("Select Stream A or Stream B to continue.");
-  els.streamSelect.focus();
+  els.streamButtons[0].focus();
   return false;
 }
 
@@ -169,7 +176,7 @@ function bindActions() {
         || !["t0", "t1"].includes(sessionStorage.getItem("nsmhp_wave")) || !hasStream("nsmhp_stream")) return;
       sessionStorage.setItem("project", "nsmhp");
       sessionStorage.setItem("nsmhp_route", button.dataset.route);
-      window.location.href = "nsmhp-form.html?view=wave";
+      window.location.href = "nsmhp-form.html?view=entry-steps";
     });
   });
   els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html"; });
@@ -184,14 +191,15 @@ function bindActions() {
       showAccessMessage("");
     });
   });
-  els.streamSelect.addEventListener("change", (event) => {
-    const project = sessionStorage.getItem("project");
-    const key = project === "nsmhp" ? "nsmhp_stream" : "stream";
-    const stream = event.target.value;
-    if (stream) sessionStorage.setItem(key, stream);
-    else sessionStorage.removeItem(key);
-    renderEntryControls(project);
-    showAccessMessage("");
+  els.streamButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const project = sessionStorage.getItem("project");
+      if (session.role !== "DEO" || !session.projects.includes(project)) return;
+      if (project === "nsmhp" && !["t0", "t1"].includes(sessionStorage.getItem("nsmhp_wave"))) return;
+      sessionStorage.setItem(project === "nsmhp" ? "nsmhp_stream" : "stream", button.dataset.stream);
+      renderEntryControls(project);
+      showAccessMessage("");
+    });
   });
 
   els.qcDashboardBtn.addEventListener("click", () => {

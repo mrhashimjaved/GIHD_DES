@@ -22,7 +22,7 @@ if (await requireSession({ passwordChange: true })) {
     message.textContent = "Saving password…";
     try {
       await callPortal("des_set_initial_password", { new_password: password });
-      window.location.replace("select.html?view=wave");
+      window.location.replace("select.html?view=entry-steps");
     } catch (error) {
       message.textContent = error.message;
       button.disabled = false;

@@ -1,12 +1,9 @@
 .hidden { display: none !important; }
 .workspace-context { color: #edf4fc; font-size: 14px; }
-.workspace-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.workspace-controls .section-title { margin: 0; }
-.project-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--hair); border-radius: 14px; background: var(--surface-2); }
-.project-switch .btn { min-width: 70px; }
-.project-switch [aria-pressed="true"] { background: var(--accent-ink); color: var(--surface); }
-.workspace-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; font-size: 14px; font-weight: 600; }
-.workspace-controls select, .nsmhp-entry input, .nsmhp-entry select { padding: 8px 10px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
+.workspace-controls { display: grid; gap: 16px; }
+.entry-step { display: grid; justify-items: start; gap: 8px; }
+.entry-step .section-title { margin: 0; }
+.nsmhp-entry input, .nsmhp-entry select { padding: 8px 10px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
 .access-message:empty { display: none; }
 .workspace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .workspace-card { min-width: 0; background: var(--card); color: var(--ink); border: 1px solid var(--hair); box-shadow: var(--shadow); border-radius: 18px; padding: 16px; text-align: start; cursor: pointer; }
@@ -40,7 +37,6 @@
   .questionnaire thead th:first-child { width: 53%; }
   .questionnaire th, .questionnaire td { padding: 8px; }
   .questionnaire input, .questionnaire select { min-width: 0; padding-inline: 5px; }
-  .workspace-controls label { margin-inline-start: 0; }
 }
 
 .wave-field { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
@@ -56,7 +52,6 @@
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-.workspace-controls:has(.wave-field:not(.hidden)) label { margin-inline-start: 0; }
 :root[data-nsmhp-wave="t0"] { color-scheme: light; }
 :root[data-nsmhp-wave="t1"] {
   color-scheme: dark;
