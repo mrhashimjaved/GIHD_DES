@@ -105,6 +105,8 @@ The SQL migration follows the existing static anon-key access model. It is inten
 
 ## User Management
 
+The portal favicon uses a transparent-background version of the GIHD icon; the downloaded original remains in the repository as `gihd-favicon.ico` for reference.
+
 Supabase keeps the existing user rows, passwords, and roles. The migration promotes Arsalan to Admin and gives existing accounts both projects by default to preserve their current access. Arsalan gets a separate password during setup.
 
 In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account with project assignments. The initial password is `gihd`, and a new account must change it before loading project data. He can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
