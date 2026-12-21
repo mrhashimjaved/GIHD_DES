@@ -10,7 +10,7 @@ form.addEventListener("submit", async (event) => {
   message.textContent = "Signing in…";
   try {
     const session = await loginUser(form.elements.username.value.trim(), form.elements.password.value);
-    window.location.replace(session.must_change_password ? "change-password.html" : "select.html?view=workspace");
+    window.location.replace(session.must_change_password ? "change-password.html" : "select.html?view=wave");
   } catch (error) {
     message.textContent = error.message === "Invalid name or password"
       ? error.message

@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
-  <link rel="stylesheet" href="qc-dashboard.css">
-  <link rel="stylesheet" href="workspace-theme.css?v=questionnaire">
+  <link rel="stylesheet" href="qc-dashboard.css?v=wave">
+  <link rel="stylesheet" href="workspace-theme.css?v=wave">
 </head>
 <body class="nsmhp-entry">
   <header class="topbar"><div class="wrap top-row">
     <div class="brand"><h1>NSMHP data entry</h1></div>
-    <a class="btn" href="select.html">Projects</a>
+    <a class="btn" href="select.html?view=wave">Projects</a>
   </div></header>
   <main class="wrap">
     <h2 id="routeTitle">NSMHP assessment</h2>
@@ -19,8 +19,14 @@
     <div class="notice" id="schemaNotice" hidden>NSMHP storage is not ready. Run <code>supabase_nsmhp.sql</code> in the Supabase SQL Editor before submitting.</div>
     <form id="entryForm">
       <div class="toolbar">
+        <div class="wave-field">
+          <span id="waveLabel">Assessment wave</span>
+          <div class="wave-switch" role="group" aria-labelledby="waveLabel">
+            <button class="btn" type="button" data-wave="t0" aria-pressed="false">Pre</button>
+            <button class="btn" type="button" data-wave="t1" aria-pressed="false">Post</button>
+          </div>
+        </div>
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
-        <label>Assessment wave <select id="wave" required><option value="t0">Pre (t0)</option><option value="t1">Post (t1)</option></select></label>
       </div>
       <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear).</p>
       <div class="questionnaire">
@@ -34,6 +40,6 @@
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=questionnaire"></script>
+  <script type="module" src="js/nsmhp-form.js?v=wave"></script>
 </body>
 </html>

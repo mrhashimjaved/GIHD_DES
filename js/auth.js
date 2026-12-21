@@ -1,7 +1,7 @@
 import { supabase } from "./supabase-client.js";
 
 const TOKEN_KEY = "des_session_token";
-const CONTEXT_KEYS = ["des_user", "deo", "stream", "category", "category_label", "category_form", "project", "nsmhp_route"];
+const CONTEXT_KEYS = ["des_user", "deo", "stream", "category", "category_label", "category_form", "project", "nsmhp_route", "nsmhp_wave", "nsmhp_stream"];
 
 export const PROJECTS = { gihd: "GIHD", nsmhp: "NSMHP" };
 

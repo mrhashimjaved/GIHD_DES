@@ -27,7 +27,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-nsmhp-wave="t0"]) {
     --ink: #eef2f0;
     --muted: #b5c0ca;
     --surface: #141c2b;

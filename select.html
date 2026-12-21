@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Projects | GIHD Data Entry</title>
-<link rel="stylesheet" href="qc-dashboard.css?v=workspace">
-<link rel="stylesheet" href="workspace-theme.css?v=workspace">
+<link rel="stylesheet" href="qc-dashboard.css?v=wave">
+<link rel="stylesheet" href="workspace-theme.css?v=wave">
 </head>
 <body>
 <header class="topbar">
@@ -29,9 +29,16 @@
       <button class="btn" type="button" hidden data-project="nsmhp">NSMHP</button>
     </div>
 
+    <div id="waveField" class="wave-field hidden">
+      <span id="waveLabel">Assessment wave</span>
+      <div class="wave-switch" role="group" aria-labelledby="waveLabel">
+        <button class="btn" type="button" data-wave="t0" aria-pressed="false">Pre</button>
+        <button class="btn" type="button" data-wave="t1" aria-pressed="false">Post</button>
+      </div>
+    </div>
     <label id="streamField" class="hidden">
       Stream
-      <select id="streamSelect">
+      <select id="streamSelect" disabled>
         <option value="">Select stream</option>
         <option value="A">Stream A</option>
         <option value="B">Stream B</option>
@@ -90,6 +97,6 @@
 
 </main>
 
-<script type="module" src="js/select.js?v=workspace"></script>
+<script type="module" src="js/select.js?v=wave"></script>
 </body>
 </html>

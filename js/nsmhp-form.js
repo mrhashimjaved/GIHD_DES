@@ -5,28 +5,42 @@ import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
+const wave = sessionStorage.getItem("nsmhp_wave");
+const stream = sessionStorage.getItem("nsmhp_stream");
+let hasUnsavedInput = false;
 if (session) {
-  if (!["A", "B"].includes(session.stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
-    window.location.replace("select.html");
+  if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
+    window.location.replace("select.html?view=wave");
   } else {
     init();
   }
 }
 
 function init() {
+  document.documentElement.dataset.nsmhpWave = wave;
   document.getElementById("routeTitle").textContent = NSMHP_ROUTES[route];
-  document.getElementById("operatorContext").textContent = `${session.name} | Stream ${session.stream}`;
+  document.getElementById("operatorContext").textContent = `${session.name} · ${wave === "t0" ? "Pre" : "Post"} · Stream ${stream}`;
   document.getElementById("routeContext").textContent = route === "mmf_girls"
     ? "SEAL Domain 6 is not collected for girls."
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
-  document.getElementById("wave").addEventListener("change", renderQuestions);
-  document.getElementById("entryForm").addEventListener("submit", submitRecord);
+  document.querySelectorAll("[data-wave]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.wave === wave));
+    button.addEventListener("click", () => {
+      if (button.dataset.wave === wave || document.getElementById("submitBtn").disabled) return;
+      if (hasUnsavedInput && !confirm("Changing assessment wave will discard the unsaved responses on this page. Continue?")) return;
+      sessionStorage.setItem("nsmhp_wave", button.dataset.wave);
+      sessionStorage.removeItem("nsmhp_stream");
+      window.location.replace("select.html?view=wave");
+    });
+  });
+  const form = document.getElementById("entryForm");
+  form.addEventListener("input", () => { hasUnsavedInput = true; });
+  form.addEventListener("submit", submitRecord);
   renderQuestions();
 }
 
 // Keep the assessment's item order while displaying all questions in one table.
 function renderQuestions() {
-  const wave = document.getElementById("wave").value;
   const questions = getNsmhpSections(route, wave).flatMap((section) => section.fields);
   const body = document.getElementById("questions");
   body.replaceChildren(...questions.map(renderQuestion));
@@ -99,9 +113,8 @@ async function submitRecord(event) {
   const button = document.getElementById("submitBtn");
   const status = document.getElementById("status");
   const serialNo = document.getElementById("serialNo").value.trim();
-  const wave = document.getElementById("wave").value;
   const sections = getNsmhpSections(route, wave);
-  const payload = { Serial_No: serialNo, project: "nsmhp", route, wave, stream: session.stream, deo: session.name, deo_id: session.id };
+  const payload = { Serial_No: serialNo, project: "nsmhp", route, wave, stream, deo: session.name, deo_id: session.id };
   const numericData = {};
   sections.flatMap((section) => section.fields).forEach((item) => {
     const value = form.elements.namedItem(item.id).value.trim();
@@ -117,11 +130,12 @@ async function submitRecord(event) {
   status.textContent = "Saving...";
   try {
     if (!isSupabaseConfigured) throw new Error("Supabase is not configured.");
-    const row = { serial_no: serialNo, route, wave, stream: session.stream, deo_id: session.id, deo_name: session.name, record_data: payload, numeric_data: numericData };
+    const row = { serial_no: serialNo, route, wave, stream, deo_id: session.id, deo_name: session.name, record_data: payload, numeric_data: numericData };
     await checkStreamA("nsmhp", row);
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
     form.reset();
+    hasUnsavedInput = false;
     renderQuestions();
     status.textContent = "Record saved to Supabase.";
   } catch (error) {
