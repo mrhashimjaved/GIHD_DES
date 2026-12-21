@@ -10,7 +10,10 @@
 <body class="nsmhp-entry">
   <header class="topbar"><div class="wrap top-row">
     <div class="brand"><h1>NSMHP data entry</h1></div>
-    <a class="btn" href="select.html?view=entry-steps">Projects</a>
+    <div class="actions">
+      <button type="button" class="btn" id="clearBtn" tabindex="-1" disabled>Clear form</button>
+      <a class="btn" id="backToProjects" href="select.html?view=back">Back to projects</a>
+    </div>
   </div></header>
   <main class="wrap">
     <h2 id="routeTitle">NSMHP assessment</h2>
@@ -20,7 +23,6 @@
     <form id="entryForm">
       <div class="toolbar">
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
-        <button type="button" class="btn" id="clearBtn" disabled>Clear form</button>
       </div>
       <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear).</p>
       <div class="questionnaire">
@@ -34,6 +36,6 @@
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=clear-form"></script>
+  <script type="module" src="js/nsmhp-form.js?v=back"></script>
 </body>
 </html>

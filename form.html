@@ -572,6 +572,7 @@ const FORM_SECTIONS = [
     <span class="badge" id="streamBadge">Stream —</span>
   </div>
   <div class="topbar-right">
+    <a class="btn" id="backToProjects" href="select.html?view=back">Back to projects</a>
     <button class="clear-btn" onclick="clearFormConfirm()">Clear Form</button>
     <div class="deo-pill">
       <div class="deo-avatar" id="deoAvatar">?</div>
@@ -646,6 +647,14 @@ let submittedKeys = new Set();
   document.getElementById('sbDeo').textContent      = currentDEO;
 
   buildForm();
+  document.getElementById('backToProjects').addEventListener('click', (event) => {
+    if (document.getElementById('submitBtn').disabled) {
+      event.preventDefault();
+      return;
+    }
+    if ([...document.querySelectorAll('#formBody input, #formBody select')].some((control) => control.value !== '')
+      && !confirm('Return to projects and discard the unsaved responses?')) event.preventDefault();
+  });
 })();
 
 async function doLogout() {

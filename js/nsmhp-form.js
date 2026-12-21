@@ -9,7 +9,7 @@ const wave = sessionStorage.getItem("nsmhp_wave");
 const stream = sessionStorage.getItem("nsmhp_stream");
 if (session) {
   if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
-    window.location.replace("select.html?view=entry-steps");
+    window.location.replace("select.html?view=back");
   } else {
     init();
   }
@@ -25,6 +25,14 @@ function init() {
   const form = document.getElementById("entryForm");
   const clearButton = document.getElementById("clearBtn");
   form.addEventListener("submit", submitRecord);
+  document.getElementById("backToProjects").addEventListener("click", (event) => {
+    if (document.getElementById("submitBtn").disabled) {
+      event.preventDefault();
+      return;
+    }
+    if ([...form.querySelectorAll("input, select")].some((control) => control.value !== "")
+      && !confirm("Return to projects and discard the unsaved responses?")) event.preventDefault();
+  });
   clearButton.addEventListener("click", () => {
     if (!confirm("Clear the serial number and all responses on this form?")) return;
     resetEntry(form);
