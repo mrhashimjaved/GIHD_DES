@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #f5f7fa; color: #172338; font: 1rem/1.5 system-ui, sans-serif; }
+main { margin: 32px auto; padding: 24px; max-width: 64rem; background: white; border: 1px solid #dbe1ea; border-radius: 8px; }
+.login { max-width: 24rem; margin-top: min(15vh, 96px); }
+h1 { margin: 0 0 20px; font-size: 1.5rem; }
+.login label { display: block; margin-bottom: 4px; }
+.login input { display: block; width: 100%; margin-bottom: 16px; }
+input, select, button { font: inherit; }
+input:not([type=checkbox]), select, button { border: 1px solid #8491a4; border-radius: 4px; padding: 7px 10px; }
+button { background: #173d71; color: white; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+a { color: #173d71; }
+#message:empty { display: none; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px; border-bottom: 1px solid #dbe1ea; text-align: left; }
+td label, td button { display: inline-block; margin: 3px 8px 3px 0; white-space: nowrap; }

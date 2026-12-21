@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage users | GIHD Data Entry</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <main>
+    <nav><a href="select.html">Back to projects</a></nav>
+    <h1>Manage users</h1>
+    <p id="message" role="status">Loading users…</p>
+    <div class="table-wrap" id="userTable" hidden>
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Projects</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="users"></tbody>
+      </table>
+    </div>
+  </main>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,13 +1,15 @@
-import { getSession } from "./auth.js";
+import { requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js";
 
-const session = getSession();
+const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
-if (!session || session.role !== "DEO" || !session.stream || !NSMHP_ROUTES[route]) {
-  window.location.replace("select.html");
-} else {
-  init();
+if (session) {
+  if (!["A", "B"].includes(session.stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
+    window.location.replace("select.html");
+  } else {
+    init();
+  }
 }
 
 function init() {

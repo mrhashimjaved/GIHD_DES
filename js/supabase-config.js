@@ -10,28 +10,3 @@ export const GOOGLE_SHEETS_URL =
 export const FORM_PAGE = "form.html";
 export const QC_PAGE = "qc.html";
 export const SELECT_PAGE = "select.html";
-
-export const QC_USERS = [
-  { name: "Arsalan", password: "qc@gihd" },
-  { name: "Fatima", password: "qc@gihd" },
-];
-
-export const DEFAULT_DEO_PASSWORD = "gihd";
-export const ADMIN_PASSWORD = "admin@gihd";
-
-export const LEGACY_DEO_LIST = [
-  "Tayaba Asad",
-  "Sana Noor",
-  "Um ul Baneen",
-  "Mareena Bibi",
-  "Amama",
-  "Nausheen",
-  "Sami Mumtaz",
-  "Rabiya",
-  "Ayesha Waseem",
-  "Kinza",
-  "Tasmia",
-  "Arooj",
-  "Fozia",
-  "Laraib",
-];

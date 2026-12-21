@@ -61,11 +61,21 @@
   </section>
 
   <div class="actions" role="group" aria-label="Project">
-    <button class="btn" type="button" data-project="gihd">GIHD</button>
-    <button class="btn" type="button" data-project="nsmhp">NSMHP</button>
+    <button class="btn" type="button" hidden data-project="gihd">GIHD</button>
+    <button class="btn" type="button" hidden data-project="nsmhp">NSMHP</button>
   </div>
 
-  <section class="summary-panel" id="gihdSummary" aria-labelledby="countsTitle">
+  <label id="streamField" class="hidden">
+    Stream
+    <select id="streamSelect">
+      <option value="">Select stream</option>
+      <option value="A">Stream A</option>
+      <option value="B">Stream B</option>
+    </select>
+  </label>
+  <p id="accessMessage" role="status"></p>
+
+  <section class="summary-panel hidden" id="gihdSummary" aria-labelledby="countsTitle">
     <div class="summary-head">
       <div class="summary-title" id="countsTitle">Tool counts</div>
       <div class="summary-status" id="countsStatus">Loading counts...</div>
@@ -94,7 +104,7 @@
     </div>
   </section>
 
-  <section class="grid" id="categoryGrid"></section>
+  <section class="grid hidden" id="categoryGrid"></section>
 
   <section class="grid hidden" id="nsmhpGrid">
     <button class="card" type="button" data-route="mmf_boys"><span class="tag">SEAL</span><div class="card-title">MM&amp;F Class 6-7 Boys</div></button>
@@ -114,7 +124,7 @@
   </section>
 
   <div class="actions">
-    <a class="btn" href="login.html">Back to Login</a>
+    <a class="btn hidden" href="admin.html" id="adminLink">Manage users</a>
     <button class="btn" type="button" id="logoutBtn">Logout</button>
   </div>
 </main>

@@ -2,23 +2,25 @@
 
 Static browser-based Data Entry System for GIHD questionnaire data collection.
 
-The system is designed for Data Entry Operators (DEOs) entering questionnaire records into two parallel data streams. Operators start at a landing page, sign in with their name, choose their assigned stream, and then complete a structured data entry form covering demographics, Measure A, Measure B, and assessor notes. In the current form configuration, the measure sections are labelled as MMAPP and RCADS. Submitted records are posted to a Google Apps Script endpoint for storage in Google Sheets.
+Data Entry Operators (DEOs) sign in, choose an assigned project and stream, and complete the relevant questionnaire in Supabase. QC users compare Stream A and B submissions and can export validated records to Google Sheets.
 
 ## Project Structure
 
 ```text
 .
-|-- index.html        # Landing page
-|-- login.html        # DEO/QC sign-in, DEO registration, and stream selection
+|-- index.html        # Name and password sign-in
+|-- login.html        # Redirect for existing sign-in links
+|-- admin.html        # User roles, project assignments, and account status
 |-- select.html       # Post-login category selection page
 |-- nsmhp-form.html   # NSMHP pre/post entry for three routes
 |-- nsmhp-qc.html     # NSMHP Stream A/B comparison and export
-|-- supabase_nsmhp.sql # Separate NSMHP tables and development RLS
+|-- supabase_nsmhp.sql # NSMHP tables
 |-- form.html         # Main data entry form and submit logic
 |-- placeholder.html  # Temporary page for planned modules not yet implemented
 |-- qc.html           # QC dashboard for Stream A/B comparison and export
 |-- js/               # Supabase, auth, DES storage, login, and QC modules
-|-- supabase_schema.sql # Supabase tables, seed users, and RLS policy template
+|-- supabase_schema.sql # Base GIHD tables and initial QC accounts
+|-- supabase_portal_access.sql # Portal sessions, Admin controls, and project access
 |-- _form.html        # Older/alternate form copy
 |-- *.bak             # Backup copies of edited HTML files
 |-- files*.zip        # Archived project/file bundles
@@ -30,19 +32,10 @@ The repository includes `.nojekyll` so GitHub Pages serves the static files dire
 
 ## User Flow
 
-1. Open `index.html`.
-2. Click the login/start button to go to `login.html`.
-3. Select the Data Entry Operator name and enter the password.
-4. Select Stream A or Stream B.
-5. Continue to `select.html`.
-6. Choose a data category.
-7. Continue to the mapped data entry form.
-8. Enter one questionnaire record.
-9. Submit the record to Supabase.
-10. QC users validate Stream A/B differences in `qc.html`.
-11. Validated records can be exported to CSV or pushed to Google Sheets.
-
-The login page stores the selected user and stream in `sessionStorage`. Category selection is stored by `select.html`. If `form.html` is opened without a DEO session or selected category, it redirects back to `login.html` or `select.html`. If `qc.html` is opened without a QC session, it redirects back to `login.html`.
+1. Open the portal and sign in with your existing name and password.
+2. Select an assigned project. DEOs select Stream A or B before opening a form.
+3. QC users open the dashboard for their assigned project.
+4. Arsalan can open **Manage users** or either existing QC dashboard.
 
 ## Category Selection
 
@@ -100,107 +93,23 @@ QC users can open `nsmhp-qc.html` from the NSMHP selection. It compares Stream A
 
 The SQL migration follows the existing static anon-key access model. It is intended for testing only; move authentication and RLS to Supabase Auth or a server-side service before entering real participant data.
 
-## Landing Dashboard
+## User Management
 
-`index.html` shows a live Supabase dashboard when the page loads.
+Supabase keeps the existing user rows, passwords, and roles. The migration promotes Arsalan to Admin and gives existing accounts both projects by default to preserve their current access. Arsalan gets a separate password during setup.
 
-The landing page browser title, top-left brand, dashboard card title, and footer now use GIHD DES naming. The top-left brand displays `GIHD - Data Entry System (DES)`.
-
-The dashboard displays:
-
-- Today's date.
-- Total submitted Stream A records.
-- Total submitted Stream B records.
-- Number of matched `Serial_No` pairs with no numeric/select differences.
-- Number of matched `Serial_No` pairs with at least one numeric/select difference.
-- A Tools Overview panel with live counts for MMAPP, RCADS25, PSC35, Attendance Record, and Academic Record.
-
-The older static checklist under the dashboard card has been removed, so the only tool summary shown below the stream stats is the live Tools Overview panel.
-
-The query and comparison logic lives in `js/index.js`. It fetches `serial_no`, `stream`, `numeric_data`, and `record_data` from Supabase `records`, then compares matched Stream A/B pairs in the browser using Supabase client queries only.
-
-Tool counts are calculated from `records.record_data.category`. Existing records without a category are counted as the original MM&F workflow, so they increase both MMAPP and RCADS25 counts. PSC35, Attendance Record, and Academic Record show `0 (To be implemented)` until records exist for those categories.
-
-## Registration And Login
-
-DEOs log in with their name, Stream A/B selection, and the default DEO password:
-
-```text
-gihd
-```
-
-The login name field is typeable and also suggests known users from the local legacy list, Supabase users, and fixed QC users. If a DEO name is not found in Supabase during login, the user is prompted to register first.
-
-Registration is name-only for DEOs. New DEO rows are saved in Supabase with:
-
-- `name`: entered DEO name
-- `role`: `DEO`
-- `password_hash`: SHA-256 hash of the default password `gihd`
-
-On login page load, the configured legacy DEO list in `js/supabase-config.js` is synced into Supabase as real `DEO` users. This keeps names such as `Amama` usable from the suggestion list without requiring separate manual registration. Existing Supabase users with role `DEO` are also synced to the default `gihd` password policy. QC credentials are not changed by this sync.
-
-QC users log in from the same page by selecting role `QC`:
-
-- `Arsalan` / `qc@gihd`
-- `Fatima` / `qc@gihd`
-
-Only these two fixed QC names can reach `qc.html`.
-
-The login role dropdown controls the user suggestions:
-
-- `DEO` shows DEO users only.
-- `QC` shows only `Arsalan` and `Fatima`.
-
-The login page also includes an admin removal panel for deleting registered DEOs. Removal requires the admin password:
-
-```text
-admin@gihd
-```
-
-The user must also confirm the deletion prompt before the DEO row is removed. QC users cannot be removed through this path.
+In **Manage users**, Arsalan can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
 
 ## Supabase Setup
 
-1. Create a Supabase project.
-2. Open the Supabase SQL editor.
-3. Run `supabase_schema.sql`.
-4. Open `js/supabase-config.js`.
-5. Replace:
+For the existing portal, apply [supabase_portal_access.sql](supabase_portal_access.sql) in the Supabase SQL Editor. On a fresh project, first apply [supabase_schema.sql](supabase_schema.sql) and [supabase_nsmhp.sql](supabase_nsmhp.sql), and configure the Supabase URL and anon key in `js/supabase-config.js`.
 
-```js
-export const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
-export const SUPABASE_ANON_KEY = "YOUR_ANON_KEY";
+From the SQL Editor, set Arsalan's unique password. Replace the placeholder with a generated password with at least 16 characters and at most 72 bytes. Share it with Arsalan privately.
+
+```sql
+select des_private.set_admin_password('REPLACE_WITH_A_GENERATED_PASSWORD');
 ```
 
-The schema seeds two QC users:
-
-- `Arsalan` / `qc@gihd`
-- `Fatima` / `qc@gihd`
-
-Registered DEOs are saved in the `users` table with role `DEO`.
-
-Current project configuration:
-
-- Supabase URL is configured in `js/supabase-config.js`.
-- Supabase anon key is configured in `js/supabase-config.js`.
-- The live Supabase schema has been verified through the REST API.
-- Required `records` columns, including `record_data`, `numeric_data`, and `var1` through `var104`, are present.
-
-If DEO registration fails with a row-level security error on the `users` table, run:
-
-```text
-supabase_fix_users_rls.sql
-```
-
-This adds anon policies for login lookup, DEO-only registration, and DEO default password sync. QC user creation remains excluded from frontend anon writes.
-
-If admin DEO removal fails with a row-level security error, run:
-
-```text
-supabase_fix_admin_remove_deo.sql
-```
-
-This allows deleting rows where `role = 'DEO'`; the frontend still requires the admin password and confirmation before making the delete request.
+Deploy the updated static files together with this database change. The migration replaces the development access policies, and the previous frontend depends on those policies. Verify that an existing DEO can sign in, that changing a project assignment blocks its form and database access, and that Arsalan can make and reverse an account change. Existing non-Admin credentials may still use the legacy shared passwords.
 
 ## Form Contents
 
@@ -266,21 +175,6 @@ const IDENTIFIER_FIELDS = [
 This prevents accidental repeated submissions during one login session. It does not currently query Google Sheets for duplicates already submitted from another browser, another DEO, or a previous session.
 
 ## Configuration
-
-### Add or Remove Legacy DEOs
-
-Edit `LEGACY_DEO_LIST` in `js/supabase-config.js`:
-
-```js
-export const LEGACY_DEO_LIST = [
-  "Name 1",
-  "Name 2",
-];
-```
-
-New DEOs should normally use the Register tab on `login.html`; the legacy suggestion list no longer includes a generic `Other` option.
-
-Legacy DEO names are treated as configured users. If one of these names must be removed permanently, delete it from `LEGACY_DEO_LIST`; otherwise the login page will recreate it in Supabase on the next load.
 
 ### Change the Form Page Name
 
@@ -362,19 +256,17 @@ http://localhost:8000/index.html
 
 Before publishing the current work to GitHub:
 
-- Run `supabase_fix_admin_remove_deo.sql` in Supabase if the admin remove-DEO function should work immediately after deployment.
 - Confirm that committing the Supabase anon key in `js/supabase-config.js` is acceptable for this project. Supabase anon keys are intended for browser use, but the database policies must remain restrictive.
 - Decide whether to push directly to `main` or push a feature branch first.
 
 Current publish status:
 
-- The Supabase-backed DES/QC/admin workflow has been locally tested by registering and removing a DEO.
+- Use a disposable account to verify removal and restoration after deployment.
 - The supporting SQL migrations have been run in Supabase.
-- The project is acceptable to push to `main` while it is still pre-live and contains no production data.
 
 ## QC Workflow
 
-QC users log in through `login.html` by selecting role `QC` and using the fixed QC credentials. They are redirected to `qc.html`.
+QC users sign in on the home page and open the QC dashboard for an assigned project.
 
 The QC dashboard:
 

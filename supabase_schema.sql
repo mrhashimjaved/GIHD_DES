@@ -155,92 +155,9 @@ insert into public.users (name, password_hash, role)
 values
   ('Arsalan', '59bd962dd9ec11afd5d0a432a4b2787ef68b2f8c0013467cf5f46713b0fcdb81', 'QC'),
   ('Fatima',  '59bd962dd9ec11afd5d0a432a4b2787ef68b2f8c0013467cf5f46713b0fcdb81', 'QC')
-on conflict (name) do update
-set password_hash = excluded.password_hash,
-    role = excluded.role;
+on conflict (name) do nothing;
 
 alter table public.users enable row level security;
 alter table public.records enable row level security;
 alter table public.qc_corrections enable row level security;
 alter table public.deo_errors enable row level security;
-
--- IMPORTANT:
--- The current static frontend uses a custom users table rather than Supabase Auth.
--- Strict per-user RLS needs authenticated JWT claims or server-side RPCs.
--- The policies below are development-friendly for the anon key and should be
--- tightened before production deployment.
-
-drop policy if exists "users_can_register_and_login" on public.users;
-drop policy if exists "users_anon_select_for_login" on public.users;
-drop policy if exists "users_anon_insert_deo_registration" on public.users;
-drop policy if exists "users_anon_update_deo_default_password" on public.users;
-drop policy if exists "users_anon_delete_deo_admin_flow" on public.users;
-
-create policy "users_anon_select_for_login"
-on public.users
-for select
-to anon
-using (true);
-
-create policy "users_anon_insert_deo_registration"
-on public.users
-for insert
-to anon
-with check (role = 'DEO');
-
-create policy "users_anon_update_deo_default_password"
-on public.users
-for update
-to anon
-using (role = 'DEO')
-with check (role = 'DEO');
-
-create policy "users_anon_delete_deo_admin_flow"
-on public.users
-for delete
-to anon
-using (role = 'DEO');
-
-drop policy if exists "records_insert_update_from_des" on public.records;
-create policy "records_insert_update_from_des"
-on public.records
-for all
-to anon
-using (true)
-with check (true);
-
-drop policy if exists "qc_corrections_from_dashboard" on public.qc_corrections;
-create policy "qc_corrections_from_dashboard"
-on public.qc_corrections
-for all
-to anon
-using (true)
-with check (true);
-
-drop policy if exists "deo_errors_from_dashboard" on public.deo_errors;
-create policy "deo_errors_from_dashboard"
-on public.deo_errors
-for all
-to anon
-using (true)
-with check (true);
-
--- Production RLS direction:
--- Use Supabase Auth or Edge Functions so JWT claims contain:
---   des_user_id: users.id
---   des_role: 'DEO' or 'QC'
--- Then replace the development policies with patterns like:
---
--- create policy "deo_own_records"
--- on public.records
--- for select
--- using (
---   current_setting('request.jwt.claims', true)::jsonb ->> 'des_role' = 'QC'
---   or deo_id::text = current_setting('request.jwt.claims', true)::jsonb ->> 'des_user_id'
--- );
---
--- create policy "qc_all_corrections"
--- on public.qc_corrections
--- for all
--- using (current_setting('request.jwt.claims', true)::jsonb ->> 'des_role' = 'QC')
--- with check (current_setting('request.jwt.claims', true)::jsonb ->> 'des_role' = 'QC');

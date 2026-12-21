@@ -1,5 +1,5 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
-import { clearSession, getSession } from "./auth.js";
+import { logout, requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 const state = {
@@ -24,25 +24,18 @@ const els = {
   toastWrap: document.getElementById("toastWrap"),
 };
 
+const session = await requireSession({ project: "gihd", roles: ["QC", "Admin"] });
 init();
 
 async function init() {
-  const session = getSession();
-  if (!session || session.role !== "QC" || !["Arsalan", "Fatima"].includes(session.name)) {
-    window.location.href = "login.html";
-    return;
-  }
-
-  els.qcUser.textContent = `${session.name} (QC)`;
+  if (!session) return;
+  els.qcUser.textContent = `${session.name} (${session.role})`;
   bindEvents();
   await loadDashboard();
 }
 
 function bindEvents() {
-  els.logoutBtn.addEventListener("click", () => {
-    clearSession();
-    window.location.href = "login.html";
-  });
+  els.logoutBtn.addEventListener("click", logout);
   els.refreshBtn.addEventListener("click", loadDashboard);
   els.downloadCsvBtn.addEventListener("click", downloadValidatedCsv);
   els.pushSheetsBtn.addEventListener("click", pushValidatedToSheets);
@@ -299,7 +292,6 @@ function buildErrorReport() {
 }
 
 async function saveCorrectionFromButton(button) {
-  const session = getSession();
   const serialNo = button.dataset.serial;
   const fieldName = button.dataset.field;
   const source = button.dataset.source;

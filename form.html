@@ -92,9 +92,7 @@
 // ║  3. Deploy → New Deployment → Web App → Anyone               ║
 // ║  4. Copy the URL and paste below                             ║
 // ╚═══════════════════════════════════════════════════════════════╝
-const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbw2bR4Tav6v6DjsFTzdNIcjpctLncc6ZQGjWSMjfyOqBrnzJaSsIsMyLF9PY12lC13phg/exec";
 
-// DEO_LIST is defined in login.html — not needed here.
 
 // ╔═══════════════════════════════════════════════════════════════╗
 // ║  ★  SECTION 3 — MISSING VALUE CODES  ★                       ║
@@ -603,28 +601,19 @@ let currentCategory = null;
 let currentCategoryLabel = null;
 let submittedKeys = new Set();
 
-// ── INIT — read session set by login.html ─────────────────────
-(function init() {
-  let desSession = null;
-  try {
-    desSession = JSON.parse(sessionStorage.getItem('des_user') || 'null');
-  } catch(e) {
-    desSession = null;
-  }
-
-  const deo    = sessionStorage.getItem('deo');
-  const stream = sessionStorage.getItem('stream');
-  const category = sessionStorage.getItem('category');
-  const categoryLabel = sessionStorage.getItem('category_label');
-  if (!deo || !stream || !category || (desSession && desSession.role !== 'DEO')) {
-    // Not logged in — bounce back to login
-    window.location.href = deo && stream ? 'select.html' : 'login.html';
+(async function init() {
+  const { requireSession } = await import("./js/auth.js");
+  const session = await requireSession({ project: "gihd", roles: ["DEO"] });
+  if (!session) return;
+  const category = sessionStorage.getItem("category");
+  const categoryLabel = sessionStorage.getItem("category_label");
+  if (!category || !["A", "B"].includes(session.stream)) {
+    window.location.replace("select.html");
     return;
   }
-  currentDEO    = deo;
-  currentStream = String(stream).toUpperCase() === '2' ? 'B' : String(stream).toUpperCase();
-  if (currentStream !== 'A' && currentStream !== 'B') currentStream = 'A';
-  currentUserId = desSession?.id || null;
+  currentDEO = session.name;
+  currentStream = session.stream;
+  currentUserId = session.id;
   currentCategory = category;
   currentCategoryLabel = categoryLabel || category;
 
@@ -641,15 +630,10 @@ let submittedKeys = new Set();
   buildForm();
 })();
 
-function doLogout() {
+async function doLogout() {
   if (!confirm('Logout? Any unsaved data will be lost.')) return;
-  sessionStorage.removeItem('deo');
-  sessionStorage.removeItem('stream');
-  sessionStorage.removeItem('des_user');
-  sessionStorage.removeItem('category');
-  sessionStorage.removeItem('category_label');
-  sessionStorage.removeItem('category_form');
-  window.location.href = 'login.html';
+  const { logout } = await import("./js/auth.js");
+  await logout();
 }
 
 // ── BUILD FORM ────────────────────────────────────────────────
@@ -871,17 +855,7 @@ async function submitData(overwrite) {
   }));
 
   try {
-    if (window.desStorage?.submitDesRecord) {
-      await window.desStorage.submitDesRecord(payload, FORM_SECTIONS, {
-        alsoPostToSheets: false
-      });
-    } else {
-      await fetch(GOOGLE_SHEETS_URL, {
-        method: 'POST', mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-    }
+    await window.desStorage.submitDesRecord(payload, FORM_SECTIONS);
     submittedKeys.add(buildKey());
     showToast('Record submitted successfully.', 'success');
     clearForm();

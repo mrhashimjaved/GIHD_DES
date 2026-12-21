@@ -1,18 +1,9 @@
-import { getSession } from "./auth.js";
+import { requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { supabase } from "./supabase-client.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 
-const session = getSession();
-if (!session || session.role !== "QC" || !["Arsalan", "Fatima"].includes(session.name)) {
-  window.location.replace("login.html");
-} else {
-  document.getElementById("refreshBtn").addEventListener("click", load);
-  document.getElementById("csvBtn").addEventListener("click", downloadCsv);
-  document.getElementById("errorCsvBtn").addEventListener("click", downloadErrorsCsv);
-  document.getElementById("sheetsBtn").addEventListener("click", pushSheets);
-  load();
-}
+const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin"] });
 
 let pairs = [];
 let corrections = [];
@@ -20,6 +11,14 @@ let deoErrors = [];
 const message = document.getElementById("message");
 const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
+
+if (session) {
+  document.getElementById("refreshBtn").addEventListener("click", load);
+  document.getElementById("csvBtn").addEventListener("click", downloadCsv);
+  document.getElementById("errorCsvBtn").addEventListener("click", downloadErrorsCsv);
+  document.getElementById("sheetsBtn").addEventListener("click", pushSheets);
+  load();
+}
 
 // Pairs only records from the same participant, route, and assessment wave.
 async function load() {

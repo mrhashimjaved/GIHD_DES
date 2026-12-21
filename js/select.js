@@ -1,5 +1,5 @@
 import { FORM_PAGE, QC_PAGE } from "./supabase-config.js";
-import { clearSession, getSession } from "./auth.js";
+import { logout, requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 const PLACEHOLDER_PAGE = "placeholder.html";
@@ -66,28 +66,32 @@ const els = {
   countAcademic: document.getElementById("countAcademic"),
 };
 
-initSelectionPage();
+const session = await requireSession();
+if (session) initSelectionPage();
 
 function initSelectionPage() {
-  const session = getSession();
-  if (!session) {
-    window.location.href = "login.html";
-    return;
-  }
-
   renderSession(session);
-  renderCategories(session);
+  if (session.role === "DEO") renderCategories();
+  document.getElementById("adminLink").classList.toggle("hidden", session.role !== "Admin");
+  document.getElementById("streamField").classList.toggle("hidden", session.role !== "DEO" || !session.projects.length);
+  document.getElementById("streamSelect").value = session.stream || "";
   bindActions();
-  setProject(sessionStorage.getItem("project") === "nsmhp" ? "nsmhp" : "gihd");
-  loadToolCounts();
+  const savedProject = sessionStorage.getItem("project");
+  const project = session.projects.includes(savedProject) ? savedProject : session.projects[0];
+  if (project) setProject(project);
+  else showAccessMessage("No projects are assigned to your account.");
+  if (session.projects.includes("gihd")) loadToolCounts();
 }
 
 function setProject(project) {
+  if (!session.projects.includes(project)) return;
   sessionStorage.setItem("project", project);
   const isGihd = project === "gihd";
+  const isDeo = session.role === "DEO";
   els.gihdSummary.classList.toggle("hidden", !isGihd);
-  els.categoryGrid.classList.toggle("hidden", !isGihd);
-  els.nsmhpGrid.classList.toggle("hidden", isGihd || getSession()?.role === "QC");
+  els.categoryGrid.classList.toggle("hidden", !isGihd || !isDeo);
+  els.nsmhpGrid.classList.toggle("hidden", isGihd || !isDeo);
+  els.qcGrid.classList.toggle("hidden", isDeo);
   els.qcDashboardBtn.classList.toggle("hidden", !isGihd);
   els.nsmhpQcBtn.classList.toggle("hidden", isGihd);
   document.querySelectorAll("[data-project]").forEach((button) => {
@@ -95,14 +99,25 @@ function setProject(project) {
   });
 }
 
+function showAccessMessage(message) {
+  document.getElementById("accessMessage").textContent = message;
+}
+
+function hasStream() {
+  if (["A", "B"].includes(sessionStorage.getItem("stream"))) return true;
+  showAccessMessage("Select Stream A or Stream B to continue.");
+  document.getElementById("streamSelect").focus();
+  return false;
+}
+
 // Shows the logged-in role, name, and stream context.
 function renderSession(session) {
-  const streamText = session.role === "DEO" ? ` | Stream ${session.stream}` : "";
+  const streamText = session.role === "DEO" && session.stream ? ` | Stream ${session.stream}` : "";
   els.sessionSummary.textContent = `${session.role}: ${session.name}${streamText}`;
 }
 
 // Builds the four category cards and reveals QC dashboard access for QC users.
-function renderCategories(session) {
+function renderCategories() {
   els.categoryGrid.innerHTML = CATEGORIES.map((category) => `
     <button class="card ${category.available ? "" : "placeholder"}" type="button" data-category="${category.id}">
       <span class="tag">${category.instrument}</span>
@@ -115,24 +130,29 @@ function renderCategories(session) {
     button.addEventListener("click", () => selectCategory(button.dataset.category));
   });
 
-  els.qcGrid.classList.toggle("hidden", session.role !== "QC");
 }
 
 function bindActions() {
   document.querySelectorAll("[data-project]").forEach((button) => {
+    button.hidden = !session.projects.includes(button.dataset.project);
     button.addEventListener("click", () => setProject(button.dataset.project));
   });
   document.querySelectorAll("[data-route]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (!session.projects.includes("nsmhp") || !hasStream()) return;
       sessionStorage.setItem("project", "nsmhp");
       sessionStorage.setItem("nsmhp_route", button.dataset.route);
       window.location.href = "nsmhp-form.html";
     });
   });
   els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html"; });
-  els.logoutBtn.addEventListener("click", () => {
-    clearSession();
-    window.location.href = "login.html";
+  els.logoutBtn.addEventListener("click", logout);
+  document.getElementById("streamSelect").addEventListener("change", (event) => {
+    const stream = event.target.value;
+    if (stream) sessionStorage.setItem("stream", stream);
+    else sessionStorage.removeItem("stream");
+    renderSession({ ...session, stream });
+    showAccessMessage("");
   });
 
   els.qcDashboardBtn.addEventListener("click", () => {
@@ -143,7 +163,7 @@ function bindActions() {
 // Stores the category in sessionStorage before routing to its form or placeholder.
 function selectCategory(categoryId) {
   const category = CATEGORIES.find((item) => item.id === categoryId);
-  if (!category) return;
+  if (!category || !session.projects.includes("gihd") || !hasStream()) return;
 
   sessionStorage.setItem("category", category.id);
   sessionStorage.setItem("project", "gihd");
