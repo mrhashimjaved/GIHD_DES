@@ -7,7 +7,6 @@ const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
 const wave = sessionStorage.getItem("nsmhp_wave");
 const stream = sessionStorage.getItem("nsmhp_stream");
-let hasUnsavedInput = false;
 if (session) {
   if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
     window.location.replace("select.html?view=entry-steps");
@@ -23,19 +22,7 @@ function init() {
   document.getElementById("routeContext").textContent = route === "mmf_girls"
     ? "SEAL Domain 6 is not collected for girls."
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
-  document.querySelectorAll("[data-wave]").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.wave === wave));
-    button.addEventListener("click", () => {
-      if (button.dataset.wave === wave || document.getElementById("submitBtn").disabled) return;
-      if (hasUnsavedInput && !confirm("Changing assessment wave will discard the unsaved responses on this page. Continue?")) return;
-      sessionStorage.setItem("nsmhp_wave", button.dataset.wave);
-      sessionStorage.removeItem("nsmhp_stream");
-      window.location.replace("select.html?view=entry-steps");
-    });
-  });
-  const form = document.getElementById("entryForm");
-  form.addEventListener("input", () => { hasUnsavedInput = true; });
-  form.addEventListener("submit", submitRecord);
+  document.getElementById("entryForm").addEventListener("submit", submitRecord);
   renderQuestions();
 }
 
@@ -135,7 +122,6 @@ async function submitRecord(event) {
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
     form.reset();
-    hasUnsavedInput = false;
     renderQuestions();
     status.textContent = "Record saved to Supabase.";
   } catch (error) {
