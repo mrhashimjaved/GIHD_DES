@@ -115,7 +115,7 @@ In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account 
 
 **Export NSMHP data** is available to Admin by default. Arsalan can use **Allow export** or **Revoke export** on an active QC account. Permissions apply to assigned projects and are also checked by the existing QC export controls.
 
-Select both assessment waves, then choose CSV, Excel, or both. With no filters, the panel exports all saved NSMHP entries in both waves. Select School, then Class, then Section to narrow the export. CSV and Excel list one row per saved stream entry. The SPSS format is pending the study template.
+Select both assessment waves, then choose CSV, Excel, SPSS, or any combination. With no filters, the panel exports all saved NSMHP entries in both waves. Select School, then Class, then Section to narrow the export. CSV and Excel list one row per saved stream entry. SPSS downloads separate case files by wave, programme, and stream, using the supplied variable dictionaries. APQ response codes are 1–5 across the form and SPSS files, including updated value labels; special codes in the template are retained. The deployed dictionary files have zero cases. To regenerate them from the original `.sav` files, run `python scripts/build_spss_templates.py "path to original SAV files"` with `pyreadstat` installed. Never publish the original case-bearing templates.
 
 Apply [supabase_data_export.sql](supabase_data_export.sql) after the portal access and account setup migrations to enable these controls. The browser builds the files locally. XLSX uses the bundled SheetJS Community Edition browser build under its Apache 2.0 license.
 

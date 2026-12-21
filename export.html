@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" href="gihd-favicon.ico" type="image/x-icon">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
@@ -38,8 +39,8 @@
         <legend>File formats</legend>
         <label><input type="checkbox" name="csv" checked> CSV</label>
         <label><input type="checkbox" name="xlsx"> Excel (.xlsx)</label>
-        <label><input type="checkbox" name="spss" disabled> SPSS (.sav)</label>
-        <p class="case-meta">SPSS export is pending the template.</p>
+        <label><input type="checkbox" name="spss"> SPSS (.sav)</label>
+        <p class="case-meta">SPSS files are separated by assessment wave, programme and stream. APQ uses codes 1–5.</p>
       </fieldset>
       <p class="case-meta">Each saved Stream A or Stream B entry appears on its own row.</p>
       <button class="btn primary" type="submit" disabled>Prepare export</button>
@@ -50,6 +51,6 @@
     </section>
   </main>
   <script defer src="vendor/sheetjs/xlsx.mini.min.js"></script>
-  <script type="module" src="js/export.js"></script>
+  <script type="module" src="js/export.js?v=spss"></script>
 </body>
 </html>

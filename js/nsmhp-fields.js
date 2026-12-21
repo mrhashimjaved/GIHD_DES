@@ -91,6 +91,7 @@ export function getNsmhpSections(route, wave) {
     psychlops.push(field("t0_Psy_Q5", "Additional comments"));
   } else {
     psychlops.push(scale("t1_Psy_Q5", "How student feels after programme", wellbeing));
+    psychlops.push(field("t1_Psy_Q6", "Is there anything else you would like to share?"));
   }
   sections.push({ title: "PSYCHLOPS Teen", fields: psychlops });
   return sections;

@@ -1,14 +1,14 @@
 import { callPortal, requireSession } from "./auth.js";
 import { canExport } from "./export-access.js";
 import { quoteQcCsv } from "./qc-view.js";
-import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-section";
+import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
 
 const form = document.getElementById("exportForm");
 const status = document.getElementById("exportStatus");
 const results = document.getElementById("exportResults");
 const files = document.getElementById("exportFiles");
 const submit = form.querySelector("[type=submit]");
-const { pre, post, school, csv, xlsx } = form.elements;
+const { pre, post, school, csv, xlsx, spss } = form.elements;
 const classField = form.elements.namedItem("class");
 const sectionField = form.elements.namedItem("section");
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -63,7 +63,7 @@ function updateFilters() {
   fillSelect(classField, schoolGroups, "class_key", "class_key", "All classes", Boolean(school.value));
   const classGroups = schoolGroups.filter((row) => row.class_key === classField.value);
   fillSelect(sectionField, classGroups, "section_key", "section_key", "All sections", Boolean(classField.value));
-  submit.disabled = running || !rowsByGroup.length || !pre.checked || !post.checked || (!csv.checked && !xlsx.checked);
+  submit.disabled = running || !rowsByGroup.length || !pre.checked || !post.checked || (!csv.checked && !xlsx.checked && !spss.checked);
   clearResults();
 }
 
@@ -83,7 +83,7 @@ async function prepareExport(event) {
     class: classField.value || null,
     section: sectionField.value || null,
   };
-  const formats = { csv: csv.checked, xlsx: xlsx.checked };
+  const formats = { csv: csv.checked, xlsx: xlsx.checked, spss: spss.checked };
   const editable = [...form.elements].filter((control) => !control.disabled);
   running = true;
   clearResults();
@@ -108,7 +108,7 @@ async function prepareExport(event) {
     const output = [];
     if (formats.csv) {
       const content = [headers, ...values].map((row) => row.map(quoteQcCsv).join(",")).join("\r\n");
-      output.push(["CSV", "csv", new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" })]);
+      output.push(["CSV", "nsmhp_data.csv", new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" })]);
     }
     if (formats.xlsx) {
       const writer = window.XLSX;
@@ -117,12 +117,16 @@ async function prepareExport(event) {
       const workbook = writer.utils.book_new();
       writer.utils.book_append_sheet(workbook, sheet, "NSMHP data");
       const bytes = writer.write(workbook, { type: "array", bookType: "xlsx", compression: true });
-      output.push(["Excel", "xlsx", new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })]);
+      output.push(["Excel", "nsmhp_data.xlsx", new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })]);
+    }
+    if (formats.spss) {
+      const { buildSpssFiles } = await import("./spss-export.js?v=1");
+      output.push(...await buildSpssFiles(records));
     }
     if (!await canExport("nsmhp")) {
       throw new Error("You do not have permission to export NSMHP data.");
     }
-    for (const [label, extension, blob] of output) addDownload(label, extension, blob);
+    for (const [label, filename, blob] of output) addDownload(label, filename, blob);
     const preCount = records.filter((row) => row.wave === "t0").length;
     showStatus(`${records.length.toLocaleString("en-US")} entries prepared. Pre ${preCount.toLocaleString("en-US")} · Post ${(records.length - preCount).toLocaleString("en-US")}.`);
     results.hidden = false;
@@ -158,7 +162,7 @@ function exportTable(records) {
   return { headers, values };
 }
 
-function addDownload(label, extension, blob) {
+function addDownload(label, filename, blob) {
   const url = URL.createObjectURL(blob);
   urls.push(url);
   const button = document.createElement("button");
@@ -176,7 +180,7 @@ function addDownload(label, extension, blob) {
       if (!urls.includes(url)) return;
       const link = document.createElement("a");
       link.href = url;
-      link.download = `nsmhp_data.${extension}`;
+      link.download = filename;
       link.click();
     } finally {
       button.disabled = false;

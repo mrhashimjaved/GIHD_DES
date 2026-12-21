@@ -2,7 +2,7 @@ import { bindGrowingText } from "./growing-text.js";
 import { requireSession } from "./auth.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
-import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-section";
+import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
