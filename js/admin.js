@@ -131,9 +131,11 @@ function renderUser(user) {
 
   const save = document.createElement("button");
   const toggle = document.createElement("button");
+  const resetPassword = document.createElement("button");
   save.textContent = "Save";
   toggle.textContent = user.active ? "Remove" : "Restore";
-  for (const button of [save, toggle]) {
+  resetPassword.textContent = "Reset password";
+  for (const button of [save, toggle, resetPassword]) {
     button.type = "button";
     button.setAttribute("aria-label", `${button.textContent} ${user.name}`);
     actions.append(button);
@@ -151,7 +153,7 @@ function renderUser(user) {
   }
 
   exportPermission.addEventListener("click", async () => {
-    const controls = [save, toggle, exportPermission, role, ...projects];
+    const controls = [save, toggle, resetPassword, exportPermission, role, ...projects];
     controls.forEach((control) => { control.disabled = true; });
     const permitted = !user.can_export;
     try {
@@ -166,6 +168,23 @@ function renderUser(user) {
     }
   });
 
+  resetPassword.addEventListener("click", async () => {
+    if (!confirm(`Reset ${user.name}'s password to gihd? They will have to set a new password at their next login, and current sessions will end.`)) return;
+    const controls = [save, toggle, resetPassword, exportPermission, role, ...projects];
+    controls.forEach((control) => { control.disabled = true; });
+    message.textContent = "Resetting password…";
+    try {
+      await callPortal("des_admin_reset_password", { user_id: user.id });
+      message.textContent = `${user.name}'s password was reset to gihd. They must set a new password at next login.`;
+    } catch (error) {
+      message.textContent = error.code === "PGRST202"
+        ? "Password reset needs the Supabase admin-reset migration."
+        : error.message;
+    } finally {
+      controls.forEach((control) => { control.disabled = false; });
+    }
+  });
+
   save.addEventListener("click", () => update(user.active));
   toggle.addEventListener("click", () => {
     if (user.active && !confirm(`Remove portal access for ${user.name}?`)) return;
@@ -173,7 +192,7 @@ function renderUser(user) {
   });
 
   async function update(active) {
-    const controls = [save, toggle, exportPermission, role, ...projects];
+    const controls = [save, toggle, resetPassword, exportPermission, role, ...projects];
     controls.forEach((control) => { control.disabled = true; });
     const assigned = projects.filter((input) => input.checked).map((input) => input.value);
     message.textContent = "Saving…";
