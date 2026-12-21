@@ -22,7 +22,21 @@ function init() {
   document.getElementById("routeContext").textContent = route === "mmf_girls"
     ? "SEAL Domain 6 is not collected for girls."
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
-  document.getElementById("entryForm").addEventListener("submit", submitRecord);
+  const form = document.getElementById("entryForm");
+  const clearButton = document.getElementById("clearBtn");
+  form.addEventListener("submit", submitRecord);
+  clearButton.addEventListener("click", () => {
+    if (!confirm("Clear the serial number and all responses on this form?")) return;
+    resetEntry(form);
+    document.getElementById("status").textContent = "Form cleared.";
+    document.getElementById("serialNo").focus();
+  });
+  clearButton.disabled = false;
+  renderQuestions();
+}
+
+function resetEntry(form) {
+  form.reset();
   renderQuestions();
 }
 
@@ -98,6 +112,8 @@ async function submitRecord(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const button = document.getElementById("submitBtn");
+  const clearButton = document.getElementById("clearBtn");
+  if (button.disabled) return;
   const status = document.getElementById("status");
   const serialNo = document.getElementById("serialNo").value.trim();
   const sections = getNsmhpSections(route, wave);
@@ -114,6 +130,7 @@ async function submitRecord(event) {
     return;
   }
   button.disabled = true;
+  clearButton.disabled = true;
   status.textContent = "Saving...";
   try {
     if (!isSupabaseConfigured) throw new Error("Supabase is not configured.");
@@ -121,8 +138,7 @@ async function submitRecord(event) {
     await checkStreamA("nsmhp", row);
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
-    form.reset();
-    renderQuestions();
+    resetEntry(form);
     status.textContent = "Record saved to Supabase.";
   } catch (error) {
     if (error.details === "DES_STREAM_A_REQUIRED") {
@@ -135,5 +151,6 @@ async function submitRecord(event) {
     if (error.code === "42P01" || error.code === "PGRST205") document.getElementById("schemaNotice").hidden = false;
   } finally {
     button.disabled = false;
+    clearButton.disabled = false;
   }
 }

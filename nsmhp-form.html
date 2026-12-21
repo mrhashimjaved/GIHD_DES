@@ -20,6 +20,7 @@
     <form id="entryForm">
       <div class="toolbar">
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
+        <button type="button" class="btn" id="clearBtn" disabled>Clear form</button>
       </div>
       <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear).</p>
       <div class="questionnaire">
@@ -33,6 +34,6 @@
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=wave-tints"></script>
+  <script type="module" src="js/nsmhp-form.js?v=clear-form"></script>
 </body>
 </html>
