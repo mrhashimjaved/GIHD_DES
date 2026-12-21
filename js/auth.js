@@ -35,12 +35,12 @@ export async function getSession() {
   return { ...account, stream: sessionStorage.getItem("stream") };
 }
 
-export async function requireSession({ project, roles, passwordChange = false } = {}) {
+export async function requireSession({ project, roles, passwordChange = false, allowVoluntaryPasswordChange = false } = {}) {
   try {
     const session = await getSession();
     if (!session) window.location.replace("index.html");
     else if (session.must_change_password && !passwordChange) window.location.replace("change-password.html");
-    else if (passwordChange && !session.must_change_password) window.location.replace("select.html");
+    else if (passwordChange && !allowVoluntaryPasswordChange && !session.must_change_password) window.location.replace("select.html");
     else if ((project && !session.projects.includes(project)) || (roles && !roles.includes(session.role))) {
       window.location.replace("select.html");
     } else {

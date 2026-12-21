@@ -41,6 +41,11 @@
 
 .wave-switch { display: inline-flex; width: fit-content; gap: 4px; padding: 4px; border: 1px solid var(--hair); border-radius: 14px; background: var(--surface-2); }
 .wave-switch .btn { min-width: 78px; }
+#streamField .wave-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 480px);
+}
 .wave-switch [aria-pressed="true"] { background: var(--accent-ink); color: var(--surface); font-weight: 700; }
 .wave-switch [aria-pressed="true"]::before {
   content: "";
@@ -84,6 +89,25 @@
   font-weight: 700;
   line-height: 1.25;
 }
+.topbar .entry-deo {
+  margin: 2px 0 0;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.topbar .brand:has(.entry-stream),
+.topbar .topbar-left:has(.entry-stream) {
+  display: flex;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.topbar .brand:has(.entry-stream) .entry-project,
+.topbar .topbar-left:has(.entry-stream) .entry-project,
+.topbar .brand:has(.entry-stream) .entry-deo { flex: 0 0 100%; }
+:root[data-entry-stream="B"] .topbar .entry-stream { margin-left: auto; }
 [data-entry-stream] .btn.primary,
 [data-entry-stream] .btn-submit {
   background: var(--stream-accent);

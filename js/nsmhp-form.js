@@ -1,5 +1,5 @@
 import { bindGrowingText } from "./growing-text.js";
-import { requireSession } from "./auth.js";
+import { requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
@@ -22,6 +22,9 @@ function init() {
   const streamHeading = document.getElementById("streamHeading");
   streamHeading.textContent = `Stream ${stream}`;
   streamHeading.hidden = false;
+  const deoName = document.getElementById("deoName");
+  deoName.textContent = `DEO: ${session.name}`;
+  deoName.hidden = false;
   document.getElementById("routeTitle").textContent = NSMHP_ROUTES[route];
   document.getElementById("operatorContext").textContent = `${session.name} · ${wave === "t0" ? "Pre" : "Post"}`;
   document.getElementById("routeContext").textContent = route === "mmf_girls"
@@ -37,6 +40,11 @@ function init() {
     }
     if ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "")
       && !confirm("Return to projects and discard the unsaved responses?")) event.preventDefault();
+  });
+  document.querySelector('a[href="change-password.html"]').addEventListener("click", (event) => {
+    if (document.getElementById("submitBtn").disabled ||
+        ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "") &&
+         !confirm("Change password and discard the unsaved responses?"))) event.preventDefault();
   });
   clearButton.addEventListener("click", () => {
     if (!confirm("Clear the serial number and all responses on this form?")) return;

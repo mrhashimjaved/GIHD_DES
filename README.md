@@ -109,6 +109,8 @@ Supabase keeps the existing user rows, passwords, and roles. The migration promo
 
 In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account with project assignments. The initial password is `gihd`, and a new account must change it before loading project data. He can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
 
+Every signed-in user can open **Change password** from the project page. The form verifies the current password, accepts a new password of up to 72 bytes, then ends the user's sessions and returns to sign-in. Apply [supabase_change_password.sql](supabase_change_password.sql) after the portal account migrations to enable it. The first-login password change remains required for new accounts.
+
 **Data entry progress** is available to Admin and QC for their assigned projects. It shows submissions by stream, paired entries and missing streams. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP.
 
 ## Data export

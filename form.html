@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GIHD data entry</title>
 <link rel="stylesheet" href="qc-dashboard.css">
-<link rel="stylesheet" href="workspace-theme.css?v=growing-text">
+<link rel="stylesheet" href="workspace-theme.css?v=stream-position">
 <style>
   :root {
     --surface2: var(--surface-2); --border: var(--hair);
@@ -577,6 +577,7 @@ const FORM_SECTIONS = [
     <h1 class="entry-stream" id="streamHeading" hidden></h1>
   </div>
   <div class="topbar-right">
+    <a class="btn" href="change-password.html">Change password</a>
     <a class="btn" id="backToProjects" href="select.html?view=back">Back to projects</a>
     <button class="clear-btn" onclick="clearFormConfirm()">Clear Form</button>
     <div class="deo-pill">
@@ -628,7 +629,7 @@ let fitTextField = () => {};
 
 (async function init() {
   const [{ requireSession }, { bindGrowingText, fitGrowingText }] = await Promise.all([
-    import("./js/auth.js"),
+    import("./js/auth.js?v=voluntary"),
     import("./js/growing-text.js"),
   ]);
   const session = await requireSession({ project: "gihd", roles: ["DEO"] });
@@ -666,6 +667,11 @@ let fitTextField = () => {};
     }
     if ([...document.querySelectorAll('#formBody input, #formBody select, #formBody textarea')].some((control) => control.value !== '')
       && !confirm('Return to projects and discard the unsaved responses?')) event.preventDefault();
+  });
+  document.querySelector('a[href="change-password.html"]').addEventListener('click', (event) => {
+    if (document.getElementById('submitBtn').disabled ||
+        ([...document.querySelectorAll('#formBody input, #formBody select, #formBody textarea')].some((control) => control.value !== '')
+         && !confirm('Change password and discard the unsaved responses?'))) event.preventDefault();
   });
 })();
 
