@@ -908,7 +908,7 @@ async function submitData(overwrite) {
   try {
     await window.desStorage.submitDesRecord(payload, FORM_SECTIONS);
     submittedKeys.add(buildKey());
-    showToast('Record submitted successfully.', 'success');
+    showToast('Record submitted to server successfully', 'success');
     clearForm();
   } catch(e) {
     if (e.details === 'DES_STREAM_A_REQUIRED') {

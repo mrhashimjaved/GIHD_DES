@@ -169,7 +169,7 @@ async function submitRecord(event) {
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
     resetEntry(form);
-    status.textContent = "Record saved to Supabase.";
+    status.textContent = "Record submitted to server successfully";
   } catch (error) {
     if (error.details === "DES_STREAM_A_REQUIRED") {
       status.textContent = streamARequiredMessage("nsmhp");
