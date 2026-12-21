@@ -19,9 +19,10 @@
         <div class="actions">
           <a class="btn" href="select.html?view=back">Back to projects</a>
           <a class="btn" href="progress.html">Data entry progress</a>
+          <a href="export.html" class="btn" id="exportPanelLink" hidden>Export NSMHP data</a>
           <button class="btn" id="refreshBtn" type="button">Refresh</button>
-          <button class="btn" id="csvBtn" type="button">Download validated CSV</button>
-          <button class="btn" id="sheetsBtn" type="button">Send to Google Sheets</button>
+          <button class="btn" id="csvBtn" hidden type="button">Download validated CSV</button>
+          <button class="btn" id="sheetsBtn" hidden type="button">Send to Google Sheets</button>
         </div>
         <div class="user">
           <span id="qcUser"></span>
@@ -61,11 +62,11 @@
     <section class="panel" id="errors" aria-labelledby="errorsTitle">
       <div class="panel-head">
         <h2 id="errorsTitle">DEO error report</h2>
-        <button class="btn" id="errorCsvBtn" type="button">Download error CSV</button>
+        <button class="btn" id="errorCsvBtn" hidden type="button">Download error CSV</button>
       </div>
       <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js?v=filters"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=exports"></script>
 </body>
 </html>

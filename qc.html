@@ -20,8 +20,8 @@
           <a class="btn" href="select.html?view=back">Back to projects</a>
           <a class="btn" href="progress.html">Data entry progress</a>
           <button class="btn" id="refreshBtn" type="button">Refresh</button>
-          <button class="btn" id="downloadCsvBtn" type="button">Download validated CSV</button>
-          <button class="btn" id="pushSheetsBtn" type="button">Send to Google Sheets</button>
+          <button class="btn" id="downloadCsvBtn" hidden type="button">Download validated CSV</button>
+          <button class="btn" id="pushSheetsBtn" hidden type="button">Send to Google Sheets</button>
         </div>
         <div class="user">
           <span id="qcUser"></span>
@@ -67,13 +67,13 @@
       <section class="panel" id="errors" aria-labelledby="errorsTitle">
         <div class="panel-head">
           <h2 id="errorsTitle">DEO error report</h2>
-          <button class="btn" id="errorCsvBtn" type="button">Download error CSV</button>
+          <button class="btn" id="errorCsvBtn" hidden type="button">Download error CSV</button>
         </div>
         <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
       </section>
     </div>
   </main>
   <div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
-  <script type="module" src="js/qc.js?v=filters"></script>
+  <script type="module" src="js/qc.js?v=exports"></script>
 </body>
 </html>

@@ -1,0 +1,5 @@
+.export-panel { display: grid; justify-items: start; gap: 16px; }
+.export-panel fieldset { width: 100%; min-width: 0; padding: 12px; margin: 0; border: 1px solid var(--hair); border-radius: 12px; }
+.export-panel legend { padding-inline: 4px; font-weight: 700; }
+.export-panel fieldset > label { display: inline-flex; align-items: center; gap: 4px; margin: 6px 16px 0 0; }
+.export-panel fieldset .actions { margin-top: 6px; }

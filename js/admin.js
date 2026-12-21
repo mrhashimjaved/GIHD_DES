@@ -2,10 +2,12 @@ import { callPortal, PROJECTS, requireSession } from "./auth.js";
 
 const message = document.getElementById("message");
 const body = document.getElementById("users");
+let exportPermissionsAvailable = false;
 
 if (await requireSession({ roles: ["Admin"] })) {
   try {
     const users = await callPortal("des_admin_users");
+    exportPermissionsAvailable = users.some((user) => Object.hasOwn(user, "can_export"));
     body.replaceChildren(...users.map(renderUser));
     document.getElementById("userTable").hidden = false;
     document.getElementById("addUser").hidden = false;
@@ -94,6 +96,33 @@ function renderUser(user) {
     actions.append(button);
   }
 
+  const exportPermission = document.createElement("button");
+  exportPermission.type = "button";
+  exportPermission.hidden = !exportPermissionsAvailable || !user.active || user.role !== "QC";
+  setExportLabel();
+  actions.append(exportPermission);
+
+  function setExportLabel() {
+    exportPermission.textContent = user.can_export ? "Revoke export" : "Allow export";
+    exportPermission.setAttribute("aria-label", `${exportPermission.textContent} for ${user.name}`);
+  }
+
+  exportPermission.addEventListener("click", async () => {
+    const controls = [save, toggle, exportPermission, role, ...projects];
+    controls.forEach((control) => { control.disabled = true; });
+    const permitted = !user.can_export;
+    try {
+      await callPortal("des_admin_set_qc_export", { user_id: user.id, permitted });
+      user.can_export = permitted;
+      setExportLabel();
+      message.textContent = permitted ? `Export allowed for ${user.name}.` : `Export revoked for ${user.name}.`;
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      controls.forEach((control) => { control.disabled = false; });
+    }
+  });
+
   save.addEventListener("click", () => update(user.active));
   toggle.addEventListener("click", () => {
     if (user.active && !confirm(`Remove portal access for ${user.name}?`)) return;
@@ -101,7 +130,7 @@ function renderUser(user) {
   });
 
   async function update(active) {
-    const controls = [save, toggle, role, ...projects];
+    const controls = [save, toggle, exportPermission, role, ...projects];
     controls.forEach((control) => { control.disabled = true; });
     const assigned = projects.filter((input) => input.checked).map((input) => input.value);
     message.textContent = "Saving…";
@@ -109,7 +138,8 @@ function renderUser(user) {
       await callPortal("des_admin_update", {
         user_id: user.id, new_role: role.value, new_projects: assigned, enabled: active,
       });
-      row.replaceWith(renderUser({ ...user, role: role.value, projects: assigned, active }));
+      const canExport = active && user.role === "QC" && role.value === "QC" && user.can_export;
+      row.replaceWith(renderUser({ ...user, can_export: canExport, role: role.value, projects: assigned, active }));
       message.textContent = `Saved access for ${user.name}.`;
     } catch (error) {
       message.textContent = error.message;

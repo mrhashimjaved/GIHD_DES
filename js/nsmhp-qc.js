@@ -1,5 +1,6 @@
 import { logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
+import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows } from "./qc-filters.js";
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
@@ -21,6 +22,8 @@ if (session) {
   document.getElementById("csvBtn").addEventListener("click", downloadCsv);
   document.getElementById("errorCsvBtn").addEventListener("click", downloadErrorsCsv);
   document.getElementById("sheetsBtn").addEventListener("click", pushSheets);
+  revealExportControls("nsmhp", ["exportPanelLink", "csvBtn", "errorCsvBtn", "sheetsBtn"]
+    .map((id) => document.getElementById(id)));
   load();
 }
 
@@ -204,7 +207,11 @@ function validatedDataset() {
   });
 }
 
-function downloadCsv() {
+async function downloadCsv() {
+  if (!await canExport("nsmhp")) {
+    showQcMessage("Your account does not have export permission.", "warning");
+    return;
+  }
   const rows = validatedDataset();
   if (!rows.length) { showQcMessage("No validated records to download.", "warning"); return; }
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
@@ -214,7 +221,11 @@ function downloadCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function downloadErrorsCsv() {
+async function downloadErrorsCsv() {
+  if (!await canExport("nsmhp")) {
+    showQcMessage("Your account does not have export permission.", "warning");
+    return;
+  }
   const errors = visibleErrors();
   if (!errors.length) { showQcMessage("No confirmed errors to download.", "warning"); return; }
   const keys = ["deo_name", "serial_no", "route", "wave", "stream", "field_name", "wrong_value"];
@@ -225,6 +236,10 @@ function downloadErrorsCsv() {
 }
 
 async function pushSheets() {
+  if (!await canExport("nsmhp")) {
+    showQcMessage("Your account does not have export permission.", "warning");
+    return;
+  }
   const rows = validatedDataset();
   if (!rows.length) { showQcMessage("No validated records to export.", "warning"); return; }
   try {

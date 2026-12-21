@@ -78,6 +78,7 @@ function initSelectionPage() {
   if (session.role === "DEO") renderCategories();
   document.getElementById("progressLink").classList.toggle("hidden", session.role === "DEO");
   document.getElementById("adminLink").classList.toggle("hidden", session.role !== "Admin");
+  document.getElementById("adminExportLink").classList.toggle("hidden", session.role !== "Admin" || !session.projects.includes("nsmhp"));
   bindActions();
   const savedProject = sessionStorage.getItem("project");
   els.projectField.classList.toggle("hidden", !session.projects.length);
@@ -179,7 +180,7 @@ function bindActions() {
       window.location.href = "nsmhp-form.html?view=class-section";
     });
   });
-  els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html?view=filters"; });
+  els.nsmhpQcBtn.addEventListener("click", () => { window.location.href = "nsmhp-qc.html?view=exports"; });
   els.logoutBtn.addEventListener("click", logout);
   els.waveField.querySelectorAll("[data-wave]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -203,7 +204,7 @@ function bindActions() {
   });
 
   els.qcDashboardBtn.addEventListener("click", () => {
-    window.location.href = QC_PAGE + "?view=filters";
+    window.location.href = QC_PAGE + "?view=exports";
   });
 }
 

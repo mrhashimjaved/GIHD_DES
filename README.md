@@ -111,6 +111,14 @@ In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account 
 
 **Data entry progress** is available to Admin and QC for their assigned projects. It shows submissions by stream, paired entries and missing streams. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP.
 
+## Data export
+
+**Export NSMHP data** is available to Admin by default. Arsalan can use **Allow export** or **Revoke export** on an active QC account. Permissions apply to assigned projects and are also checked by the existing QC export controls.
+
+Select both assessment waves, then choose CSV, Excel, or both. With no filters, the panel exports all saved NSMHP entries in both waves. Select School, then Class, then Section to narrow the export. CSV and Excel list one row per saved stream entry. The SPSS format is pending the study template.
+
+Apply [supabase_data_export.sql](supabase_data_export.sql) after the portal access and account setup migrations to enable these controls. The browser builds the files locally. XLSX uses the bundled SheetJS Community Edition browser build under its Apache 2.0 license.
+
 ## Supabase Setup
 
 For the existing portal, apply [supabase_portal_access.sql](supabase_portal_access.sql) in the Supabase SQL Editor. On a fresh project, first apply [supabase_schema.sql](supabase_schema.sql) and [supabase_nsmhp.sql](supabase_nsmhp.sql), and configure the Supabase URL and anon key in `js/supabase-config.js`.

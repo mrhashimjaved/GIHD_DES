@@ -1,6 +1,7 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
+import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows } from "./qc-filters.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
@@ -32,6 +33,7 @@ async function init() {
   if (!session) return;
   els.qcUser.textContent = `${session.name} (${session.role})`;
   bindEvents();
+  revealExportControls("gihd", [els.downloadCsvBtn, els.pushSheetsBtn, els.errorCsvBtn]);
   await loadDashboard();
 }
 
@@ -379,6 +381,10 @@ function getValidatedDataset() {
 }
 
 async function pushValidatedToSheets() {
+  if (!await canExport("gihd")) {
+    showToast("Your account does not have export permission.", "warning");
+    return;
+  }
   const dataset = getValidatedDataset();
   if (dataset.length === 0) {
     showToast("No validated records available to export.", "warning");
@@ -403,7 +409,11 @@ async function pushValidatedToSheets() {
   }
 }
 
-function downloadValidatedCsv() {
+async function downloadValidatedCsv() {
+  if (!await canExport("gihd")) {
+    showToast("Your account does not have export permission.", "warning");
+    return;
+  }
   const dataset = getValidatedDataset();
   if (dataset.length === 0) {
     showToast("No validated records available to download.", "warning");
@@ -412,7 +422,11 @@ function downloadValidatedCsv() {
   downloadCsv("validated_dataset.csv", dataset);
 }
 
-function downloadErrorReportCsv() {
+async function downloadErrorReportCsv() {
+  if (!await canExport("gihd")) {
+    showToast("Your account does not have export permission.", "warning");
+    return;
+  }
   const report = buildErrorReport().map((row) => ({
     deo_name: row.deoName,
     incorrect_entries: row.count,
