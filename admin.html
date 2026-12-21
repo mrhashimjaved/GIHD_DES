@@ -8,9 +8,29 @@
 </head>
 <body>
   <main>
-    <nav><a href="select.html">Back to projects</a></nav>
+    <nav><a href="select.html">Back to projects</a> · <a href="progress.html">Data entry progress</a></nav>
     <h1>Manage users</h1>
     <p id="message" role="status">Loading users…</p>
+    <details id="addUser" hidden>
+      <summary>Add user</summary>
+      <form id="addUserForm">
+        <label for="newName">Name</label>
+        <input id="newName" name="newName" maxlength="100" required>
+        <label for="newRole">Role</label>
+        <select id="newRole" name="newRole">
+          <option value="DEO">DEO</option>
+          <option value="QC">QC</option>
+        </select>
+        <fieldset>
+          <legend>Projects</legend>
+          <label><input type="checkbox" name="project" value="gihd"> GIHD</label>
+          <label><input type="checkbox" name="project" value="nsmhp"> NSMHP</label>
+        </fieldset>
+        <p>Initial password is <code>gihd</code>. The user must change it on first sign-in.</p>
+        <button type="submit">Create account</button>
+        <p id="addUserMessage" role="status"></p>
+      </form>
+    </details>
     <div class="table-wrap" id="userTable" hidden>
       <table>
         <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Projects</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>

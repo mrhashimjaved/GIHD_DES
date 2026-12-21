@@ -15,3 +15,11 @@ a { color: #173d71; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px; border-bottom: 1px solid #dbe1ea; text-align: left; }
 td label, td button { display: inline-block; margin: 3px 8px 3px 0; white-space: nowrap; }
+
+#addUser { margin-block: 16px; }
+#addUser summary { cursor: pointer; font-weight: 600; }
+#addUserForm { display: grid; gap: 8px; max-width: 28rem; padding-block: 12px; }
+#addUserForm fieldset { border: 1px solid #dbe1ea; border-radius: 4px; }
+#addUserForm p { margin: 0; font-size: .9rem; }
+#addUserForm button { justify-self: start; }
+#addUserMessage:empty { display: none; }

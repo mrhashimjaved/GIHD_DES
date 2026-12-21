@@ -16,7 +16,9 @@ export async function loginUser(name, password) {
   const { token } = await callPortal("des_login", { login_name: name, login_password: password });
   sessionStorage.setItem(TOKEN_KEY, token);
   try {
-    if (!await getSession()) throw new Error("Session could not be started.");
+    const session = await getSession();
+    if (!session) throw new Error("Session could not be started.");
+    return session;
   } catch (error) {
     clearSession();
     throw error;
@@ -33,10 +35,12 @@ export async function getSession() {
   return { ...account, stream: sessionStorage.getItem("stream") };
 }
 
-export async function requireSession({ project, roles } = {}) {
+export async function requireSession({ project, roles, passwordChange = false } = {}) {
   try {
     const session = await getSession();
     if (!session) window.location.replace("index.html");
+    else if (session.must_change_password && !passwordChange) window.location.replace("change-password.html");
+    else if (passwordChange && !session.must_change_password) window.location.replace("select.html");
     else if ((project && !session.projects.includes(project)) || (roles && !roles.includes(session.role))) {
       window.location.replace("select.html");
     } else {

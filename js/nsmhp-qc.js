@@ -1,6 +1,7 @@
-import { requireSession } from "./auth.js";
+import { logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { supabase } from "./supabase-client.js";
+import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin"] });
@@ -8,11 +9,13 @@ const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin"] 
 let pairs = [];
 let corrections = [];
 let deoErrors = [];
-const message = document.getElementById("message");
+const view = createQcView();
 const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
 if (session) {
+  document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;
+  document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("refreshBtn").addEventListener("click", load);
   document.getElementById("csvBtn").addEventListener("click", downloadCsv);
   document.getElementById("errorCsvBtn").addEventListener("click", downloadErrorsCsv);
@@ -22,27 +25,32 @@ if (session) {
 
 // Pairs only records from the same participant, route, and assessment wave.
 async function load() {
-  message.textContent = "Loading...";
-  const [recordsResult, correctionsResult, errorsResult] = await Promise.all([
-    supabase.from("nsmhp_records").select("*"),
-    supabase.from("nsmhp_corrections").select("*"),
-    supabase.from("nsmhp_deo_errors").select("*"),
-  ]);
-  if (recordsResult.error || correctionsResult.error || errorsResult.error) {
-    message.textContent = (recordsResult.error || correctionsResult.error || errorsResult.error).message;
-    return;
+  if (!view.start()) return;
+  try {
+    const [recordsResult, correctionsResult, errorsResult] = await Promise.all([
+      supabase.from("nsmhp_records").select("*"),
+      supabase.from("nsmhp_corrections").select("*"),
+      supabase.from("nsmhp_deo_errors").select("*"),
+    ]);
+    if (recordsResult.error || correctionsResult.error || errorsResult.error) {
+      throw recordsResult.error || correctionsResult.error || errorsResult.error;
+    }
+    corrections = correctionsResult.data || [];
+    deoErrors = errorsResult.data || [];
+    const byKey = new Map();
+    (recordsResult.data || []).forEach((row) => {
+      const key = keyOf(row);
+      if (!byKey.has(key)) byKey.set(key, { key, serial_no: row.serial_no, route: row.route, wave: row.wave });
+      byKey.get(key)[row.stream] = row;
+    });
+    pairs = [...byKey.values()];
+    render();
+    view.success();
+  } catch (error) {
+    view.fail(error);
+  } finally {
+    view.finish();
   }
-  corrections = correctionsResult.data || [];
-  deoErrors = errorsResult.data || [];
-  const byKey = new Map();
-  (recordsResult.data || []).forEach((row) => {
-    const key = keyOf(row);
-    if (!byKey.has(key)) byKey.set(key, { key, serial_no: row.serial_no, route: row.route, wave: row.wave });
-    byKey.get(key)[row.stream] = row;
-  });
-  pairs = [...byKey.values()];
-  render();
-  message.textContent = "";
 }
 
 function differences(pair) {
@@ -60,57 +68,86 @@ function render() {
   const missing = pairs.filter((p) => !p.A || !p.B).length;
   const open = pairs.filter((p) => differences(p).some((d) => !d.corrected)).length;
   const validated = pairs.filter((p) => p.A && p.B && differences(p).every((d) => d.corrected)).length;
-  const stats = document.getElementById("stats");
-  stats.replaceChildren();
-  [["Stream A", a], ["Stream B", b], ["Validated", validated], ["Differences", open], ["Missing stream", missing]].forEach(([label, value]) => {
-    const item = document.createElement("div"); item.className = "stat";
-    const number = document.createElement("strong"); number.textContent = value;
-    item.append(number, label); stats.appendChild(item);
+  const source = "NSMHP Stream A and Stream B records";
+  const reviewed = "NSMHP records and QC corrections";
+  view.overview({
+    target: "stats",
+    unit: "assessments",
+    total: pairs.length,
+    validated,
+    open,
+    missing,
+    cards: [
+      { label: "Stream A received", value: a, definition: "Assessments with a Stream A record. An assessment is one serial, route and wave.", source },
+      { label: "Stream B received", value: b, definition: "Assessments with a Stream B record. The base is every assessment found in either stream.", source },
+      { label: "Validated", value: validated, definition: "Assessments with both streams where every numeric field agrees or has a saved correction.", source: reviewed },
+      { label: "Differences to review", value: open, definition: "Assessments with both streams and at least one numeric difference without a saved correction.", source: reviewed, link: { href: "#review", label: "Review differences" } },
+      { label: "Missing a stream", value: missing, definition: "Assessments with only one stream for the same serial, route and wave.", source, link: { href: "#review", label: "See cases to review" } },
+    ],
   });
+  document.getElementById("reviewCount").textContent = `${(open + missing).toLocaleString("en-US")} of ${pairs.length.toLocaleString("en-US")} assessments`;
   const cases = document.getElementById("cases");
   cases.replaceChildren();
   pairs.forEach((pair) => {
     const pending = differences(pair).filter((d) => !d.corrected);
     if (!pending.length && pair.A && pair.B) return;
     const article = document.createElement("article");
+    article.className = "case-card";
+    const head = document.createElement("div");
+    head.className = "case-head";
     const heading = document.createElement("h3");
+    heading.className = "case-title";
     heading.textContent = `${NSMHP_ROUTES[pair.route]} | ${pair.wave} | Serial ${pair.serial_no}`;
-    article.appendChild(heading);
+    head.append(heading);
+    article.append(head);
     if (!pair.A || !pair.B) {
-      const note = document.createElement("p"); note.textContent = `Missing Stream ${pair.A ? "B" : "A"}.`;
-      article.appendChild(note);
+      const note = document.createElement("span"); note.className = "pending"; note.textContent = `Missing Stream ${pair.A ? "B" : "A"}.`;
+      head.append(note);
     } else {
-      const scroll = document.createElement("div"); scroll.className = "scroll";
+      const count = document.createElement("span");
+      count.className = "pending";
+      count.textContent = `${pending.length} ${pending.length === 1 ? "field" : "fields"} to review`;
+      head.append(count);
+      const scroll = document.createElement("div");
+      scroll.className = "scroll";
+      scroll.tabIndex = 0;
+      scroll.setAttribute("role", "region");
+      scroll.setAttribute("aria-label", `Differences for serial ${pair.serial_no}`);
       const table = document.createElement("table");
-      const header = document.createElement("tr");
+      const header = table.createTHead().insertRow();
       ["Field", "Stream A", "Stream B", "Correction"].forEach((name) => { const th = document.createElement("th"); th.textContent = name; header.appendChild(th); });
-      table.appendChild(header);
+      const body = table.createTBody();
       pending.forEach((diff) => {
         const row = document.createElement("tr");
         const name = document.createElement("td"); name.textContent = diff.field;
-        const aValue = document.createElement("td"); aValue.className = "diff"; aValue.textContent = diff.a ?? "(blank)";
-        const bValue = document.createElement("td"); bValue.className = "diff"; bValue.textContent = diff.b ?? "(blank)";
+        const aValue = document.createElement("td"); aValue.textContent = diff.a ?? "–";
+        const bValue = document.createElement("td"); bValue.textContent = diff.b ?? "–";
         const action = document.createElement("td");
+        const controls = document.createElement("div");
+        controls.className = "field-actions";
         const select = document.createElement("select");
+        select.setAttribute("aria-label", `Correction source for ${diff.field}`);
         [["", "Choose"], ["A", "Use A"], ["B", "Use B"], ["manual", "Manual"]].forEach(([value, label]) => select.appendChild(new Option(label, value)));
         const manual = document.createElement("input"); manual.placeholder = "Correct value"; manual.hidden = true;
+        manual.setAttribute("aria-label", `Correct value for ${diff.field}`);
         select.addEventListener("change", () => { manual.hidden = select.value !== "manual"; });
-        const save = document.createElement("button"); save.textContent = "Save";
+        const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "Save";
         save.addEventListener("click", () => saveCorrection(pair, diff, select.value, manual.value));
-        action.append(select, manual, save); row.append(name, aValue, bValue, action); table.appendChild(row);
+        controls.append(select, manual, save); action.append(controls);
+        row.append(name, aValue, bValue, action); body.append(row);
       });
       scroll.appendChild(table); article.appendChild(scroll);
     }
     cases.appendChild(article);
   });
-  if (!cases.childElementCount) cases.textContent = "No cases require review.";
+  if (!cases.childElementCount) cases.innerHTML = '<p class="empty">No cases require review.</p>';
   renderErrorReport();
 }
 
 function renderErrorReport() {
   const report = document.getElementById("errorReport");
   report.replaceChildren();
-  if (!deoErrors.length) { report.textContent = "No confirmed errors."; return; }
+  if (!deoErrors.length) { report.innerHTML = '<p class="empty">No confirmed errors.</p>'; return; }
   const grouped = new Map();
   deoErrors.forEach((error) => {
     const name = error.deo_name || "Unknown DEO";
@@ -118,15 +155,15 @@ function renderErrorReport() {
     grouped.get(name).push(error);
   });
   const table = document.createElement("table");
-  const header = document.createElement("tr");
+  const header = table.createTHead().insertRow();
   ["DEO", "Incorrect entries", "Fields"].forEach((label) => { const th = document.createElement("th"); th.textContent = label; header.appendChild(th); });
-  table.appendChild(header);
+  const body = table.createTBody();
   grouped.forEach((items, name) => {
     const row = document.createElement("tr");
     [name, items.length, [...new Set(items.map((item) => item.field_name))].join(", ")].forEach((value) => {
       const cell = document.createElement("td"); cell.textContent = value; row.appendChild(cell);
     });
-    table.appendChild(row);
+    body.append(row);
   });
   report.appendChild(table);
 }
@@ -134,10 +171,10 @@ function renderErrorReport() {
 // Stores one selected value per field, keeping route and wave in the correction key.
 async function saveCorrection(pair, diff, source, manual) {
   const value = source === "A" ? diff.a : source === "B" ? diff.b : manual.trim();
-  if (!source || value === "" || value === undefined || value === null) { message.textContent = "Choose A, B, or enter a manual value."; return; }
+  if (!source || value === "" || value === undefined || value === null) { showQcMessage("Choose A, B, or enter a manual value.", "warning"); return; }
   const row = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, field_name: diff.field, correct_value: String(value), qc_user_id: session.id };
   const { error } = await supabase.from("nsmhp_corrections").upsert(row, { onConflict: "serial_no,route,wave,field_name" });
-  if (error) { message.textContent = error.message; return; }
+  if (error) { showQcMessage(error.message, "error"); return; }
   for (const stream of ["A", "B"]) {
     const record = pair[stream];
     const wrongValue = record.numeric_data?.[diff.field];
@@ -145,10 +182,10 @@ async function saveCorrection(pair, diff, source, manual) {
     if (String(wrongValue ?? "") !== String(value)) {
       const errorRow = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, stream, field_name: diff.field, wrong_value: String(wrongValue ?? ""), deo_id: record.deo_id, deo_name: record.deo_name };
       const { error: trackingError } = await supabase.from("nsmhp_deo_errors").upsert(errorRow, { onConflict: "serial_no,route,wave,stream,field_name" });
-      if (trackingError) { message.textContent = `Correction saved, but error tracking failed: ${trackingError.message}`; return; }
+      if (trackingError) { showQcMessage(`Correction saved, but error tracking failed. ${trackingError.message}`, "error"); return; }
     } else if (existingError) {
       const { error: deleteError } = await supabase.from("nsmhp_deo_errors").delete().eq("id", existingError.id);
-      if (deleteError) { message.textContent = `Correction saved, but error tracking failed: ${deleteError.message}`; return; }
+      if (deleteError) { showQcMessage(`Correction saved, but error tracking failed. ${deleteError.message}`, "error"); return; }
     }
   }
   await load();
@@ -164,20 +201,18 @@ function validatedDataset() {
 
 function downloadCsv() {
   const rows = validatedDataset();
-  if (!rows.length) { message.textContent = "No validated records to download."; return; }
+  if (!rows.length) { showQcMessage("No validated records to download.", "warning"); return; }
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
-  const escape = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
-  const csv = [columns.map(escape).join(","), ...rows.map((row) => columns.map((key) => escape(row[key])).join(","))].join("\r\n");
+  const csv = [columns.map(quoteQcCsv).join(","), ...rows.map((row) => columns.map((key) => quoteQcCsv(row[key])).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = "nsmhp_validated.csv"; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function downloadErrorsCsv() {
-  if (!deoErrors.length) { message.textContent = "No confirmed errors to download."; return; }
+  if (!deoErrors.length) { showQcMessage("No confirmed errors to download.", "warning"); return; }
   const keys = ["deo_name", "serial_no", "route", "wave", "stream", "field_name", "wrong_value"];
-  const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
-  const csv = [keys.join(","), ...deoErrors.map((row) => keys.map((key) => quote(row[key])).join(","))].join("\r\n");
+  const csv = [keys.map(quoteQcCsv).join(","), ...deoErrors.map((row) => keys.map((key) => quoteQcCsv(row[key])).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = "nsmhp_deo_errors.csv"; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -185,9 +220,9 @@ function downloadErrorsCsv() {
 
 async function pushSheets() {
   const rows = validatedDataset();
-  if (!rows.length) { message.textContent = "No validated records to export."; return; }
+  if (!rows.length) { showQcMessage("No validated records to export.", "warning"); return; }
   try {
     for (const row of rows) await fetch(GOOGLE_SHEETS_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ ...row, qc_exported: true }) });
-    message.textContent = `${rows.length} records sent to Google Sheets. Verify receipt in the sheet.`;
-  } catch (error) { message.textContent = error.message; }
+    showQcMessage(`${rows.length} records sent to Google Sheets. Check the sheet to confirm receipt.`);
+  } catch (error) { showQcMessage(error.message, "error"); }
 }

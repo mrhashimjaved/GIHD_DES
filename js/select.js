@@ -72,6 +72,7 @@ if (session) initSelectionPage();
 function initSelectionPage() {
   renderSession(session);
   if (session.role === "DEO") renderCategories();
+  document.getElementById("progressLink").classList.toggle("hidden", session.role === "DEO");
   document.getElementById("adminLink").classList.toggle("hidden", session.role !== "Admin");
   document.getElementById("streamField").classList.toggle("hidden", session.role !== "DEO" || !session.projects.length);
   document.getElementById("streamSelect").value = session.stream || "";

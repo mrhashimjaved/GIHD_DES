@@ -8,9 +8,44 @@ if (await requireSession({ roles: ["Admin"] })) {
     const users = await callPortal("des_admin_users");
     body.replaceChildren(...users.map(renderUser));
     document.getElementById("userTable").hidden = false;
+    document.getElementById("addUser").hidden = false;
+    document.getElementById("addUserForm").addEventListener("submit", addUser);
     message.textContent = "";
   } catch (error) {
     message.textContent = error.message;
+  }
+}
+
+async function addUser(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button");
+  const feedback = document.getElementById("addUserMessage");
+  if (button.disabled) return;
+  const fields = new FormData(form);
+  const name = fields.get("newName").trim();
+  if (!name) {
+    feedback.textContent = "Enter a name.";
+    return;
+  }
+  button.disabled = true;
+  feedback.textContent = "Creating account…";
+  try {
+    const [user] = await callPortal("des_admin_add", {
+      new_name: name,
+      new_role: fields.get("newRole"),
+      new_projects: fields.getAll("project"),
+    });
+    const before = [...body.rows].find((row) => row.cells[0].textContent.localeCompare(user.name) > 0);
+    body.insertBefore(renderUser(user), before || null);
+    form.reset();
+    feedback.textContent = `Created the account for ${user.name}.`;
+  } catch (error) {
+    feedback.textContent = error.code === "PGRST202"
+      ? "Account creation needs the Supabase admin-user migration. Existing account controls are available."
+      : error.message;
+  } finally {
+    button.disabled = false;
   }
 }
 

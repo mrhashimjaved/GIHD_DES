@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Data entry progress | GIHD Data Entry</title>
+  <link rel="stylesheet" href="qc-dashboard.css">
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to progress</a>
+  <header class="topbar">
+    <div class="wrap top-row">
+      <div class="brand">
+        <h1>Data entry progress</h1>
+        <p class="fresh" id="freshness" data-state="loading">Waiting for data</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="select.html">Projects</a>
+        <button class="btn" id="refreshBtn" type="button">Refresh</button>
+      </div>
+      <div class="user">
+        <span id="qcUser"></span>
+        <button class="btn" id="logoutBtn" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap dashboard" id="overview">
+    <p class="banner" id="message" role="status" hidden></p>
+    <p class="answer" id="answer" role="status">Loading data entry counts.</p>
+    <div class="dashboard progress-projects" id="projects"></div>
+  </main>
+  <script type="module" src="js/progress.js"></script>
+</body>
+</html>

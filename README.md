@@ -97,11 +97,15 @@ The SQL migration follows the existing static anon-key access model. It is inten
 
 Supabase keeps the existing user rows, passwords, and roles. The migration promotes Arsalan to Admin and gives existing accounts both projects by default to preserve their current access. Arsalan gets a separate password during setup.
 
-In **Manage users**, Arsalan can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
+In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account with project assignments. The initial password is `gihd`, and a new account must change it before loading project data. He can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
+
+**Data entry progress** is available to Admin and QC for their assigned projects. It shows submissions by stream, paired entries and missing streams. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP.
 
 ## Supabase Setup
 
 For the existing portal, apply [supabase_portal_access.sql](supabase_portal_access.sql) in the Supabase SQL Editor. On a fresh project, first apply [supabase_schema.sql](supabase_schema.sql) and [supabase_nsmhp.sql](supabase_nsmhp.sql), and configure the Supabase URL and anon key in `js/supabase-config.js`.
+
+Apply [supabase_admin_add_user.sql](supabase_admin_add_user.sql) after the portal access migration to enable **Add user**, the mandatory first-login password change, and the Admin/QC data entry progress dashboard.
 
 From the SQL Editor, set Arsalan's unique password. Replace the placeholder with a generated password with at least 16 characters and at most 72 bytes. Share it with Arsalan privately.
 
@@ -265,6 +269,8 @@ Current publish status:
 - The supporting SQL migrations have been run in Supabase.
 
 ## QC Workflow
+
+The GIHD and NSMHP QC pages share the NSMHP dashboard styling in `qc-dashboard.css`. Both show how each count is calculated, the total it is based on, and when the data was last loaded in Pakistan time. A failed refresh keeps the last loaded figures and displays a warning.
 
 QC users sign in on the home page and open the QC dashboard for an assigned project.
 

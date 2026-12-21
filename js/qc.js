@@ -1,5 +1,6 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { logout, requireSession } from "./auth.js";
+import { createQcView, quoteQcCsv } from "./qc-view.js";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 const state = {
@@ -16,7 +17,6 @@ const els = {
   downloadCsvBtn: document.getElementById("downloadCsvBtn"),
   pushSheetsBtn: document.getElementById("pushSheetsBtn"),
   errorCsvBtn: document.getElementById("errorCsvBtn"),
-  statsGrid: document.getElementById("statsGrid"),
   mismatchCount: document.getElementById("mismatchCount"),
   mismatchList: document.getElementById("mismatchList"),
   problemList: document.getElementById("problemList"),
@@ -24,6 +24,7 @@ const els = {
   toastWrap: document.getElementById("toastWrap"),
 };
 
+const view = createQcView();
 const session = await requireSession({ project: "gihd", roles: ["QC", "Admin"] });
 init();
 
@@ -44,10 +45,11 @@ function bindEvents() {
 
 async function loadDashboard() {
   if (!isSupabaseConfigured) {
-    renderNotConfigured();
+    view.fail(new Error("The Supabase connection is not configured."));
     return;
   }
 
+  if (!view.start()) return;
   setBusy(true);
   try {
     const [recordsResult, correctionsResult, errorsResult] = await Promise.all([
@@ -66,10 +68,12 @@ async function loadDashboard() {
     state.comparisons = compareStreams(state.records, state.corrections);
 
     render();
+    view.success();
   } catch (error) {
-    showToast(error.message, "error");
+    view.fail(error);
   } finally {
     setBusy(false);
+    view.finish();
   }
 }
 
@@ -139,30 +143,30 @@ function getStats() {
 
 function renderStats() {
   const stats = getStats();
-  const cards = [
-    ["Stream A Cases", stats.streamA],
-    ["Stream B Cases", stats.streamB],
-    ["Matched / Resolved", stats.perfect],
-    ["Cases With Differences", stats.differences],
-    ["Problematic Cases", stats.problematic],
-  ];
-
-  els.statsGrid.innerHTML = cards
-    .map(
-      ([label, value]) => `
-        <div class="stat">
-          <div class="stat-label">${escapeHtml(label)}</div>
-          <div class="stat-value">${value}</div>
-        </div>`
-    )
-    .join("");
+  const source = "GIHD Stream A and Stream B records";
+  const reviewed = "GIHD records and QC corrections";
+  view.overview({
+    target: "statsGrid",
+    unit: "serials",
+    total: state.comparisons.length,
+    validated: stats.perfect,
+    open: stats.differences,
+    missing: stats.problematic,
+    cards: [
+      { label: "Stream A received", value: stats.streamA, definition: "Serials with a Stream A record. The base is every serial found in either stream.", source },
+      { label: "Stream B received", value: stats.streamB, definition: "Serials with a Stream B record. The base is every serial found in either stream.", source },
+      { label: "Validated", value: stats.perfect, definition: "Serials with both streams where every numeric field agrees or has a saved correction.", source: reviewed },
+      { label: "Differences to review", value: stats.differences, definition: "Serials with both streams and at least one differing numeric field without a saved correction.", source: reviewed, link: { href: "#review", label: "Review differences" } },
+      { label: "Missing a stream", value: stats.problematic, definition: "Serials with a record in only one of the two streams.", source, link: { href: "#missing", label: "See missing streams" } },
+    ],
+  });
 }
 
 function renderMismatches() {
   const openCases = state.comparisons.filter(
     (item) => item.differences.length > 0 && !item.isResolved
   );
-  els.mismatchCount.textContent = `${openCases.length} open cases`;
+  els.mismatchCount.textContent = `${openCases.length.toLocaleString("en-US")} of ${state.comparisons.length.toLocaleString("en-US")} serials`;
 
   if (openCases.length === 0) {
     els.mismatchList.innerHTML = '<div class="empty">No unresolved numeric mismatches found.</div>';
@@ -182,8 +186,8 @@ function renderCaseCard(item) {
       return `
         <tr>
           <td>${escapeHtml(diff.fieldName)}</td>
-          <td class="diff">${escapeHtml(diff.valueA)}</td>
-          <td class="diff">${escapeHtml(diff.valueB)}</td>
+          <td>${escapeHtml(diff.valueA ?? "–")}</td>
+          <td>${escapeHtml(diff.valueB ?? "–")}</td>
           <td>
             ${
               diff.resolved
@@ -191,7 +195,7 @@ function renderCaseCard(item) {
                 : `<div class="field-actions">
                     <button class="btn" data-save-correction data-source="A" data-serial="${escapeAttr(item.serialNo)}" data-field="${escapeAttr(diff.fieldName)}">Use A</button>
                     <button class="btn" data-save-correction data-source="B" data-serial="${escapeAttr(item.serialNo)}" data-field="${escapeAttr(diff.fieldName)}">Use B</button>
-                    <input class="manual-input" id="manual_${rowId}" placeholder="Manual correct value">
+                    <input class="manual-input" id="manual_${rowId}" placeholder="Correct value" aria-label="Correct value for ${escapeAttr(diff.fieldName)}">
                     <button class="btn primary" data-save-correction data-source="manual" data-input="manual_${rowId}" data-serial="${escapeAttr(item.serialNo)}" data-field="${escapeAttr(diff.fieldName)}">Save</button>
                   </div>`
             }
@@ -200,15 +204,17 @@ function renderCaseCard(item) {
     })
     .join("");
 
+  const pending = item.differences.filter((diff) => !diff.resolved).length;
   return `
-    <div class="case-card">
+    <article class="case-card">
       <div class="case-head">
         <div>
-          <div class="case-title">Serial_No ${escapeHtml(item.serialNo)}</div>
+          <h3 class="case-title">Serial ${escapeHtml(item.serialNo)}</h3>
           <div class="case-meta">A: ${escapeHtml(item.streamA?.deo_name || "Unknown")} | B: ${escapeHtml(item.streamB?.deo_name || "Unknown")}</div>
         </div>
-        <div class="case-meta">${item.differences.length} mismatched fields</div>
+        <span class="pending">${pending} ${pending === 1 ? "field" : "fields"} to review</span>
       </div>
+      <div class="scroll" role="region" tabindex="0" aria-label="Differences for serial ${escapeAttr(item.serialNo)}">
       <table>
         <thead>
           <tr>
@@ -220,7 +226,8 @@ function renderCaseCard(item) {
         </thead>
         <tbody>${rows}</tbody>
       </table>
-    </div>`;
+      </div>
+    </article>`;
 }
 
 function renderProblems() {
@@ -232,7 +239,7 @@ function renderProblems() {
 
   els.problemList.innerHTML = `
     <table>
-      <thead><tr><th>Serial_No</th><th>Stream A</th><th>Stream B</th></tr></thead>
+      <thead><tr><th>Serial</th><th>Stream A</th><th>Stream B</th></tr></thead>
       <tbody>
         ${problems
           .map(
@@ -257,7 +264,7 @@ function renderErrorReport() {
 
   els.errorReport.innerHTML = `
     <table>
-      <thead><tr><th>DEO</th><th>Incorrect Entries</th><th>Error Types</th></tr></thead>
+      <thead><tr><th>DEO</th><th>Incorrect entries</th><th>Fields</th></tr></thead>
       <tbody>
         ${report
           .map(
@@ -393,7 +400,7 @@ async function pushValidatedToSheets() {
         body: JSON.stringify({ ...record, qc_exported: true }),
       });
     }
-    showToast(`${dataset.length} validated records pushed to Google Sheets.`, "success");
+    showToast(`${dataset.length} validated records sent to Google Sheets. Check the sheet to confirm receipt.`, "success");
   } catch (error) {
     showToast(error.message, "error");
   } finally {
@@ -428,8 +435,8 @@ function downloadErrorReportCsv() {
 function downloadCsv(filename, rows) {
   const headers = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const csv = [
-    headers.join(","),
-    ...rows.map((row) => headers.map((header) => csvEscape(row[header])).join(",")),
+    headers.map(quoteQcCsv).join(","),
+    ...rows.map((row) => headers.map((header) => quoteQcCsv(row[header])).join(",")),
   ].join("\n");
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -438,7 +445,7 @@ function downloadCsv(filename, rows) {
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function setBusy(isBusy) {
@@ -447,25 +454,12 @@ function setBusy(isBusy) {
   });
 }
 
-function renderNotConfigured() {
-  els.statsGrid.innerHTML = "";
-  els.mismatchList.innerHTML =
-    '<div class="empty">Supabase is not configured. Update js/supabase-config.js with the project URL and anon key.</div>';
-  els.problemList.innerHTML = '<div class="empty">Waiting for Supabase configuration.</div>';
-  els.errorReport.innerHTML = '<div class="empty">Waiting for Supabase configuration.</div>';
-}
-
 function showToast(message, type = "success") {
   const toast = document.createElement("div");
   toast.className = `toast ${type}`;
   toast.textContent = message;
   els.toastWrap.appendChild(toast);
   setTimeout(() => toast.remove(), 3500);
-}
-
-function csvEscape(value) {
-  const clean = value === undefined || value === null ? "" : String(value);
-  return `"${clean.replace(/"/g, '""')}"`;
 }
 
 function escapeHtml(value) {
