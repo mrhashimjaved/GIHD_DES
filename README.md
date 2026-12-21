@@ -28,6 +28,8 @@ Data Entry Operators (DEOs) sign in, choose an assigned project and stream, and 
 
 There is no build system or package manager in this repository. The application runs as static HTML/JS in the browser and uses Supabase as the primary database.
 
+New portal pages should follow the shared dashboard design in `qc-dashboard.css`, adding `workspace-theme.css` where project or entry context applies. Keep the sign-in page simple. The project-level [AGENTS.md](AGENTS.md) records this convention for future changes. The Admin user-management page uses the same theme with a small `admin.css` for its controls and responsive table.
+
 The repository includes `.nojekyll` so GitHub Pages serves the static files directly from the published branch root.
 
 ## User Flow

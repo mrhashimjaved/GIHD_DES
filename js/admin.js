@@ -105,7 +105,11 @@ function renderUser(user) {
   const projectsCell = row.insertCell();
   const status = row.insertCell();
   const actions = row.insertCell();
-  status.textContent = user.active ? "Active" : "Removed";
+  actions.className = "admin-actions";
+  const badge = document.createElement("span");
+  badge.className = user.active ? "resolved" : "pending";
+  badge.textContent = user.active ? "Active" : "Removed";
+  status.append(badge);
 
   if (user.role === "Super User" || (user.role === "Admin" && session.role !== "Super User")) {
     roleCell.textContent = user.role;
@@ -127,6 +131,7 @@ function renderUser(user) {
     checkbox.checked = user.projects.includes(key);
     checkbox.setAttribute("aria-label", `${name} access for ${user.name}`);
     label.append(checkbox, name);
+    label.className = "project-choice";
     projectsCell.append(label);
     return checkbox;
   });
@@ -140,12 +145,14 @@ function renderUser(user) {
   resetPassword.hidden = user.role === "Admin";
   for (const button of [save, toggle, resetPassword]) {
     button.type = "button";
+    button.className = "btn";
     button.setAttribute("aria-label", `${button.textContent} ${user.name}`);
     actions.append(button);
   }
 
   const exportPermission = document.createElement("button");
   exportPermission.type = "button";
+  exportPermission.className = "btn";
   exportPermission.hidden = !exportPermissionsAvailable || !user.active || user.role !== "QC";
   setExportLabel();
   actions.append(exportPermission);

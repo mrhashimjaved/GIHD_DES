@@ -4,47 +4,58 @@
   <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
-  <link rel="stylesheet" href="portal.css?v=exports">
+  <link rel="stylesheet" href="qc-dashboard.css">
+  <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-  <main>
-    <nav><a href="select.html?view=back">Back to projects</a> · <a href="progress.html">Data entry progress</a> · <a href="export.html">Export NSMHP data</a></nav>
-    <h1>Manage users</h1>
-    <section id="phasePanel" hidden aria-labelledby="phaseTitle">
-      <h2 id="phaseTitle">Portal phase</h2>
+  <a class="skip" href="#adminMain">Skip to user management</a>
+  <header class="topbar">
+    <div class="wrap top-row">
+      <div class="brand"><h1>Manage users</h1><p class="workspace-context">Portal accounts and access</p></div>
+      <nav class="actions" aria-label="Portal navigation">
+        <a class="btn" href="select.html?view=back">Back to projects</a>
+        <a class="btn" href="progress.html">Data entry progress</a>
+        <a class="btn" href="export.html">Export NSMHP data</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap dashboard admin-dashboard" id="adminMain">
+    <p class="banner" id="message" role="status">Loading users…</p>
+    <section class="panel" id="phasePanel" hidden aria-labelledby="phaseTitle">
+      <div class="panel-head"><h2 id="phaseTitle">Portal phase</h2></div>
       <p id="phaseStatus" role="status">Checking phase…</p>
-      <p id="phaseHint"></p>
-      <button id="goLive" type="button" hidden disabled>Switch portal to Live</button>
+      <p class="case-meta" id="phaseHint"></p>
+      <button class="btn" id="goLive" type="button" hidden disabled>Switch portal to Live</button>
     </section>
-    <p id="message" role="status">Loading users…</p>
-    <details id="addUser" hidden>
-      <summary>Add user</summary>
+    <details class="panel" id="addUser" hidden>
+      <summary class="panel-summary">Add user</summary>
       <form id="addUserForm">
-        <label for="newName">Name</label>
-        <input id="newName" name="newName" maxlength="100" required>
-        <label for="newRole">Role</label>
-        <select id="newRole" name="newRole">
-          <option value="DEO">DEO</option>
-          <option value="QC">QC</option>
-        </select>
+        <div class="form-field"><label for="newName">Name</label><input id="newName" name="newName" maxlength="100" required></div>
+        <div class="form-field"><label for="newRole">Role</label><select id="newRole" name="newRole">
+          <option value="DEO">DEO</option><option value="QC">QC</option>
+        </select></div>
         <fieldset>
           <legend>Projects</legend>
           <label><input type="checkbox" name="project" value="gihd"> GIHD</label>
           <label><input type="checkbox" name="project" value="nsmhp"> NSMHP</label>
         </fieldset>
-        <p>Initial password is <code>gihd</code>. The user must change it on first sign-in.</p>
-        <button type="submit">Create account</button>
+        <p class="case-meta">Initial password is <code>gihd</code>. The user must change it on first sign-in.</p>
+        <button class="btn primary" type="submit">Create account</button>
         <p id="addUserMessage" role="status"></p>
       </form>
     </details>
-    <div class="table-wrap" id="userTable" hidden>
-      <table>
-        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Projects</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-        <tbody id="users"></tbody>
-      </table>
-    </div>
+    <section class="panel" id="userTable" aria-labelledby="usersTitle" hidden>
+      <div class="panel-head"><h2 id="usersTitle">User access</h2><p class="case-meta">Manage roles, projects, passwords and account status.</p></div>
+      <div class="scroll" tabindex="0" aria-label="User accounts, scroll horizontally if needed">
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Projects</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
-  <script type="module" src="js/admin.js?v=super-user"></script>
+  <script type="module" src="js/admin.js?v=theme"></script>
 </body>
 </html>
