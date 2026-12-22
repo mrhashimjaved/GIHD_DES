@@ -20,6 +20,16 @@ export function initAssignments(session) {
   const stream = form.elements.assignmentStream;
   const waveField = document.getElementById("assignmentWaveField");
   const manualTotal = document.getElementById("assignmentManualTotal");
+  const editor = document.getElementById("assignmentEditor");
+  const schedule = document.getElementById("assignmentSchedule");
+  const scheduleDate = document.getElementById("scheduleDate");
+  const scheduleStatus = document.getElementById("scheduleStatus");
+  const scheduleTable = document.getElementById("scheduleTable");
+  const scheduleRows = document.getElementById("scheduleRows");
+  const scheduleView = "#assignments-schedule";
+  let scheduleRequest = 0;
+  scheduleDate.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
+  scheduleDate.addEventListener("change", loadSchedule);
   let accounts = [];
   let assignments = [];
   const schools = ASSIGNMENT_SCHOOLS;
@@ -81,12 +91,56 @@ export function initAssignments(session) {
   }
 
   function show() {
-    const selected = location.hash === "#assignments";
+    const showingSchedule = location.hash === scheduleView;
+    const selected = location.hash === "#assignments" || showingSchedule;
     usersView.hidden = selected;
     view.hidden = !selected;
+    editor.hidden = showingSchedule;
+    schedule.hidden = !showingSchedule;
+    document.getElementById("assignmentViewLink").setAttribute("aria-current", showingSchedule ? "false" : "page");
+    document.getElementById("scheduleViewLink").setAttribute("aria-current", showingSchedule ? "page" : "false");
     usersTab?.setAttribute("aria-current", selected ? "false" : "page");
     assignmentsTab?.setAttribute("aria-current", selected ? "page" : "false");
-    if (selected && project.value) load();
+    if (showingSchedule) loadSchedule();
+    else if (selected && project.value) load();
+  }
+
+  async function loadSchedule() {
+    const request = ++scheduleRequest;
+    const day = scheduleDate.value;
+    scheduleRows.replaceChildren();
+    scheduleTable.hidden = true;
+    const projects = Object.keys(PROJECTS).filter((key) => session.projects.includes(key));
+    if (!day || !projects.length) {
+      scheduleStatus.textContent = !day ? "Choose a file date." : "No projects are assigned to this account.";
+      return;
+    }
+    scheduleStatus.textContent = "Loading the daily schedule…";
+    try {
+      const files = (await Promise.all(projects.map((key) =>
+        callPortal("des_case_file_list", { selected_project: key })))).flat();
+      if (request !== scheduleRequest || location.hash !== scheduleView) return;
+      const daily = files.filter((file) => file.active && file.assigned_date === day)
+        .sort((a, b) => a.deo_name.localeCompare(b.deo_name) || a.project.localeCompare(b.project));
+      for (const file of daily) {
+        const row = scheduleRows.insertRow();
+        for (const value of [file.deo_name, PROJECTS[file.project], file.assessment_wave || "—",
+          file.assigned_stream ? `Stream ${file.assigned_stream}` : "—"]) row.insertCell().textContent = value;
+        const classes = document.createElement("ul");
+        for (const item of file.sections) {
+          const entry = document.createElement("li");
+          entry.textContent = `${item.school} · Class ${item.class}${item.section ? ` · Section ${item.section}` : ""}`;
+          classes.append(entry);
+        }
+        row.insertCell().append(classes);
+      }
+      scheduleTable.hidden = !daily.length;
+      scheduleStatus.textContent = daily.length
+        ? `${daily.length} active ${daily.length === 1 ? "assignment" : "assignments"} for the selected day.`
+        : "No active assignments for the selected day.";
+    } catch {
+      if (request === scheduleRequest) scheduleStatus.textContent = "Could not load the daily schedule. Try selecting the date again.";
+    }
   }
   function projectChanged() {
     waveField.hidden = project.value !== "nsmhp";

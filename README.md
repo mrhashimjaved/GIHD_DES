@@ -453,6 +453,8 @@ Example:
 
 ## Notes for Maintainers
 
+- Case File Assignment has an Assignment tab for managing files and a Schedule tab for viewing active assignments across accessible projects by file date.
+
 - Case file sections are optional. New assignments specify Stream A or B, and progress counts entries for that stream. Apply `supabase_case_file_assignments.sql` again to update assignment validation and redeploy `des-assignment-counts` to include blank sections from the log. The assignment form shows NSMHP counts from Students Present for the selected school, class and Assessment type (Pre or Post). Use the manual file total for log rows that combine classes.
 
 - Signed-in portal pages share `portal-sidebar.css` and `js/portal-sidebar.js`. Keep primary navigation in the fixed left sidebar; place page-specific tabs inside the page content. The sidebar can be pinned or left as an icon rail that expands on hover.

@@ -11,7 +11,7 @@ const ITEMS = [
 
 function currentItem() {
   const page = location.pathname.split("/").pop();
-  if (page === "admin.html") return location.hash === "#assignments" ? "assignments" : "users";
+  if (page === "admin.html") return ["#assignments", "#assignments-schedule"].includes(location.hash) ? "assignments" : "users";
   if (page === "qc.html" || page === "nsmhp-qc.html") return "verification";
   if (page === "export.html") return "export";
   if (page === "progress.html") return "overview";
