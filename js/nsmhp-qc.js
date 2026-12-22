@@ -6,7 +6,8 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=deo-bars";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignments";
+import { loadAssignmentCounts } from "./assignment-progress.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
@@ -14,6 +15,10 @@ let corrections = [];
 let deoErrors = [];
 let assignedDeos = [];
 let rosterUnavailable = false;
+let assignments = [];
+let assignmentsUnavailable = false;
+let expectedCounts = null;
+let countsUnavailable = false;
 let selectedCaseKey = null;
 const view = createQcView();
 const filters = createQcFilters((filterChanged) => {
@@ -41,7 +46,9 @@ async function load() {
   if (!view.start()) return;
   try {
     rosterUnavailable = false;
-    const [records, savedCorrections, errors, roster] = await Promise.all([
+    assignmentsUnavailable = false;
+    countsUnavailable = false;
+    const [records, savedCorrections, errors, roster, files, counts] = await Promise.all([
       loadQcRows("nsmhp_records"),
       loadQcRows("nsmhp_corrections"),
       loadQcRows("nsmhp_deo_errors"),
@@ -49,10 +56,17 @@ async function load() {
         if (error.code === "PGRST202") { rosterUnavailable = true; return []; }
         throw error;
       }),
+      callPortal("des_case_file_list", { selected_project: "nsmhp" }).catch((error) => {
+        if (error.code === "PGRST202") { assignmentsUnavailable = true; return []; }
+        throw error;
+      }),
+      loadAssignmentCounts("nsmhp").catch(() => { countsUnavailable = true; return null; }),
     ]);
     corrections = savedCorrections;
     deoErrors = errors;
     assignedDeos = Array.isArray(roster) ? roster : [];
+    assignments = files;
+    expectedCounts = counts;
     const byKey = new Map();
     records.forEach((row) => {
       const key = keyOf(row);
@@ -216,7 +230,8 @@ function renderDiscrepancyReport() {
     }));
   });
   const entries = filters.selected.flatMap((pair) => [pair.A, pair.B].filter(Boolean));
-  renderQcReport(rows, filters.scopeLabel, assignedDeos, entries, rosterUnavailable);
+  renderQcReport(rows, filters.scopeLabel, assignedDeos, entries, rosterUnavailable,
+    "nsmhp", assignments, assignmentsUnavailable, expectedCounts, countsUnavailable);
 }
 
 function visibleErrors() {

@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
-  <link rel="stylesheet" href="qc-dashboard.css">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="qc-dashboard.css?v=assignments">
+  <link rel="stylesheet" href="admin.css?v=assignments">
 </head>
 <body>
   <a class="skip" href="#adminMain">Skip to user management</a>
@@ -20,9 +20,14 @@
         <a class="btn" href="export.html">Export NSMHP data</a>
       </nav>
     </div>
+    <div class="wrap"><nav class="section-nav" aria-label="Admin sections">
+      <a href="#users" id="usersTab">Manage users</a>
+      <a href="#assignments" id="assignmentsTab">Case-file assignments</a>
+    </nav></div>
   </header>
   <main class="wrap dashboard admin-dashboard" id="adminMain">
     <p class="banner" id="message" role="status">Loading users…</p>
+    <div id="usersView">
     <section class="panel" id="phasePanel" hidden aria-labelledby="phaseTitle">
       <div class="panel-head"><h2 id="phaseTitle">Portal phase</h2></div>
       <p id="phaseStatus" role="status">Checking phase…</p>
@@ -55,7 +60,32 @@
         </table>
       </div>
     </section>
+    </div>
+    <section class="panel" id="assignmentsView" hidden aria-labelledby="assignmentsTitle">
+      <div class="panel-head"><h2 id="assignmentsTitle">Case-file assignments</h2></div>
+      <p class="case-meta">Assign a dated file to a DEO. Add one row for each class and section. Expected case counts will come from the read-only Google Form sheet.</p>
+      <div class="assignment-toolbar">
+        <label for="assignmentProject">Project</label><select id="assignmentProject"><option value="gihd">GIHD</option><option value="nsmhp">NSMHP</option></select>
+        <button class="btn primary" id="newAssignment" type="button">Assign a file</button>
+      </div>
+      <form id="assignmentForm" hidden>
+        <h3 id="assignmentFormTitle">Assign a case file</h3>
+        <div class="assignment-fields">
+          <label>File date <input id="assignmentDate" type="date" required></label>
+          <label>DEO <select id="assignmentDeo" required></select></label>
+          <label>Number of class/section rows <input id="assignmentCount" type="number" min="1" max="20" value="1" required></label>
+          <label id="assignmentWaveField">Assessment wave <select id="assignmentWave"><option value="">Select Pre or Post</option><option value="Pre">Pre</option><option value="Post">Post</option></select></label>
+          <label>Manual total cases <input id="assignmentManualTotal" type="number" min="1" max="100000" placeholder="Use when sheet cannot identify the file"></label>
+        </div>
+        <p class="case-meta">Use the Form assessment date for automatic matching. For combined classes or unnamed sections in the Form sheet, enter the total cases for the whole file. This overrides the sheet lookup. GIHD files need a manual total because no GIHD sheet is linked.</p>
+        <div id="assignmentRows"></div>
+        <div class="assignment-actions"><button class="btn primary" type="submit">Save assignment</button><button class="btn" id="cancelAssignment" type="button">Cancel</button></div>
+        <p id="assignmentMessage" role="status"></p>
+      </form>
+      <p id="assignmentsStatus" class="case-meta" role="status"></p>
+      <div id="assignmentList"></div>
+    </section>
   </main>
-  <script type="module" src="js/admin.js?v=theme"></script>
+  <script type="module" src="js/admin.js?v=assignments"></script>
 </body>
 </html>

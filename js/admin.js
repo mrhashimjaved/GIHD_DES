@@ -1,4 +1,5 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js";
+import { initAssignments } from "./admin-assignments.js?v=assignments";
 
 const message = document.getElementById("message");
 const body = document.getElementById("users");
@@ -6,6 +7,7 @@ let exportPermissionsAvailable = false;
 
 const session = await requireSession({ roles: ["Admin", "Super User"] });
 if (session) {
+  initAssignments(session);
   loadPhase();
   try {
     const users = await callPortal("des_admin_users");

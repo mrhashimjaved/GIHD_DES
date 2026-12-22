@@ -5,13 +5,15 @@ import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=deo-bars";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignments";
 
 const state = {
   corrections: [],
   errors: [],
   assignedDeos: [],
   rosterUnavailable: false,
+  assignments: [],
+  assignmentsUnavailable: false,
 };
 let selectedCaseSerial = null;
 
@@ -64,7 +66,8 @@ async function loadDashboard() {
   setBusy(true);
   try {
     state.rosterUnavailable = false;
-    const [records, corrections, errors, assignedDeos] = await Promise.all([
+    state.assignmentsUnavailable = false;
+    const [records, corrections, errors, assignedDeos, assignments] = await Promise.all([
       loadQcRows("records", "*", "serial_no"),
       loadQcRows("qc_corrections", "*", "timestamp", false),
       loadQcRows("deo_errors", "*, users(name)", "timestamp", false),
@@ -72,11 +75,16 @@ async function loadDashboard() {
         if (error.code === "PGRST202") { state.rosterUnavailable = true; return []; }
         throw error;
       }),
+      callPortal("des_case_file_list", { selected_project: "gihd" }).catch((error) => {
+        if (error.code === "PGRST202") { state.assignmentsUnavailable = true; return []; }
+        throw error;
+      }),
     ]);
 
     state.corrections = corrections;
     state.errors = errors;
     state.assignedDeos = Array.isArray(assignedDeos) ? assignedDeos : [];
+    state.assignments = assignments;
     filters.load(compareStreams(records, corrections));
     view.success();
   } catch (error) {
@@ -154,7 +162,8 @@ function renderDiscrepancyReport() {
       }));
     });
   const entries = filters.selected.flatMap((item) => [item.streamA, item.streamB].filter(Boolean));
-  renderQcReport(rows, filters.scopeLabel, state.assignedDeos, entries, state.rosterUnavailable);
+  renderQcReport(rows, filters.scopeLabel, state.assignedDeos, entries, state.rosterUnavailable,
+    "gihd", state.assignments, state.assignmentsUnavailable);
 }
 
 function getStats() {

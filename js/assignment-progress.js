@@ -1,0 +1,101 @@
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-config.js";
+
+function clean(value) { return String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase(); }
+function schoolAliases(value) {
+  const full = clean(value);
+  const match = full.match(/^([bg]\d+)\.\s*(.+)$/);
+  return match ? [full, match[1], match[2]] : [full];
+}
+function countKey(school, className, section) {
+  return `${clean(school)}|${clean(className).replace(/^class\s*/, "")}|${clean(section).replace(/^section\s*/, "")}`;
+}
+function dateKey(value) {
+  const text = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return match ? `${match[3]}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}` : text;
+}
+function schoolMatches(recordSchools, assignedSchool) {
+  const match = assignedSchool.match(/^([bg]\d+)\.\s*(.+)$/i);
+  return recordSchools.includes(clean(assignedSchool))
+    || (match && (recordSchools.includes(clean(match[1])) || recordSchools.includes(clean(match[2]))));
+}
+
+function recordLocation(record, project) {
+  const data = record.record_data || {};
+  const prefix = project === "nsmhp" ? `${record.wave}_` : "";
+  const get = (key) => data[`${prefix}${key}`] ?? data[key];
+  const school = [get("School_Name"), get("School_ID")].map(clean).filter(Boolean);
+  const combined = String(get("Class_Section") || "").trim();
+  const parsed = combined.match(/^(?:class\s*)?(\d{1,2})(?:[\s/–-]*(?:section\s*)?([a-z]))?$/i);
+  return {
+    school,
+    className: clean(get("Class_Num") || parsed?.[1]).replace(/^class\s*/, ""),
+    section: clean(get("Section") || parsed?.[2]).replace(/^section\s*/, ""),
+  };
+}
+
+export function assignmentProgress(project, files, entries, expectedCounts = null) {
+  const byDeo = new Map();
+  for (const file of files.filter((item) => item.active)) {
+    const result = byDeo.get(file.deo_id) || { expected: 0, entered: 0, pending: 0, files: 0 };
+    result.files++;
+    const fileSerials = new Set();
+    let fileExpected = file.manual_total == null ? 0 : file.partial ? null : Number(file.manual_total);
+    for (const row of file.sections) {
+      const serials = new Set(entries.filter((record) => {
+        if (record.deo_id !== file.deo_id) return false;
+        if (project === "nsmhp" && file.assessment_wave && record.wave !== (file.assessment_wave === "Pre" ? "t0" : "t1")) return false;
+        const location = recordLocation(record, project);
+        return schoolMatches(location.school, row.school)
+          && location.className === clean(row.class)
+          && location.section === clean(row.section);
+      }).map((record) => clean(record.serial_no)));
+      serials.forEach((serial) => fileSerials.add(serial));
+      if (file.manual_total == null && expectedCounts) {
+        const target = schoolAliases(row.school).map((school) => expectedCounts.get(
+          `${dateKey(file.assigned_date)}|${clean(file.assessment_wave)}|${countKey(school, row.class, row.section)}`))
+          .find((value) => value != null);
+        if (target == null) fileExpected = null;
+        else if (fileExpected != null) fileExpected += target;
+      } else if (file.manual_total == null) {
+        fileExpected = null;
+      }
+    }
+    result.entered += fileSerials.size;
+    if (fileExpected == null || result.expected == null) { result.expected = null; result.pending = null; }
+    else { result.expected += fileExpected; result.pending += Math.max(0, fileExpected - fileSerials.size); }
+    byDeo.set(file.deo_id, result);
+  }
+  return byDeo;
+}
+
+export async function loadAssignmentCounts(project) {
+  if (project !== "nsmhp") return null;
+  const token = sessionStorage.getItem("des_session_token");
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/des-assignment-counts?project=${project}`, {
+    headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${SUPABASE_ANON_KEY}`, "x-des-session": token || "" },
+  });
+  if (!response.ok) throw new Error(`Private Google Sheet count connection is unavailable (${response.status})`);
+  const { counts } = await response.json();
+  const result = new Map();
+  for (const row of counts) {
+    for (const school of schoolAliases(row.school)) {
+      const key = `${dateKey(row.assessmentDate)}|${clean(row.wave)}|${countKey(school, row.className, row.section)}`;
+      result.set(key, (result.get(key) || 0) + Number(row.count));
+    }
+  }
+  return result;
+}
+
+export function scopedAssignments(files) {
+  const school = document.getElementById("schoolFilter")?.value;
+  const className = document.getElementById("classFilter")?.value;
+  const section = document.getElementById("sectionFilter")?.value;
+  if (!school && !className && !section) return files;
+  return files.map((file) => { const sections = file.sections.filter((row) =>
+    (!school || clean(row.school) === clean(school) || clean(document.getElementById("schoolFilter")?.selectedOptions[0]?.textContent).includes(clean(row.school)))
+    && (!className || clean(row.class) === clean(className))
+    && (!section || clean(row.section) === clean(section))
+  ); return { ...file, sections, partial: sections.length !== file.sections.length }; }).filter((file) => file.sections.length);
+}

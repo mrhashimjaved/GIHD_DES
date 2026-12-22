@@ -1,3 +1,5 @@
+import { assignmentProgress, scopedAssignments } from "./assignment-progress.js";
+
 export function initQcReportTabs() {
   const review = document.getElementById("review");
   const report = document.getElementById("report");
@@ -63,9 +65,9 @@ function deoBars(deos) {
   const container = document.createElement("section");
   container.className = "report-block deo-report";
   const heading = document.createElement("h3");
-  heading.textContent = "DEO cases and accuracy vs error percentage";
+  heading.textContent = "DEO cases entered, pending and accuracy";
   container.append(heading);
-  const maxCases = Math.max(1, ...deos.map((deo) => deo.casesEntered));
+  const maxCases = Math.max(1, ...deos.map((deo) => Math.max(deo.casesEntered, deo.assignment?.expected || 0)));
   for (const deo of deos) {
     const correctPercent = deo.reviewed ? (deo.reviewed - deo.errors) / deo.reviewed * 100 : 0;
     const errorPercent = deo.reviewed ? deo.errors / deo.reviewed * 100 : 0;
@@ -76,14 +78,24 @@ function deoBars(deos) {
     name.textContent = deo.name;
     const casesLabel = document.createElement("p");
     casesLabel.className = "deo-bar-labels";
-    casesLabel.textContent = `Cases entered: ${deo.casesEntered}`;
+    casesLabel.textContent = deo.assignment
+      ? `Entered: ${deo.assignment.entered} · Pending: ${deo.assignment.pending ?? "awaiting private sheet connection"}`
+      : `Cases entered: ${deo.casesEntered} · Pending: not assigned`;
     const caseBar = document.createElement("div");
     caseBar.className = "deo-case-bar";
     caseBar.setAttribute("role", "img");
-    caseBar.setAttribute("aria-label", `${deo.name}: ${deo.casesEntered} saved stream ${deo.casesEntered === 1 ? "case" : "cases"} entered`);
+    caseBar.setAttribute("aria-label", deo.assignment
+      ? `${deo.name}: ${deo.assignment.entered} assigned cases entered; pending ${deo.assignment.pending ?? "awaiting private sheet connection"}`
+      : `${deo.name}: ${deo.casesEntered} saved stream case entries; no assigned target`);
     const caseFill = document.createElement("span");
-    caseFill.style.width = `${deo.casesEntered / maxCases * 100}%`;
+    caseFill.style.width = `${(deo.assignment?.entered ?? deo.casesEntered) / maxCases * 100}%`;
     caseBar.append(caseFill);
+    if (deo.assignment?.pending != null) {
+      const pendingFill = document.createElement("span");
+      pendingFill.className = "deo-case-pending";
+      pendingFill.style.width = `${deo.assignment.pending / maxCases * 100}%`;
+      caseBar.append(pendingFill);
+    }
     const reviewedLabel = document.createElement("p");
     reviewedLabel.className = "deo-bar-labels";
     reviewedLabel.textContent = `Accuracy vs errors · ${deo.reviewed} resolved differing ${deo.reviewed === 1 ? "item" : "items"}`;
@@ -119,7 +131,7 @@ function deoBars(deos) {
   return container;
 }
 
-export function renderQcReport(rows, scopeLabel, assignedDeos = [], entries = [], rosterUnavailable = false) {
+export function renderQcReport(rows, scopeLabel, assignedDeos = [], entries = [], rosterUnavailable = false, project = "gihd", assignments = [], assignmentsUnavailable = false, expectedCounts = null, countsUnavailable = false) {
   const target = document.getElementById("reportContent");
   const caseCount = new Set(rows.map((row) => row.caseKey)).size;
   document.getElementById("reportScope").textContent = `${scopeLabel} · ${caseCount} fully reviewed ${caseCount === 1 ? "case" : "cases"} · ${rows.length} differing ${rows.length === 1 ? "item" : "items"}`;
@@ -131,6 +143,16 @@ export function renderQcReport(rows, scopeLabel, assignedDeos = [], entries = []
     warning.textContent = "Assigned DEO list needs the Supabase QC roster migration. Only DEOs with saved entries can be shown until it is applied.";
     target.append(warning);
   }
+  if (assignmentsUnavailable) {
+    const warning = document.createElement("p"); warning.className = "banner"; warning.dataset.state = "warning";
+    warning.textContent = "Pending case counts need the Supabase case-file assignment migration.";
+    target.append(warning);
+  }
+  if (countsUnavailable && assignments.some((file) => file.active && file.manual_total == null)) {
+    const warning = document.createElement("p"); warning.className = "banner"; warning.dataset.state = "warning";
+    warning.textContent = "Pending case counts are unavailable until the private Google Sheet connection is configured.";
+    target.append(warning);
+  }
   const fields = new Map();
   const deos = new Map();
   function getDeo(id, name) {
@@ -140,6 +162,8 @@ export function renderQcReport(rows, scopeLabel, assignedDeos = [], entries = []
   }
   assignedDeos.forEach((deo) => getDeo(deo.id, deo.name));
   entries.forEach((record) => { getDeo(record.deo_id, record.deo_name).casesEntered++; });
+  const progress = assignmentProgress(project, scopedAssignments(assignments), entries, expectedCounts);
+  for (const [id, result] of progress) getDeo(id, assignedDeos.find((deo) => deo.id === id)?.name).assignment = result;
   for (const row of rows) {
     const wrongA = String(row.valueA ?? "") !== String(row.correctValue);
     const wrongB = String(row.valueB ?? "") !== String(row.correctValue);

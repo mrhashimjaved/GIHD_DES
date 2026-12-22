@@ -2,6 +2,20 @@
 .admin-dashboard { max-width: 1280px; }
 .admin-dashboard .panel { overflow-wrap: anywhere; }
 .admin-dashboard .panel-head { align-items: baseline; }
+.admin-dashboard #usersView { display: grid; gap: 18px; }
+.assignment-toolbar, .assignment-actions, .assignment-file-head { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.assignment-toolbar { margin: 16px 0; }
+.assignment-toolbar label { font-weight: 700; }
+#assignmentForm { display: grid; gap: 14px; margin: 18px 0; padding: 16px; border: 1px solid var(--hair); border-radius: 14px; background: var(--surface); }
+.assignment-fields, .assignment-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.assignment-row { margin-top: 10px; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; }
+.assignment-row strong { grid-column: 1 / -1; }
+.assignment-fields label, .assignment-row label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.assignment-toolbar select, .assignment-fields input, .assignment-fields select, .assignment-row input, .assignment-row select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); color: var(--ink); }
+.assignment-toolbar select { width: auto; min-width: 150px; }
+.assignment-file { margin-top: 10px; padding: 13px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
+.assignment-file-head strong { margin-right: auto; }
+.assignment-file .case-meta { margin-top: 7px; }
 .admin-dashboard #phasePanel { display: grid; justify-items: start; gap: 10px; }
 .admin-dashboard #phaseStatus { font-weight: 700; }
 .admin-dashboard #addUser { display: block; }
@@ -28,6 +42,7 @@
 #userTable .admin-actions .btn { min-height: 34px; margin: 2px 5px 2px 0; padding: 5px 9px; font-size: 13px; }
 #userTable .admin-actions .btn:first-child { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--surface); }
 @media (max-width: 600px) {
+  .assignment-fields, .assignment-row { grid-template-columns: 1fr; }
   #addUserForm { grid-template-columns: 1fr; }
   #addUserForm fieldset, #addUserForm > p, #addUserForm > button { grid-column: 1; }
   .admin-dashboard .panel-head { align-items: start; }

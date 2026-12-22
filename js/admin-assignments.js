@@ -1,0 +1,165 @@
+import { callPortal, PROJECTS } from "./auth.js";
+import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
+
+export function initAssignments(session) {
+  const usersView = document.getElementById("usersView");
+  const view = document.getElementById("assignmentsView");
+  const usersTab = document.getElementById("usersTab");
+  const assignmentsTab = document.getElementById("assignmentsTab");
+  const project = document.getElementById("assignmentProject");
+  const deo = document.getElementById("assignmentDeo");
+  const count = document.getElementById("assignmentCount");
+  const rows = document.getElementById("assignmentRows");
+  const form = document.getElementById("assignmentForm");
+  const status = document.getElementById("assignmentsStatus");
+  const feedback = document.getElementById("assignmentMessage");
+  const list = document.getElementById("assignmentList");
+  const date = document.getElementById("assignmentDate");
+  const wave = document.getElementById("assignmentWave");
+  const waveField = document.getElementById("assignmentWaveField");
+  const manualTotal = document.getElementById("assignmentManualTotal");
+  let accounts = [];
+  let assignments = [];
+  const schools = ASSIGNMENT_SCHOOLS;
+  let editing = null;
+
+  project.replaceChildren(...Object.entries(PROJECTS).filter(([key]) => session.projects.includes(key))
+    .map(([key, label]) => new Option(label, key)));
+  if (!project.options.length) {
+    status.textContent = "No project is assigned to this Admin account.";
+    document.getElementById("newAssignment").disabled = true;
+  }
+
+  function show() {
+    const selected = location.hash === "#assignments";
+    usersView.hidden = selected;
+    view.hidden = !selected;
+    usersTab.setAttribute("aria-current", selected ? "false" : "page");
+    assignmentsTab.setAttribute("aria-current", selected ? "page" : "false");
+    if (selected && project.value) load();
+  }
+  function projectChanged() {
+    waveField.hidden = project.value !== "nsmhp";
+    wave.required = !waveField.hidden;
+    manualTotal.required = project.value === "gihd";
+    if (waveField.hidden) wave.value = "";
+  }
+  projectChanged();
+  window.addEventListener("hashchange", show);
+  show();
+
+  async function load() {
+    const selectedProject = project.value;
+    if (!selectedProject) return;
+    status.textContent = "Loading assignments…";
+    try {
+      const [allUsers, files] = await Promise.all([
+        callPortal("des_admin_users"),
+        callPortal("des_case_file_list", { selected_project: selectedProject }),
+      ]);
+      if (project.value !== selectedProject) return;
+      accounts = allUsers.filter((user) => user.active && user.role === "DEO" && user.projects.includes(selectedProject));
+      assignments = files;
+      deo.replaceChildren(new Option("Select DEO", ""), ...accounts.map((user) => new Option(user.name, user.id)));
+      renderList();
+      if (!form.hidden) renderRows();
+      status.textContent = `${files.filter((file) => file.active).length} active case files`;
+    } catch (error) {
+      status.textContent = error.code === "PGRST202" || error.code === "42P01"
+        ? "Case-file assignments need the Supabase assignment migration."
+        : error.message;
+    }
+  }
+
+  function field(label, control) {
+    const wrapper = document.createElement("label");
+    wrapper.textContent = label;
+    wrapper.append(control);
+    return wrapper;
+  }
+  function renderRows(values = readRows()) {
+    const total = Math.min(20, Math.max(1, Number(count.value) || 1));
+    count.value = total;
+    rows.replaceChildren();
+    for (let index = 0; index < total; index++) {
+      const value = values[index] || {};
+      const row = document.createElement("div");
+      row.className = "assignment-row";
+      const title = document.createElement("strong"); title.textContent = `Row ${index + 1}`;
+      const school = document.createElement("select"); school.className = "assignment-school"; school.required = true;
+      school.append(new Option("Select school", ""), ...schools.map((item) => new Option(item, item)));
+      school.value = value.school || "";
+      const classSelect = document.createElement("select"); classSelect.className = "assignment-class"; classSelect.required = true;
+      classSelect.append(new Option("Select class", ""), ...["6", "7", "8"].map((item) => new Option(item, item)));
+      classSelect.value = value.class || "";
+      const section = document.createElement("input"); section.className = "assignment-section"; section.required = true;
+      section.maxLength = 40; section.value = value.section || ""; section.placeholder = "e.g. A";
+      row.append(title, field("School", school), field("Class", classSelect), field("Section", section));
+      rows.append(row);
+    }
+  }
+  function readRows() {
+    return [...rows.children].map((row) => ({
+      school: row.querySelector(".assignment-school").value,
+      class: row.querySelector(".assignment-class").value,
+      section: row.querySelector(".assignment-section").value.trim(),
+    }));
+  }
+  count.addEventListener("input", () => renderRows());
+  project.addEventListener("change", () => { projectChanged(); form.hidden = true; load(); });
+  document.getElementById("newAssignment").addEventListener("click", () => {
+    editing = null; form.reset(); count.value = 1;
+    date.value = new Date().toLocaleDateString("en-CA");
+    document.getElementById("assignmentFormTitle").textContent = "Assign a case file";
+    renderRows([]); form.hidden = false; form.scrollIntoView({ block: "nearest" });
+  });
+  document.getElementById("cancelAssignment").addEventListener("click", () => { form.hidden = true; feedback.textContent = ""; });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const sections = readRows();
+    if (sections.some((item) => !item.school || !item.class || !item.section)) {
+      feedback.textContent = "Complete each school, class and section."; return;
+    }
+    const button = form.querySelector('[type="submit"]'); button.disabled = true;
+    feedback.textContent = "Saving assignment…";
+    try {
+      await callPortal("des_case_file_save", { file_id: editing, selected_project: project.value,
+        assignment_date: date.value, assigned_deo: deo.value, assignment_sections: sections,
+        selected_wave: wave.value || null, total_override: manualTotal.value ? Number(manualTotal.value) : null });
+      feedback.textContent = "Assignment saved."; form.hidden = true; await load();
+    } catch (error) { feedback.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  function renderList() {
+    list.replaceChildren();
+    for (const file of assignments) {
+      const card = document.createElement("article"); card.className = "assignment-file";
+      const head = document.createElement("div"); head.className = "assignment-file-head";
+      const summary = document.createElement("strong");
+      summary.textContent = `${file.deo_name} · ${file.assigned_date}${file.assessment_wave ? ` · ${file.assessment_wave}` : ""} · ${file.sections.length} class/section ${file.sections.length === 1 ? "row" : "rows"}${file.active ? "" : " · Archived"}`;
+      head.append(summary);
+      if (file.active) {
+        const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn"; edit.textContent = "Edit";
+        edit.addEventListener("click", () => {
+          editing = file.id; date.value = file.assigned_date; deo.value = file.deo_id;
+          wave.value = file.assessment_wave || ""; manualTotal.value = file.manual_total || "";
+          count.value = file.sections.length; document.getElementById("assignmentFormTitle").textContent = "Edit case file";
+          renderRows(file.sections); form.hidden = false; form.scrollIntoView({ block: "nearest" });
+        });
+        const archive = document.createElement("button"); archive.type = "button"; archive.className = "btn"; archive.textContent = "Archive";
+        archive.addEventListener("click", async () => {
+          if (!confirm(`Archive the case file assigned to ${file.deo_name} on ${file.assigned_date}?`)) return;
+          archive.disabled = true;
+          try { await callPortal("des_case_file_archive", { file_id: file.id, selected_project: project.value }); await load(); }
+          catch (error) { status.textContent = error.message; archive.disabled = false; }
+        });
+        head.append(edit, archive);
+      }
+      const details = document.createElement("p"); details.className = "case-meta";
+      details.textContent = file.sections.map((item) => `${item.school} · Class ${item.class} · Section ${item.section}`).join("; ")
+        + (file.manual_total ? ` · Manual total: ${file.manual_total} cases` : " · Total from private sheet");
+      card.append(head, details); list.append(card);
+    }
+    if (!assignments.length) list.textContent = "No case files have been assigned for this project.";
+  }
+}

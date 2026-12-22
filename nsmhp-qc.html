@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>NSMHP quality control</title>
-  <link rel="stylesheet" href="qc-dashboard.css?v=deo-bars">
+  <link rel="stylesheet" href="qc-dashboard.css?v=assignments">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to dashboard</a>
@@ -75,7 +75,7 @@
     <section class="panel" id="report" aria-labelledby="reportTitle" hidden>
       <div class="panel-head"><h2 id="reportTitle">Resolved discrepancy report</h2></div>
       <p class="case-meta" id="reportScope"></p>
-      <p class="case-meta">Only cases with all differing items corrected appear here. DEO accuracy is the share of correct entries among resolved discrepant items; matching fields and unreviewed cases are excluded.</p>
+      <p class="case-meta">The first DEO bar shows entered versus pending cases from assigned files, using a private sheet count or the Admin's manual file total. The second shows accuracy versus errors among resolved discrepant items; matching fields and unreviewed cases are excluded.</p>
       <div id="reportContent"></div>
     </section>
     <section class="panel" id="errors" aria-labelledby="errorsTitle">
@@ -86,6 +86,6 @@
       <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js?v=deo-bars"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=assignments"></script>
 </body>
 </html>
