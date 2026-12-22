@@ -14,7 +14,13 @@ if (session) {
 async function load() {
   if (!view.start()) return;
   try {
-    const rows = await callPortal("des_entry_progress");
+    let rows;
+    try {
+      rows = await callPortal("des_entry_progress_by_wave");
+    } catch (error) {
+      if (error.code !== "PGRST202") throw error;
+      rows = await callPortal("des_entry_progress");
+    }
     document.getElementById("answer").textContent = rows.length
       ? "Counts are based on entries received. A paired entry has both streams and may still need QC review."
       : "No data entry progress is available for your assigned projects.";
@@ -31,18 +37,19 @@ async function load() {
 
 function renderProject(row) {
   const title = PROJECTS[row.project];
+  const wave = row.assessment_wave;
   const isGihd = row.project === "gihd";
   const unit = isGihd ? "serials" : "assessments";
   const group = isGihd ? "serial" : "serial, route and wave";
   const source = `${title} Stream A and Stream B records`;
   const section = document.createElement("section");
   section.className = "panel";
-  section.setAttribute("aria-labelledby", `project-${row.project}`);
+  section.setAttribute("aria-labelledby", `project-${row.project}-${wave || "overall"}`);
   const head = document.createElement("div");
   head.className = "panel-head";
   const heading = document.createElement("h2");
-  heading.id = `project-${row.project}`;
-  heading.textContent = title;
+  heading.id = `project-${row.project}-${wave || "overall"}`;
+  heading.textContent = wave ? `${title} · ${wave}` : `${title} · Overall`;
   const link = document.createElement("a");
   link.className = "btn";
   link.href = isGihd ? "qc.html" : "nsmhp-qc.html";
@@ -54,6 +61,8 @@ function renderProject(row) {
   summary.textContent = row.total
     ? `${Number(row.total).toLocaleString("en-US")} ${unit} received, grouped by ${group}.`
     : `No ${unit} have been submitted.`;
+  if (isGihd) summary.textContent += " This project does not record assessment waves.";
+  else if (!wave) summary.textContent += " Apply the progress-by-wave migration to see Pre and Post separately.";
   const cards = document.createElement("div");
   cards.className = "stats-grid";
   const metrics = [
