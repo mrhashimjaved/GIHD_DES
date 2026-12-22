@@ -1,18 +1,25 @@
 export function initQcReportTabs() {
   const review = document.getElementById("review");
   const report = document.getElementById("report");
+  const errors = document.getElementById("errors");
+  const missing = document.getElementById("missing");
   const reviewLink = document.querySelector('.section-nav a[href="#review"]');
   const reportLink = document.querySelector('.section-nav a[href="#report"]');
   function show(which) {
     review.hidden = which === "report";
     report.hidden = which !== "report";
+    errors.hidden = which === "report";
+    if (missing) missing.hidden = which === "report";
     reviewLink.setAttribute("aria-current", which === "review" ? "page" : "false");
     reportLink.setAttribute("aria-current", which === "report" ? "page" : "false");
   }
   reviewLink.addEventListener("click", () => show("review"));
   reportLink.addEventListener("click", () => show("report"));
+  document.querySelectorAll('.section-nav a[href="#errors"], .section-nav a[href="#missing"]').forEach((link) =>
+    link.addEventListener("click", () => show("review")));
   window.addEventListener("hashchange", () => {
     if (location.hash === "#review" || location.hash === "#report") show(location.hash.slice(1));
+    else if (location.hash === "#errors" || location.hash === "#missing") show("review");
   });
   show(location.hash === "#report" ? "report" : "review");
 }
@@ -43,30 +50,96 @@ function table(headers, data) {
   return wrap;
 }
 
-function section(title, headers, data) {
-  const container = document.createElement("section");
-  container.className = "report-block";
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-  container.append(heading, table(headers, data));
+function collapsedSection(title, headers, data) {
+  const container = document.createElement("details");
+  container.className = "report-block report-details";
+  const summary = document.createElement("summary");
+  summary.textContent = `${title} (${data.length})`;
+  container.append(summary, table(headers, data));
   return container;
 }
 
-export function renderQcReport(rows, scopeLabel) {
+function deoBars(deos) {
+  const container = document.createElement("section");
+  container.className = "report-block deo-report";
+  const heading = document.createElement("h3");
+  heading.textContent = "DEO cases and accuracy vs error percentage";
+  container.append(heading);
+  const maxCases = Math.max(1, ...deos.map((deo) => deo.casesEntered));
+  for (const deo of deos) {
+    const correctPercent = deo.reviewed ? (deo.reviewed - deo.errors) / deo.reviewed * 100 : 0;
+    const errorPercent = deo.reviewed ? deo.errors / deo.reviewed * 100 : 0;
+    const item = document.createElement("div");
+    item.className = "deo-bar-item";
+    const name = document.createElement("p");
+    name.className = "deo-bar-name";
+    name.textContent = deo.name;
+    const casesLabel = document.createElement("p");
+    casesLabel.className = "deo-bar-labels";
+    casesLabel.textContent = `Cases entered: ${deo.casesEntered}`;
+    const caseBar = document.createElement("div");
+    caseBar.className = "deo-case-bar";
+    caseBar.setAttribute("role", "img");
+    caseBar.setAttribute("aria-label", `${deo.name}: ${deo.casesEntered} saved stream ${deo.casesEntered === 1 ? "case" : "cases"} entered`);
+    const caseFill = document.createElement("span");
+    caseFill.style.width = `${deo.casesEntered / maxCases * 100}%`;
+    caseBar.append(caseFill);
+    const reviewedLabel = document.createElement("p");
+    reviewedLabel.className = "deo-bar-labels";
+    reviewedLabel.textContent = `Accuracy vs errors · ${deo.reviewed} resolved differing ${deo.reviewed === 1 ? "item" : "items"}`;
+    const bar = document.createElement("div");
+    bar.className = "deo-stacked-bar";
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", deo.reviewed
+      ? `${deo.name}: ${correctPercent.toFixed(1)}% accurate and ${errorPercent.toFixed(1)}% errors among ${deo.reviewed} resolved discrepant items`
+      : `${deo.name}: accuracy not assessed; no resolved discrepant items`);
+    const accurate = document.createElement("span");
+    accurate.className = "deo-bar-accurate";
+    accurate.style.width = `${correctPercent}%`;
+    const errors = document.createElement("span");
+    errors.className = "deo-bar-error";
+    errors.style.width = `${errorPercent}%`;
+    bar.append(accurate, errors);
+    const labels = document.createElement("p");
+    labels.className = "deo-bar-labels";
+    const correct = document.createElement("span");
+    correct.textContent = deo.reviewed ? `Accuracy ${correctPercent.toFixed(1)}%` : "Accuracy not assessed";
+    const wrong = document.createElement("span");
+    wrong.textContent = deo.reviewed ? `Errors ${errorPercent.toFixed(1)}%` : "Errors not assessed";
+    labels.append(correct, wrong);
+    item.append(name, casesLabel, caseBar, reviewedLabel, bar, labels);
+    container.append(item);
+  }
+  if (!deos.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No assigned DEOs or saved case entries are available.";
+    container.append(empty);
+  }
+  return container;
+}
+
+export function renderQcReport(rows, scopeLabel, assignedDeos = [], entries = [], rosterUnavailable = false) {
   const target = document.getElementById("reportContent");
   const caseCount = new Set(rows.map((row) => row.caseKey)).size;
   document.getElementById("reportScope").textContent = `${scopeLabel} · ${caseCount} fully reviewed ${caseCount === 1 ? "case" : "cases"} · ${rows.length} differing ${rows.length === 1 ? "item" : "items"}`;
   target.replaceChildren();
-  if (!rows.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty";
-    empty.textContent = "No fully corrected discrepancy cases match these filters yet.";
-    target.append(empty);
-    return;
+  if (rosterUnavailable) {
+    const warning = document.createElement("p");
+    warning.className = "banner";
+    warning.dataset.state = "warning";
+    warning.textContent = "Assigned DEO list needs the Supabase QC roster migration. Only DEOs with saved entries can be shown until it is applied.";
+    target.append(warning);
   }
-
   const fields = new Map();
   const deos = new Map();
+  function getDeo(id, name) {
+    const key = id || name || "Unknown DEO";
+    if (!deos.has(key)) deos.set(key, { name: name || "Unknown DEO", reviewed: 0, errors: 0, casesEntered: 0 });
+    return deos.get(key);
+  }
+  assignedDeos.forEach((deo) => getDeo(deo.id, deo.name));
+  entries.forEach((record) => { getDeo(record.deo_id, record.deo_name).casesEntered++; });
   for (const row of rows) {
     const wrongA = String(row.valueA ?? "") !== String(row.correctValue);
     const wrongB = String(row.valueB ?? "") !== String(row.correctValue);
@@ -77,40 +150,29 @@ export function renderQcReport(rows, scopeLabel) {
     else if (wrongA) item.a++;
     else if (wrongB) item.b++;
     fields.set(row.fieldName, item);
-    for (const [stream, name, id, wrong] of [["A", row.deoA, row.deoIdA, wrongA], ["B", row.deoB, row.deoIdB, wrongB]]) {
-      const key = id || `${name || "Unknown DEO"}|${stream}`;
-      const deo = deos.get(key) || { name: name || "Unknown DEO", reviewed: 0, errors: 0 };
+    for (const [name, id, wrong] of [[row.deoA, row.deoIdA, wrongA], [row.deoB, row.deoIdB, wrongB]]) {
+      const deo = getDeo(id, name);
       deo.reviewed++;
       if (wrong) deo.errors++;
-      deos.set(key, deo);
     }
   }
   const byField = [...fields.values()].sort((a, b) => b.cases - a.cases || a.fieldName.localeCompare(b.fieldName));
   const byAccuracy = [...deos.values()].sort((a, b) =>
-    (b.reviewed - b.errors) / b.reviewed - (a.reviewed - a.errors) / a.reviewed || b.reviewed - a.reviewed || a.name.localeCompare(b.name));
-  const byErrors = [...deos.values()].sort((a, b) => b.errors - a.errors || b.reviewed - a.reviewed || a.name.localeCompare(b.name));
-  const overview = document.createElement("div");
-  overview.className = "report-highlights";
-  for (const [label, value] of [
-    ["Resolved discrepancy cases", caseCount],
-    ["Highest reviewed-item accuracy", `${byAccuracy[0].name}: ${Math.round(100 * (byAccuracy[0].reviewed - byAccuracy[0].errors) / byAccuracy[0].reviewed)}% (${byAccuracy[0].reviewed} items)`],
-    ["Most confirmed errors", `${byErrors[0].name}: ${byErrors[0].errors} of ${byErrors[0].reviewed} reviewed items`],
-  ]) {
-    const card = document.createElement("div");
-    card.className = "stat";
-    const heading = document.createElement("p"); heading.className = "stat-head"; heading.textContent = label;
-    const figure = document.createElement("p"); figure.className = "report-highlight-value"; figure.textContent = value;
-    card.append(heading, figure);
-    overview.append(card);
+    (b.reviewed ? (b.reviewed - b.errors) / b.reviewed : -1)
+    - (a.reviewed ? (a.reviewed - a.errors) / a.reviewed : -1)
+    || b.casesEntered - a.casesEntered || a.name.localeCompare(b.name));
+  target.append(deoBars(byAccuracy));
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No fully corrected discrepancy cases match these filters yet.";
+    target.append(empty);
+    return;
   }
   target.append(
-    overview,
-    section("Discrepancy types by item", ["Item", "Resolved cases", "A wrong", "B wrong", "Both wrong"],
+    collapsedSection("Discrepancy types by item", ["Item", "Resolved cases", "A wrong", "B wrong", "Both wrong"],
       byField.map((item) => [item.fieldName, item.cases, item.a, item.b, item.both])),
-    section("DEO accuracy on resolved discrepancies", ["DEO", "Reviewed differing items", "Correct", "Errors", "Accuracy"],
-      byAccuracy.map((deo) => [deo.name, deo.reviewed, deo.reviewed - deo.errors, deo.errors,
-        `${((deo.reviewed - deo.errors) / deo.reviewed * 100).toFixed(1)}%`])),
-    section("Corrected discrepancy details", ["Case", "School", "Class", "Section", "Item", "Stream A", "Stream B", "Correct value", "Wrong stream", "Responsible DEO"],
+    collapsedSection("Corrected discrepancy details", ["Case", "School", "Class", "Section", "Item", "Stream A", "Stream B", "Correct value", "Wrong stream", "Responsible DEO"],
       rows.map((row) => [row.caseLabel, row.school, row.className, row.section, row.fieldName,
         row.valueA ?? "–", row.valueB ?? "–", row.correctValue,
         row.wrongStreams.join(" and "),

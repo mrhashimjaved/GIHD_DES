@@ -1,15 +1,17 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
-import { logout, requireSession } from "./auth.js";
+import { callPortal, logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
 import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=deo-bars";
 
 const state = {
   corrections: [],
   errors: [],
+  assignedDeos: [],
+  rosterUnavailable: false,
 };
 let selectedCaseSerial = null;
 
@@ -61,14 +63,20 @@ async function loadDashboard() {
   if (!view.start()) return;
   setBusy(true);
   try {
-    const [records, corrections, errors] = await Promise.all([
+    state.rosterUnavailable = false;
+    const [records, corrections, errors, assignedDeos] = await Promise.all([
       loadQcRows("records", "*", "serial_no"),
       loadQcRows("qc_corrections", "*", "timestamp", false),
       loadQcRows("deo_errors", "*, users(name)", "timestamp", false),
+      callPortal("des_project_deos", { project: "gihd" }).catch((error) => {
+        if (error.code === "PGRST202") { state.rosterUnavailable = true; return []; }
+        throw error;
+      }),
     ]);
 
     state.corrections = corrections;
     state.errors = errors;
+    state.assignedDeos = Array.isArray(assignedDeos) ? assignedDeos : [];
     filters.load(compareStreams(records, corrections));
     view.success();
   } catch (error) {
@@ -145,7 +153,8 @@ function renderDiscrepancyReport() {
         deoIdA: item.streamA.deo_id, deoIdB: item.streamB.deo_id,
       }));
     });
-  renderQcReport(rows, filters.scopeLabel);
+  const entries = filters.selected.flatMap((item) => [item.streamA, item.streamB].filter(Boolean));
+  renderQcReport(rows, filters.scopeLabel, state.assignedDeos, entries, state.rosterUnavailable);
 }
 
 function getStats() {

@@ -1,4 +1,4 @@
-import { logout, requireSession } from "./auth.js";
+import { callPortal, logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
@@ -6,12 +6,14 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=deo-bars";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
 let corrections = [];
 let deoErrors = [];
+let assignedDeos = [];
+let rosterUnavailable = false;
 let selectedCaseKey = null;
 const view = createQcView();
 const filters = createQcFilters((filterChanged) => {
@@ -38,13 +40,19 @@ if (session) {
 async function load() {
   if (!view.start()) return;
   try {
-    const [records, savedCorrections, errors] = await Promise.all([
+    rosterUnavailable = false;
+    const [records, savedCorrections, errors, roster] = await Promise.all([
       loadQcRows("nsmhp_records"),
       loadQcRows("nsmhp_corrections"),
       loadQcRows("nsmhp_deo_errors"),
+      callPortal("des_project_deos", { project: "nsmhp" }).catch((error) => {
+        if (error.code === "PGRST202") { rosterUnavailable = true; return []; }
+        throw error;
+      }),
     ]);
     corrections = savedCorrections;
     deoErrors = errors;
+    assignedDeos = Array.isArray(roster) ? roster : [];
     const byKey = new Map();
     records.forEach((row) => {
       const key = keyOf(row);
@@ -207,7 +215,8 @@ function renderDiscrepancyReport() {
       deoIdA: pair.A.deo_id, deoIdB: pair.B.deo_id,
     }));
   });
-  renderQcReport(rows, filters.scopeLabel);
+  const entries = filters.selected.flatMap((pair) => [pair.A, pair.B].filter(Boolean));
+  renderQcReport(rows, filters.scopeLabel, assignedDeos, entries, rosterUnavailable);
 }
 
 function visibleErrors() {
