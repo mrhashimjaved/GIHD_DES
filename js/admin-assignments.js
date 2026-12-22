@@ -1,6 +1,6 @@
 import { callPortal, PROJECTS } from "./auth.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
-import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=section-counts";
+import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=school-class-counts";
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -31,10 +31,8 @@ export function initAssignments(session) {
     const className = row.querySelector(".assignment-class").value;
     const key = {};
     sheetNotices.set(row, key);
-    notice.hidden = project.value !== "nsmhp" || !school || !className || !date.value || !wave.value;
+    notice.hidden = project.value !== "nsmhp" || !school || !className;
     if (notice.hidden) return;
-    const selectedDate = date.value;
-    const selectedWave = wave.value;
     notice.textContent = "Checking the private log sheet…";
     try {
       sheetRequest ??= loadAssignmentCounts("nsmhp").catch((error) => {
@@ -43,10 +41,16 @@ export function initAssignments(session) {
       });
       const counts = await sheetRequest;
       if (sheetNotices.get(row) !== key || !row.isConnected) return;
-      const matches = assignmentSectionCounts(counts, selectedDate, selectedWave, school, className);
+      const matches = assignmentSectionCounts(counts, school, className);
+      const named = matches.filter(({ section }) => section);
+      const heading = named.length > 1 ? "Multiple sections in the log sheet"
+        : named.length === 1 ? "Section listed in the log sheet" : "Only one section in the log sheet";
       notice.textContent = matches.length
-        ? `Log sheet · ${matches.map(({ section, count }) => `${section ? "Section " + section.toUpperCase() : "No separate section"}: ${count}`).join(" · ")}`
-        : "No separate class totals found for this date and wave. If the log combines classes, enter the file total manually.";
+        ? `${heading} · ${matches.map(({ section, count }) => {
+          const label = section ? "Section " + section.toUpperCase() : "Unnamed section";
+          return `${label}: ${count ?? "different totals in the log; enter the file total manually"}`;
+        }).join(" · ")}`
+        : "No separate totals found for this school and class. If the log combines classes, enter the file total manually.";
     } catch {
       if (sheetNotices.get(row) === key) notice.textContent = "Could not read the private log sheet. You can enter the file total manually.";
     }
@@ -142,11 +146,6 @@ export function initAssignments(session) {
     }));
   }
   count.addEventListener("input", () => renderRows());
-  for (const control of [date, wave]) {
-    control.addEventListener("change", () => {
-      for (const row of rows.children) showSheetSections(row, row.querySelector(".assignment-sheet-notice"));
-    });
-  }
   project.addEventListener("change", () => { projectChanged(); form.hidden = true; load(); });
   document.getElementById("newAssignment").addEventListener("click", () => {
     editing = null; form.reset(); count.value = 1;

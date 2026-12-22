@@ -69,7 +69,7 @@
           <label id="assignmentWaveField">Assessment wave <select id="assignmentWave"><option value="">Select Pre or Post</option><option value="Pre">Pre</option><option value="Post">Post</option></select></label>
           <label>Manual total cases <input id="assignmentManualTotal" type="number" min="1" max="100000" placeholder="Use when sheet cannot identify the file"></label>
         </div>
-        <p class="case-meta">Use the Form assessment date for automatic matching. For combined classes or unnamed sections in the Form sheet, enter the total cases for the whole file. This overrides the sheet lookup. GIHD files need a manual total because no GIHD sheet is linked.</p>
+        <p class="case-meta">The log is matched by school, class and section. For combined classes or conflicting log totals, enter the total cases for the whole file. This overrides the sheet lookup. GIHD files need a manual total because no GIHD sheet is linked.</p>
         <div id="assignmentRows"></div>
         <div class="assignment-actions"><button class="btn primary" type="submit">Save assignment</button><button class="btn" id="cancelAssignment" type="button">Cancel</button></div>
         <p id="assignmentMessage" role="status"></p>
@@ -78,7 +78,7 @@
       <div id="assignmentList"></div>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=section-counts"></script>
+  <script type="module" src="js/admin.js?v=school-class-counts"></script>
   <script type="module" src="js/portal-sidebar.js?v=header-cleanup"></script>
 </body>
 </html>

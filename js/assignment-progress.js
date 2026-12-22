@@ -11,22 +11,16 @@ function countKey(school, className, section) {
 }
 function sectionKey(value) {
   const section = clean(value);
-  return /^(one section only|no section)$/.test(section) ? "" : section.replace(/^section\s*/, "");
+  return /^(one section only|only one section|no section)$/.test(section) ? "" : section.replace(/^section\s*/, "");
 }
-export function assignmentSectionCounts(counts, date, wave, school, className) {
+export function assignmentSectionCounts(counts, school, className) {
   for (const alias of schoolAliases(school)) {
-    const prefix = `${dateKey(date)}|${clean(wave)}|${countKey(alias, className, "")}`;
+    const prefix = `${countKey(alias, className, "")}`;
     const matches = [...counts].filter(([key]) => key.startsWith(prefix))
       .map(([key, count]) => ({ section: key.slice(prefix.length), count }));
     if (matches.length) return matches;
   }
   return [];
-}
-function dateKey(value) {
-  const text = String(value || "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-  const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return match ? `${match[3]}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}` : text;
 }
 function schoolMatches(recordSchools, assignedSchool) {
   const match = assignedSchool.match(/^([bg]\d+)\.\s*(.+)$/i);
@@ -66,9 +60,8 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
       }).map((record) => clean(record.serial_no)));
       serials.forEach((serial) => fileSerials.add(serial));
       if (file.manual_total == null && expectedCounts) {
-        const target = schoolAliases(row.school).map((school) => expectedCounts.get(
-          `${dateKey(file.assigned_date)}|${clean(file.assessment_wave)}|${countKey(school, row.class, row.section)}`))
-          .find((value) => value != null);
+        const target = assignmentSectionCounts(expectedCounts, row.school, row.class)
+          .find((item) => item.section === sectionKey(row.section))?.count;
         if (target == null) fileExpected = null;
         else if (fileExpected != null) fileExpected += target;
       } else if (file.manual_total == null) {
@@ -87,6 +80,7 @@ export async function loadAssignmentCounts(project) {
   if (project !== "nsmhp") return null;
   const token = sessionStorage.getItem("des_session_token");
   const response = await fetch(`${SUPABASE_URL}/functions/v1/des-assignment-counts?project=${project}`, {
+    signal: AbortSignal.timeout(15000),
     headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${SUPABASE_ANON_KEY}`, "x-des-session": token || "" },
   });
   if (!response.ok) throw new Error(`Private Google Sheet count connection is unavailable (${response.status})`);
@@ -94,8 +88,10 @@ export async function loadAssignmentCounts(project) {
   const result = new Map();
   for (const row of counts) {
     for (const school of schoolAliases(row.school)) {
-      const key = `${dateKey(row.assessmentDate)}|${clean(row.wave)}|${countKey(school, row.className, row.section)}`;
-      result.set(key, (result.get(key) || 0) + Number(row.count));
+      const key = `${countKey(school, row.className, row.section)}`;
+      const count = Number(row.count);
+      if (!result.has(key)) result.set(key, count);
+      else if (result.get(key) !== count) result.set(key, null);
     }
   }
   return result;
