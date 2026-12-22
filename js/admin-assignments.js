@@ -1,6 +1,6 @@
 import { callPortal, PROJECTS } from "./auth.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
-import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=sheet-rows";
+import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -30,9 +30,10 @@ export function initAssignments(session) {
   async function showSheetSections(row, notice) {
     const school = row.querySelector(".assignment-school").value;
     const className = row.querySelector(".assignment-class").value;
+    const selectedWave = wave.value;
     const key = {};
     sheetNotices.set(row, key);
-    notice.hidden = project.value !== "nsmhp" || !school || !className;
+    notice.hidden = project.value !== "nsmhp" || !school || !className || !selectedWave;
     if (notice.hidden) return;
     notice.textContent = "Checking the private log sheet…";
     try {
@@ -42,16 +43,16 @@ export function initAssignments(session) {
       });
       const counts = await sheetRequest;
       if (sheetNotices.get(row) !== key || !row.isConnected) return;
-      const matches = assignmentSectionCounts(counts, school, className);
+      const matches = assignmentSectionCounts(counts, school, className, selectedWave);
       const named = matches.filter(({ section }) => section);
       const heading = named.length > 1 ? "Multiple sections in the log sheet"
         : named.length === 1 ? "Section listed in the log sheet" : "Only one section in the log sheet";
       if (!matches.length) {
-        notice.textContent = "No separate totals found for this school and class. If the log combines classes, enter the file total manually.";
+        notice.textContent = "No separate totals found for this school, class and assessment wave. If the log combines classes, enter the file total manually.";
         return;
       }
       const title = document.createElement("strong");
-      title.textContent = heading;
+      title.textContent = `${heading} · Students Present (${selectedWave})`;
       const list = document.createElement("ul");
       for (const { section, count, totals, sourcesByTotal } of matches.sort((a, b) => a.section.localeCompare(b.section))) {
         const item = document.createElement("li");
@@ -162,6 +163,9 @@ export function initAssignments(session) {
       section: row.querySelector(".assignment-section").value.trim(),
     }));
   }
+  waveField.addEventListener("change", () => {
+    for (const row of rows.children) showSheetSections(row, row.querySelector(".assignment-sheet-notice"));
+  });
   count.addEventListener("input", () => renderRows());
   project.addEventListener("change", () => { projectChanged(); form.hidden = true; load(); });
   document.getElementById("newAssignment").addEventListener("click", () => {

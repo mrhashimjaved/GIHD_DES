@@ -41,29 +41,23 @@ function countRows(rows: string[][], tab: string) {
   const schoolCol = headerIndex(headers, /school/);
   const classCol = headerIndex(headers, /class/);
   const sectionCol = headerIndex(headers, /section/);
-  const totalCol = headerIndex(headers, /total.*(assessments conducted|assessment conducted)/);
-  const dateCol = headerIndex(headers, /date of assessment/);
-  const waveCol = headerIndex(headers, /assessment type/);
-  if ([schoolCol, classCol, sectionCol, totalCol, dateCol, waveCol].some((index) => index < 0)) {
-    throw new Error(`${tab} needs school, class, section, assessment date/type and total assessments columns`);
+  const totalCol = headerIndex(headers, /^students present$/i);
+  const waveCol = headerIndex(headers, /^assessment type$/i);
+  if ([schoolCol, classCol, sectionCol, totalCol, waveCol].some((index) => index < 0)) {
+    throw new Error(`${tab} needs school, class, section, Assessment type and Students Present columns`);
   }
-  const counts = new Map<string, { school: string; className: string; section: string; assessmentDate: string; wave: string; count: number; tab: string; sheetRows: number[] }>();
+  const counts = [];
   for (const [index, row] of rows.slice(1).entries()) {
     const school = (row[schoolCol] || "").trim();
     const className = (row[classCol] || "").trim();
     const section = (row[sectionCol] || "").trim();
-    const assessmentDate = (row[dateCol] || "").trim();
-    const wave = (row[waveCol] || "").trim();
+    const wave = normalize(row[waveCol] || "");
     const total = (row[totalCol] || "").trim();
     const count = Number(total);
-    if (!school || !className || !assessmentDate || !wave || !total || !Number.isSafeInteger(count) || count < 0) continue;
-    const key = [school, className, section, assessmentDate, wave].map(normalize).join("|");
-    const item = counts.get(key) || { school, className, section, assessmentDate, wave, count: 0, tab, sheetRows: [] };
-    item.count += count;
-    item.sheetRows.push(index + 2);
-    counts.set(key, item);
+    if (!school || !className || !["pre", "post"].includes(wave) || !total || !Number.isSafeInteger(count) || count < 0) continue;
+    counts.push({ school, className, section, wave, count, tab, sheetRows: [index + 2] });
   }
-  return [...counts.values()];
+  return counts;
 }
 
 Deno.serve(async (request) => {
@@ -96,7 +90,7 @@ Deno.serve(async (request) => {
       if (!sheet.ok) throw new Error(`Cannot read ${tab} (${sheet.status})`);
       counts.push(...countRows((await sheet.json()).values || [], tab));
     }
-    return response({ counts });
+    return response({ countColumn: "Students Present", counts });
   } catch (error) {
     return response({ error: error instanceof Error ? error.message : "Sheet count unavailable" }, 503);
   }

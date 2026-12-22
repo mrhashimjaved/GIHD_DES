@@ -13,9 +13,9 @@ function sectionKey(value) {
   const section = clean(value);
   return /^(one section only|only one section|no section)$/.test(section) ? "" : section.replace(/^section\s*/, "");
 }
-export function assignmentSectionCounts(counts, school, className) {
+export function assignmentSectionCounts(counts, school, className, wave) {
   for (const alias of schoolAliases(school)) {
-    const prefix = `${countKey(alias, className, "")}`;
+    const prefix = `${clean(wave)}|${countKey(alias, className, "")}`;
     const matches = [...counts].filter(([key]) => key.startsWith(prefix))
       .map(([key, sourcesByTotal]) => {
         const totals = [...sourcesByTotal.keys()].sort((a, b) => a - b);
@@ -69,7 +69,7 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
       }).map((record) => clean(record.serial_no)));
       serials.forEach((serial) => fileSerials.add(serial));
       if (file.manual_total == null && expectedCounts) {
-        const target = assignmentSectionCounts(expectedCounts, row.school, row.class)
+        const target = assignmentSectionCounts(expectedCounts, row.school, row.class, file.assessment_wave)
           .find((item) => item.section === sectionKey(row.section))?.count;
         if (target == null) fileExpected = null;
         else if (fileExpected != null) fileExpected += target;
@@ -93,11 +93,12 @@ export async function loadAssignmentCounts(project) {
     headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${SUPABASE_ANON_KEY}`, "x-des-session": token || "" },
   });
   if (!response.ok) throw new Error(`Private Google Sheet count connection is unavailable (${response.status})`);
-  const { counts } = await response.json();
+  const { countColumn, counts } = await response.json();
+  if (countColumn !== "Students Present") throw new Error("Students Present counts are unavailable.");
   const result = new Map();
   for (const row of counts) {
     for (const school of schoolAliases(row.school)) {
-      const key = countKey(school, row.className, row.section);
+      const key = `${clean(row.wave)}|${countKey(school, row.className, row.section)}`;
       const count = Number(row.count);
       if (!result.has(key)) result.set(key, new Map());
       const totals = result.get(key);
