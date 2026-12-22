@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>My Schedule | GIHD-DES</title>
+  <link rel="stylesheet" href="qc-dashboard.css">
+  <link rel="stylesheet" href="admin.css?v=daily-schedule">
+  <link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
+</head>
+<body>
+  <header class="topbar"><div class="wrap top-row">
+    <div class="brand"><h1>My Schedule</h1><p class="workspace-context" id="scheduleUser"></p></div>
+  </div></header>
+  <main class="wrap dashboard" id="mySchedule" hidden>
+    <section class="panel" aria-label="My case file assignments">
+      <div class="assignment-toolbar">
+        <label for="scheduleDate">File date</label>
+        <input type="date" id="scheduleDate" required>
+      </div>
+      <p class="case-meta" id="scheduleStatus" role="status"></p>
+      <div class="scroll" role="region" aria-label="My assignments for the selected date" tabindex="0">
+        <table id="scheduleTable" hidden>
+          <thead><tr><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">School, class and section</th></tr></thead>
+          <tbody id="scheduleRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/my-schedule.js"></script>
+  <script type="module" src="js/portal-sidebar.js?v=deo-schedule"></script>
+</body>
+</html>

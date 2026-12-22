@@ -3,6 +3,7 @@ import { getSession, logout } from "./auth.js";
 const ITEMS = [
   ["overview", "Overview", "progress.html", "▦"],
   ["entry", "Data Entry", "select.html?view=entry", "✎"],
+  ["schedule", "My Schedule", "my-schedule.html", "▣"],
   ["assignments", "Case File Assignment", "admin.html#assignments", "▣"],
   ["verification", "Verification", "select.html?view=verification", "✓"],
   ["export", "Export Data", "export.html", "⇩"],
@@ -15,6 +16,7 @@ function currentItem() {
   if (page === "qc.html" || page === "nsmhp-qc.html") return "verification";
   if (page === "export.html") return "export";
   if (page === "progress.html") return "overview";
+  if (page === "my-schedule.html") return "schedule";
   if (page === "select.html") return location.search.includes("view=overview") ? "overview" : location.search.includes("view=verification") ? "verification" : "entry";
   return "entry";
 }
@@ -23,6 +25,7 @@ function canSee(item, session) {
   const admin = ["Admin", "Super User"].includes(session.role);
   if (["assignments", "export", "users"].includes(item)) return admin;
   if (item === "verification") return admin || session.role === "QC";
+  if (item === "schedule") return session.role === "DEO";
   return true;
 }
 
