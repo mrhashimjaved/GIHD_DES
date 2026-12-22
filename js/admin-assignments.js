@@ -36,8 +36,21 @@ export function initAssignments(session) {
   let editing = null;
   let sheetRequest;
   const sheetNotices = new WeakMap();
+  let automaticTotal = false;
+  const totalSource = document.getElementById("assignmentTotalSource");
+  function clearAutomaticTotal() {
+    if (automaticTotal) manualTotal.value = "";
+    automaticTotal = false;
+    manualTotal.min = "1";
+    totalSource.hidden = true;
+  }
+  manualTotal.addEventListener("input", () => {
+    automaticTotal = false;
+    clearAutomaticTotal();
+  });
 
   async function showSheetSections(row, notice) {
+    clearAutomaticTotal();
     const school = row.querySelector(".assignment-school").value;
     const className = row.querySelector(".assignment-class").value;
     const selectedWave = wave.value;
@@ -66,7 +79,7 @@ export function initAssignments(session) {
       const list = document.createElement("ul");
       for (const { section, count, totals, sourcesByTotal } of matches.sort((a, b) => a.section.localeCompare(b.section))) {
         const item = document.createElement("li");
-        const label = section ? "Section " + section.toUpperCase() : "Unnamed section";
+        const label = section ? "Section " + section.toUpperCase() : "One Section Only";
         const values = (totals || [count]).map((value) => {
           const sources = [...new Set(sourcesByTotal.get(value))];
           return sources.length ? `${value} (${sources.join("; ")})` : String(value);
@@ -75,6 +88,15 @@ export function initAssignments(session) {
         list.append(item);
       }
       notice.replaceChildren(title, list);
+      const [onlySection] = matches;
+      if (rows.children.length === 1 && matches.length === 1 && !onlySection.section
+          && Number.isSafeInteger(onlySection.count) && onlySection.count >= 0
+          && !row.querySelector(".assignment-section").value.trim() && !manualTotal.value) {
+        automaticTotal = true;
+        manualTotal.min = "0";
+        manualTotal.value = onlySection.count;
+        totalSource.hidden = false;
+      }
       if (matches.some(({ totals }) => totals)) {
         notice.append("Where the log lists different totals for a section, enter the file total manually.");
       }
@@ -207,6 +229,8 @@ export function initAssignments(session) {
       for (const control of [school, classSelect]) {
         control.addEventListener("change", () => showSheetSections(row, notice));
       }
+      section.addEventListener("input", clearAutomaticTotal);
+      section.addEventListener("change", () => showSheetSections(row, notice));
       showSheetSections(row, notice);
     }
   }
@@ -240,7 +264,8 @@ export function initAssignments(session) {
     try {
       await callPortal("des_case_file_save", { file_id: editing, selected_project: project.value,
         assignment_date: date.value, assigned_deo: deo.value, assignment_sections: sections,
-        selected_wave: wave.value || null, selected_stream: stream.value, total_override: manualTotal.value ? Number(manualTotal.value) : null });
+        selected_wave: wave.value || null, selected_stream: stream.value,
+        total_override: !automaticTotal && manualTotal.value ? Number(manualTotal.value) : null });
       feedback.textContent = "Assignment saved."; form.hidden = true; await load();
     } catch (error) { feedback.textContent = error.message; }
     finally { button.disabled = false; }
@@ -257,6 +282,7 @@ export function initAssignments(session) {
         const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn"; edit.textContent = "Edit";
         edit.addEventListener("click", () => {
           editing = file.id;
+          clearAutomaticTotal();
           form.reset();
           date.value = file.assigned_date; deo.value = file.deo_id;
           wave.value = file.assessment_wave || ""; stream.value = file.assigned_stream || ""; manualTotal.value = file.manual_total || "";

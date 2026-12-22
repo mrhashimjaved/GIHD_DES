@@ -81,7 +81,9 @@
             <label><input type="radio" name="assignmentStream" value="A" required><span>Stream A</span></label>
             <label><input type="radio" name="assignmentStream" value="B" required><span>Stream B</span></label>
           </fieldset>
-          <label>Manual total cases <input id="assignmentManualTotal" type="number" min="1" max="100000" placeholder="Use when sheet cannot identify the file"></label>
+          <label>Total cases <input id="assignmentManualTotal" type="number" min="1" max="100000" placeholder="Enter a manual total if needed">
+            <small id="assignmentTotalSource" hidden>Filled from Students Present.</small>
+          </label>
         </div>
         <p class="case-meta">Log totals use the Students Present column for the selected Pre or Post value in Assessment type, matched by school, class and section. For combined classes or conflicting log totals, enter the total cases for the whole file. This overrides the sheet lookup. GIHD files need a manual total because no GIHD sheet is linked.</p>
         <div id="assignmentRows"></div>
@@ -107,7 +109,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=daily-schedule"></script>
+  <script type="module" src="js/admin.js?v=single-section-total"></script>
   <script type="module" src="js/portal-sidebar.js?v=daily-schedule"></script>
 </body>
 </html>
