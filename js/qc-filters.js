@@ -37,13 +37,18 @@ function describe(first, second, wave) {
   ];
 }
 
+export function qcCaseLocation(entry) {
+  const [school, className, section] = describe(entry.streamA || entry.A, entry.streamB || entry.B, entry.wave);
+  return { school: school.label, className: className.label, section: section.label };
+}
+
 export function createQcFilters(onChange) {
   const controls = ["schoolFilter", "classFilter", "sectionFilter"].map((id) => document.getElementById(id));
   const clear = document.getElementById("clearQcFilters");
   let rows = [];
   let selected = [];
 
-  function apply() {
+  function apply(filterChanged = false) {
     let scope = rows;
     controls.forEach((control, index) => {
       const previous = control.value;
@@ -65,13 +70,13 @@ export function createQcFilters(onChange) {
     });
     selected = scope.map(({ entry }) => entry);
     clear.disabled = !controls.some((control) => control.value);
-    onChange();
+    onChange(filterChanged);
   }
 
-  controls.forEach((control) => control.addEventListener("change", apply));
+  controls.forEach((control) => control.addEventListener("change", () => apply(true)));
   clear.addEventListener("click", () => {
     controls.forEach((control) => { control.value = ""; });
-    apply();
+    apply(true);
   });
 
   return {
@@ -83,6 +88,11 @@ export function createQcFilters(onChange) {
     },
     get selected() { return selected; },
     get active() { return !clear.disabled; },
+    get scopeLabel() {
+      return controls.map((control, index) => control.value
+        ? `${["School", "Class", "Section"][index]}: ${control.selectedOptions[0]?.textContent || control.value}`
+        : "").filter(Boolean).join(" · ") || "All schools, classes and sections";
+    },
   };
 }
 

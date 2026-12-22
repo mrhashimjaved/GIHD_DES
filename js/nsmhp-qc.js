@@ -1,21 +1,28 @@
 import { logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
-import { createQcFilters, loadQcRows } from "./qc-filters.js";
+import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
+import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
 let corrections = [];
 let deoErrors = [];
+let selectedCaseKey = null;
 const view = createQcView();
-const filters = createQcFilters(render);
+const filters = createQcFilters((filterChanged) => {
+  if (filterChanged) selectedCaseKey = null;
+  render();
+});
 const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
 if (session) {
+  initQcReportTabs();
   document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("refreshBtn").addEventListener("click", load);
@@ -67,7 +74,8 @@ function render() {
   const a = pairs.filter((p) => p.A).length;
   const b = pairs.filter((p) => p.B).length;
   const missing = pairs.filter((p) => !p.A || !p.B).length;
-  const open = pairs.filter((p) => differences(p).some((d) => !d.corrected)).length;
+  const discrepancyPairs = pairs.filter((p) => p.A && p.B && differences(p).length > 0);
+  const open = discrepancyPairs.filter((p) => differences(p).some((d) => !d.corrected)).length;
   const validated = pairs.filter((p) => p.A && p.B && differences(p).every((d) => d.corrected)).length;
   const source = "NSMHP Stream A and Stream B records";
   const reviewed = "NSMHP records and QC corrections";
@@ -87,11 +95,37 @@ function render() {
     ],
   });
   document.getElementById("reviewCount").textContent = `${(open + missing).toLocaleString("en-US")} of ${pairs.length.toLocaleString("en-US")} assessments`;
+  document.getElementById("discrepancyCount").textContent = discrepancyPairs.length.toLocaleString("en-US");
+  document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
+  document.getElementById("pendingCaseCount").textContent = `${open.toLocaleString("en-US")} ${open === 1 ? "case" : "cases"} still need review`;
+  const selectable = pairs.filter((p) => !p.A || !p.B || differences(p).length > 0);
+  if (!selectable.some((p) => p.key === selectedCaseKey)) selectedCaseKey = null;
+  const selector = document.getElementById("caseSelector");
+  selector.replaceChildren();
+  selectable.forEach((pair) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn";
+    button.setAttribute("aria-pressed", String(pair.key === selectedCaseKey));
+    button.textContent = `${pair.serial_no} · ${NSMHP_ROUTES[pair.route]} · ${pair.wave === "t0" ? "Pre" : "Post"}`;
+    const state = document.createElement("small");
+    state.textContent = !pair.A || !pair.B ? "Missing stream"
+      : differences(pair).every((diff) => diff.corrected) ? "Resolved" : "To review";
+    button.append(state);
+    button.addEventListener("click", () => {
+      selectedCaseKey = pair.key;
+      render();
+      cases.querySelector(".field-actions select")?.focus({ preventScroll: true });
+    });
+    selector.append(button);
+  });
+  if (!selectable.length) selector.innerHTML = '<p class="empty">No discrepant or missing cases match these filters.</p>';
   const cases = document.getElementById("cases");
   cases.replaceChildren();
-  pairs.forEach((pair) => {
-    const pending = differences(pair).filter((d) => !d.corrected);
-    if (!pending.length && pair.A && pair.B) return;
+  const pair = selectable.find((item) => item.key === selectedCaseKey);
+  if (pair) {
+    const allDifferences = differences(pair);
+    const pending = allDifferences.filter((d) => !d.corrected);
     const article = document.createElement("article");
     article.className = "case-card";
     const head = document.createElement("div");
@@ -105,10 +139,13 @@ function render() {
       const note = document.createElement("span"); note.className = "pending"; note.textContent = `Missing Stream ${pair.A ? "B" : "A"}.`;
       head.append(note);
     } else {
+      const actions = document.createElement("div");
+      actions.className = "case-review-actions";
       const count = document.createElement("span");
-      count.className = "pending";
-      count.textContent = `${pending.length} ${pending.length === 1 ? "field" : "fields"} to review`;
-      head.append(count);
+      count.className = pending.length ? "pending" : "resolved";
+      count.textContent = pending.length ? `${pending.length} ${pending.length === 1 ? "field" : "fields"} to review` : "Resolved";
+      actions.append(count);
+      head.append(actions);
       const scroll = document.createElement("div");
       scroll.className = "scroll";
       scroll.tabIndex = 0;
@@ -118,31 +155,59 @@ function render() {
       const header = table.createTHead().insertRow();
       ["Field", "Stream A", "Stream B", "Correction"].forEach((name) => { const th = document.createElement("th"); th.textContent = name; header.appendChild(th); });
       const body = table.createTBody();
-      pending.forEach((diff) => {
+      const choices = [];
+      allDifferences.forEach((diff) => {
         const row = document.createElement("tr");
         const name = document.createElement("td"); name.textContent = diff.field;
         const aValue = document.createElement("td"); aValue.textContent = diff.a ?? "–";
         const bValue = document.createElement("td"); bValue.textContent = diff.b ?? "–";
         const action = document.createElement("td");
-        const controls = document.createElement("div");
-        controls.className = "field-actions";
-        const select = document.createElement("select");
-        select.setAttribute("aria-label", `Correction source for ${diff.field}`);
-        [["", "Choose"], ["A", "Use A"], ["B", "Use B"], ["manual", "Manual"]].forEach(([value, label]) => select.appendChild(new Option(label, value)));
-        const manual = document.createElement("input"); manual.placeholder = "Correct value"; manual.hidden = true;
-        manual.setAttribute("aria-label", `Correct value for ${diff.field}`);
-        select.addEventListener("change", () => { manual.hidden = select.value !== "manual"; });
-        const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "Save";
-        save.addEventListener("click", () => saveCorrection(pair, diff, select.value, manual.value));
-        controls.append(select, manual, save); action.append(controls);
+        if (diff.corrected) {
+          const resolved = document.createElement("span"); resolved.className = "resolved"; resolved.textContent = "Resolved";
+          action.append(resolved);
+        } else {
+          const controls = document.createElement("div"); controls.className = "field-actions";
+          const select = document.createElement("select");
+          select.setAttribute("aria-label", `Correction source for ${diff.field}`);
+          QC_CHOICES.forEach(([value, label]) => select.appendChild(new Option(label, value)));
+          const manual = document.createElement("input"); manual.className = "manual-input"; manual.placeholder = "Correct value"; manual.hidden = true;
+          manual.setAttribute("aria-label", `Correct value for ${diff.field}`);
+          wireQcChoice(select, manual);
+          controls.append(select, manual); action.append(controls);
+          choices.push({ diff, select, manual });
+        }
         row.append(name, aValue, bValue, action); body.append(row);
       });
       scroll.appendChild(table); article.appendChild(scroll);
+      if (choices.length) {
+        const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "Save case";
+        save.addEventListener("click", () => saveCase(pair, choices, save));
+        actions.append(save);
+      }
     }
     cases.appendChild(article);
-  });
-  if (!cases.childElementCount) cases.innerHTML = '<p class="empty">No cases require review.</p>';
+  }
+  if (!cases.childElementCount) cases.innerHTML = '<p class="empty">Select a case from the panel to review its differences.</p>';
   renderErrorReport();
+  renderDiscrepancyReport();
+}
+
+function renderDiscrepancyReport() {
+  const saved = new Map(corrections.map((row) => [correctionKey(row), row.correct_value]));
+  const rows = filters.selected.filter((pair) => pair.A && pair.B && differences(pair).length
+    && differences(pair).every((diff) => diff.corrected)).flatMap((pair) => {
+    const location = qcCaseLocation(pair);
+    return differences(pair).map((diff) => ({
+      caseKey: pair.key,
+      caseLabel: `${pair.serial_no} · ${NSMHP_ROUTES[pair.route]} · ${pair.wave === "t0" ? "Pre" : "Post"}`,
+      ...location,
+      fieldName: diff.field, valueA: diff.a, valueB: diff.b,
+      correctValue: saved.get(`${pair.key}|${diff.field}`),
+      deoA: pair.A.deo_name, deoB: pair.B.deo_name,
+      deoIdA: pair.A.deo_id, deoIdB: pair.B.deo_id,
+    }));
+  });
+  renderQcReport(rows, filters.scopeLabel);
 }
 
 function visibleErrors() {
@@ -176,13 +241,39 @@ function renderErrorReport() {
   report.appendChild(table);
 }
 
-// Stores one selected value per field, keeping route and wave in the correction key.
-async function saveCorrection(pair, diff, source, manual) {
-  const value = source === "A" ? diff.a : source === "B" ? diff.b : manual.trim();
-  if (!source || value === "" || value === undefined || value === null) { showQcMessage("Choose A, B, or enter a manual value.", "warning"); return; }
+async function saveCase(pair, choices, button) {
+  const decisions = choices.map(({ diff, select, manual }) => ({
+    diff, source: select.value,
+    value: select.value === "A" ? diff.a : select.value === "B" ? diff.b : manual.value.trim(),
+    manual, select,
+  }));
+  const invalid = decisions.find(({ diff, source, value }) => value === "" || value === undefined || value === null
+    || (source === "manual" && [String(diff.a), String(diff.b)].includes(String(value))));
+  if (invalid) {
+    showQcMessage("Choose a recorded stream value, or enter a manual value different from both streams.", "warning");
+    (invalid.source === "manual" ? invalid.manual : invalid.select).focus();
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Saving…";
+  try {
+    for (const { diff, source, value } of decisions) await persistCorrection(pair, diff, source, value);
+    await load();
+    showQcMessage("Case choices saved.");
+  } catch (error) {
+    await load();
+    showQcMessage(`Case save stopped. Some items may have been saved. ${error.message}`, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save case";
+  }
+}
+
+// Stores the selected value for each field, retaining the original A/B entries for a future discrepancy report.
+async function persistCorrection(pair, diff, source, value) {
   const row = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, field_name: diff.field, correct_value: String(value), qc_user_id: session.id };
   const { error } = await supabase.from("nsmhp_corrections").upsert(row, { onConflict: "serial_no,route,wave,field_name" });
-  if (error) { showQcMessage(error.message, "error"); return; }
+  if (error) throw error;
   for (const stream of ["A", "B"]) {
     const record = pair[stream];
     const wrongValue = record.numeric_data?.[diff.field];
@@ -190,13 +281,12 @@ async function saveCorrection(pair, diff, source, manual) {
     if (String(wrongValue ?? "") !== String(value)) {
       const errorRow = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, stream, field_name: diff.field, wrong_value: String(wrongValue ?? ""), deo_id: record.deo_id, deo_name: record.deo_name };
       const { error: trackingError } = await supabase.from("nsmhp_deo_errors").upsert(errorRow, { onConflict: "serial_no,route,wave,stream,field_name" });
-      if (trackingError) { showQcMessage(`Correction saved, but error tracking failed. ${trackingError.message}`, "error"); return; }
+      if (trackingError) throw new Error(`Correction saved, but error tracking failed. ${trackingError.message}`);
     } else if (existingError) {
       const { error: deleteError } = await supabase.from("nsmhp_deo_errors").delete().eq("id", existingError.id);
-      if (deleteError) { showQcMessage(`Correction saved, but error tracking failed. ${deleteError.message}`, "error"); return; }
+      if (deleteError) throw new Error(`Correction saved, but error tracking failed. ${deleteError.message}`);
     }
   }
-  await load();
 }
 
 function validatedDataset() {

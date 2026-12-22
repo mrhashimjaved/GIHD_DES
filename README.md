@@ -103,6 +103,10 @@ Run `supabase_nsmhp.sql` in the Supabase SQL Editor before submitting NSMHP reco
 
 QC users can open `nsmhp-qc.html` from the NSMHP selection. It compares Stream A/B numeric fields within the same route and wave, accepts A/B/manual corrections, tracks confirmed wrong DEO values in `nsmhp_deo_errors`, and exports the DEO error report and validated pairs as CSV. Validated pairs can also be sent to the configured Google Apps Script endpoint. Google Sheets delivery uses `no-cors`, so verify receipt in the target sheet. The current Apps Script may need a separate NSMHP tab/routing rule before using the Sheets button.
 
+On both QC pages, School, Class and Section filters narrow the right-side case selector. No case is open initially. Select a discrepant case to review all its differing numeric items; Stream A is preselected for each unresolved item. In a focused choice control, press `1` for A, `2` for B, or `0` for a manual value. **Save case** submits the case's unresolved choices together from the UI. The browser writes each correction in sequence using the existing Supabase tables; if a write fails, earlier items may already be saved and the page reloads their status.
+
+The **Discrepancy report** tab includes only cases whose differing items all have saved corrections. It retains resolved cases in the selector and displays item-level A/B values, corrected values, wrong stream attribution and responsible DEO names. The DEO ranking uses correct entries divided by reviewed entries **among resolved discrepant items only**. It does not estimate accuracy on matching fields or cases still awaiting review. The report uses current raw records plus saved corrections, so raw-record overwrites could change its historical context; snapshotting decisions will be needed before treating it as a permanent audit report.
+
 The SQL migration follows the existing static anon-key access model. It is intended for testing only; move authentication and RLS to Supabase Auth or a server-side service before entering real participant data.
 
 ## User Management
@@ -319,6 +323,8 @@ The QC dashboard:
 - Compares numeric/select values stored in Supabase.
 - Shows differences with Stream A and Stream B values highlighted.
 - Allows QC to choose Stream A, choose Stream B, or enter a manual correction.
+- Opens one case at a time from the filtered right-side selector and saves its choices with a single button.
+- Shows fully corrected cases in a separate discrepancy report tab with item, wrong-stream and DEO summaries.
 - Saves corrections to `qc_corrections`.
 - Saves DEO error records to `deo_errors`.
 - Displays a DEO error report and exports that report as CSV.

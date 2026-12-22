@@ -2,13 +2,16 @@ import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
 import { canExport, revealExportControls } from "./export-access.js";
-import { createQcFilters, loadQcRows } from "./qc-filters.js";
+import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
+import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js";
 
 const state = {
   corrections: [],
   errors: [],
 };
+let selectedCaseSerial = null;
 
 const els = {
   qcUser: document.getElementById("qcUser"),
@@ -25,13 +28,17 @@ const els = {
 };
 
 const view = createQcView();
-const filters = createQcFilters(render);
+const filters = createQcFilters((filterChanged) => {
+  if (filterChanged) selectedCaseSerial = null;
+  render();
+});
 const session = await requireSession({ project: "gihd", roles: ["QC", "Admin", "Super User"] });
 init();
 
 async function init() {
   if (!session) return;
   els.qcUser.textContent = `${session.name} (${session.role})`;
+  initQcReportTabs();
   bindEvents();
   revealExportControls("gihd", [els.downloadCsvBtn, els.pushSheetsBtn, els.errorCsvBtn]);
   await loadDashboard();
@@ -122,6 +129,23 @@ function render() {
   renderMismatches();
   renderProblems();
   renderErrorReport();
+  renderDiscrepancyReport();
+}
+
+function renderDiscrepancyReport() {
+  const saved = new Map(state.corrections.map((row) => [`${row.serial_no}|${row.field_name}`, row.correct_value]));
+  const rows = filters.selected.filter((item) => item.streamA && item.streamB && item.differences.length && item.isResolved)
+    .flatMap((item) => {
+      const location = qcCaseLocation(item);
+      return item.differences.map((diff) => ({
+        caseKey: item.serialNo, caseLabel: `Serial ${item.serialNo}`, ...location,
+        fieldName: diff.fieldName, valueA: diff.valueA, valueB: diff.valueB,
+        correctValue: saved.get(`${item.serialNo}|${diff.fieldName}`),
+        deoA: item.streamA.deo_name, deoB: item.streamB.deo_name,
+        deoIdA: item.streamA.deo_id, deoIdB: item.streamB.deo_id,
+      }));
+    });
+  renderQcReport(rows, filters.scopeLabel);
 }
 
 function getStats() {
@@ -158,26 +182,33 @@ function renderStats() {
 }
 
 function renderMismatches() {
-  const openCases = filters.selected.filter(
-    (item) => item.differences.length > 0 && !item.isResolved
-  );
+  const discrepancyCases = filters.selected.filter((item) => item.differences.length > 0);
+  const openCases = discrepancyCases.filter((item) => !item.isResolved);
   els.mismatchCount.textContent = `${openCases.length.toLocaleString("en-US")} of ${filters.selected.length.toLocaleString("en-US")} serials`;
-
-  if (openCases.length === 0) {
-    els.mismatchList.innerHTML = '<div class="empty">No unresolved numeric mismatches found.</div>';
-    return;
-  }
-
-  els.mismatchList.innerHTML = openCases.map(renderCaseCard).join("");
-  document.querySelectorAll("[data-save-correction]").forEach((button) => {
-    button.addEventListener("click", () => saveCorrectionFromButton(button));
+  document.getElementById("discrepancyCount").textContent = discrepancyCases.length.toLocaleString("en-US");
+  document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
+  document.getElementById("pendingCaseCount").textContent = `${openCases.length.toLocaleString("en-US")} ${openCases.length === 1 ? "case" : "cases"} still need review`;
+  if (!discrepancyCases.some((item) => item.serialNo === selectedCaseSerial)) selectedCaseSerial = null;
+  const selector = document.getElementById("caseSelector");
+  selector.innerHTML = discrepancyCases.length
+    ? discrepancyCases.map((item) => `<button class="btn" type="button" data-case-serial="${escapeAttr(item.serialNo)}" aria-pressed="${item.serialNo === selectedCaseSerial}">Serial ${escapeHtml(item.serialNo)} <small>${item.isResolved ? "Resolved" : "To review"}</small></button>`).join("")
+    : '<p class="empty">No discrepant cases match these filters.</p>';
+  selector.querySelectorAll("[data-case-serial]").forEach((button) => button.addEventListener("click", () => {
+    selectedCaseSerial = button.dataset.caseSerial;
+    renderMismatches();
+    els.mismatchList.querySelector(".field-actions select")?.focus({ preventScroll: true });
+  }));
+  const selected = discrepancyCases.find((item) => item.serialNo === selectedCaseSerial);
+  els.mismatchList.innerHTML = selected ? renderCaseCard(selected) : '<p class="empty">Select a case from the panel to review its differences.</p>';
+  els.mismatchList.querySelectorAll(".field-actions").forEach((controls) => {
+    wireQcChoice(controls.querySelector("select"), controls.querySelector(".manual-input"));
   });
+  els.mismatchList.querySelector("[data-save-case]")?.addEventListener("click", (event) => saveCase(event.currentTarget, selected));
 }
 
 function renderCaseCard(item) {
   const rows = item.differences
     .map((diff) => {
-      const rowId = `${cssSafe(item.serialNo)}_${cssSafe(diff.fieldName)}`;
       return `
         <tr>
           <td>${escapeHtml(diff.fieldName)}</td>
@@ -187,11 +218,11 @@ function renderCaseCard(item) {
             ${
               diff.resolved
                 ? '<span class="resolved">Resolved</span>'
-                : `<div class="field-actions">
-                    <button class="btn" data-save-correction data-source="A" data-serial="${escapeAttr(item.serialNo)}" data-field="${escapeAttr(diff.fieldName)}">Use A</button>
-                    <button class="btn" data-save-correction data-source="B" data-serial="${escapeAttr(item.serialNo)}" data-field="${escapeAttr(diff.fieldName)}">Use B</button>
-                    <input class="manual-input" id="manual_${rowId}" placeholder="Correct value" aria-label="Correct value for ${escapeAttr(diff.fieldName)}">
-                    <button class="btn primary" data-save-correction data-source="manual" data-input="manual_${rowId}" data-serial="${escapeAttr(item.serialNo)}" data-field="${escapeAttr(diff.fieldName)}">Save</button>
+                : `<div class="field-actions" data-field="${escapeAttr(diff.fieldName)}">
+                    <select aria-label="Correction source for ${escapeAttr(diff.fieldName)}">
+                      ${QC_CHOICES.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
+                    </select>
+                    <input class="manual-input" placeholder="Correct value" aria-label="Correct value for ${escapeAttr(diff.fieldName)}" hidden>
                   </div>`
             }
           </td>
@@ -207,7 +238,7 @@ function renderCaseCard(item) {
           <h3 class="case-title">Serial ${escapeHtml(item.serialNo)}</h3>
           <div class="case-meta">A: ${escapeHtml(item.streamA?.deo_name || "Unknown")} | B: ${escapeHtml(item.streamB?.deo_name || "Unknown")}</div>
         </div>
-        <span class="pending">${pending} ${pending === 1 ? "field" : "fields"} to review</span>
+        <div class="case-review-actions"><span class="${pending ? "pending" : "resolved"}">${pending ? `${pending} ${pending === 1 ? "field" : "fields"} to review` : "Resolved"}</span>${pending ? '<button class="btn primary" type="button" data-save-case>Save case</button>' : ""}</div>
       </div>
       <div class="scroll" role="region" tabindex="0" aria-label="Differences for serial ${escapeAttr(item.serialNo)}">
       <table>
@@ -295,26 +326,41 @@ function buildErrorReport() {
   }));
 }
 
-async function saveCorrectionFromButton(button) {
-  const serialNo = button.dataset.serial;
-  const fieldName = button.dataset.field;
-  const source = button.dataset.source;
-  const comparison = filters.selected.find((item) => item.serialNo === serialNo);
-  const diff = comparison?.differences.find((item) => item.fieldName === fieldName);
-
-  if (!comparison || !diff) return;
-
-  let correctValue = "";
-  if (source === "A") correctValue = diff.valueA;
-  if (source === "B") correctValue = diff.valueB;
-  if (source === "manual") {
-    correctValue = document.getElementById(button.dataset.input)?.value.trim();
-    if (!correctValue) {
-      showToast("Enter a manual correction value first.", "warning");
-      return;
-    }
+async function saveCase(button, comparison) {
+  const choices = comparison.differences.filter((diff) => !diff.resolved).map((diff) => {
+    const controls = [...els.mismatchList.querySelectorAll(".field-actions")]
+      .find((item) => item.dataset.field === diff.fieldName);
+    const select = controls.querySelector("select");
+    const source = select.value;
+    const manual = controls.querySelector(".manual-input");
+    const correctValue = source === "A" ? diff.valueA : source === "B" ? diff.valueB : manual.value.trim();
+    return { diff, source, correctValue, manual, select };
+  });
+  const invalid = choices.find(({ diff, source, correctValue }) => correctValue === "" || correctValue === null || correctValue === undefined
+    || (source === "manual" && [String(diff.valueA), String(diff.valueB)].includes(String(correctValue))));
+  if (invalid) {
+    showToast("Choose a recorded stream value, or enter a manual value different from both streams.", "warning");
+    (invalid.source === "manual" ? invalid.manual : invalid.select).focus();
+    return;
   }
+  button.disabled = true;
+  button.textContent = "Saving…";
+  try {
+    for (const choice of choices) await persistCorrection(comparison, choice.diff, choice.source, choice.correctValue);
+    await loadDashboard();
+    showToast("Case choices saved.", "success");
+  } catch (error) {
+    await loadDashboard();
+    showToast(`Case save stopped. Some items may have been saved. ${error.message}`, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save case";
+  }
+}
 
+async function persistCorrection(comparison, diff, source, correctValue) {
+  const serialNo = comparison.serialNo;
+  const fieldName = diff.fieldName;
   const wrongRows = [];
   if (source === "A") wrongRows.push(buildErrorRow(comparison.streamB, serialNo, fieldName, diff.valueB));
   if (source === "B") wrongRows.push(buildErrorRow(comparison.streamA, serialNo, fieldName, diff.valueA));
@@ -323,28 +369,19 @@ async function saveCorrectionFromButton(button) {
     wrongRows.push(buildErrorRow(comparison.streamB, serialNo, fieldName, diff.valueB));
   }
 
-  try {
-    const correction = {
-      serial_no: serialNo,
-      field_name: fieldName,
-      correct_value: String(correctValue),
-      qc_user_id: session.id,
-    };
-
-    const { error: correctionError } = await supabase.from("qc_corrections").upsert(correction, {
-      onConflict: "serial_no,field_name",
-    });
-    if (correctionError) throw correctionError;
-
-    if (wrongRows.length > 0) {
-      const { error: errorInsertError } = await supabase.from("deo_errors").insert(wrongRows);
-      if (errorInsertError) throw errorInsertError;
-    }
-
-    showToast("Correction saved.", "success");
-    await loadDashboard();
-  } catch (error) {
-    showToast(error.message, "error");
+  const correction = {
+    serial_no: serialNo,
+    field_name: fieldName,
+    correct_value: String(correctValue),
+    qc_user_id: session.id,
+  };
+  const { error: correctionError } = await supabase.from("qc_corrections").upsert(correction, {
+    onConflict: "serial_no,field_name",
+  });
+  if (correctionError) throw correctionError;
+  if (wrongRows.length > 0) {
+    const { error: errorInsertError } = await supabase.from("deo_errors").insert(wrongRows);
+    if (errorInsertError) throw errorInsertError;
   }
 }
 
@@ -482,8 +519,4 @@ function escapeHtml(value) {
 
 function escapeAttr(value) {
   return escapeHtml(value).replace(/`/g, "&#096;");
-}
-
-function cssSafe(value) {
-  return String(value).replace(/[^a-z0-9_-]/gi, "_");
 }
