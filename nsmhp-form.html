@@ -7,6 +7,7 @@
   <title>NSMHP Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=wave-tints">
   <link rel="stylesheet" href="workspace-theme.css?v=stream-position">
+  <link rel="stylesheet" href="portal-sidebar.css?v=portal-nav">
 </head>
 <body class="nsmhp-entry">
   <header class="topbar"><div class="wrap top-row">
@@ -15,13 +16,10 @@
       <h1 class="entry-stream" id="streamHeading" hidden></h1>
       <p class="entry-deo" id="deoName" hidden></p>
     </div>
-    <div class="actions">
-      <a class="btn" href="change-password.html">Change password</a>
-      <button type="button" class="btn" id="clearBtn" tabindex="-1" disabled>Clear form</button>
-      <a class="btn" id="backToProjects" href="select.html?view=back">Back to projects</a>
-    </div>
+    <div class="actions"><button type="button" class="btn" id="clearBtn" tabindex="-1" disabled>Clear form</button></div>
   </div></header>
   <main class="wrap">
+    <a class="btn" id="backToProjects" href="select.html?view=entry">Back to projects</a>
     <h2 id="routeTitle">NSMHP assessment</h2>
     <p id="operatorContext"></p>
     <div class="answer context" id="routeContext"></div>
@@ -43,5 +41,6 @@
     </form>
   </main>
   <script type="module" src="js/nsmhp-form.js?v=submit-message"></script>
+  <script type="module" src="js/portal-sidebar.js?v=portal-nav"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ import { assignmentProgress, scopedAssignments } from "./assignment-progress.js"
 export function initQcReportTabs() {
   const review = document.getElementById("review");
   const report = document.getElementById("report");
+  const overview = document.getElementById("overview");
   const errors = document.getElementById("errors");
   const missing = document.getElementById("missing");
   const reviewLink = document.querySelector('.section-nav a[href="#review"]');
@@ -10,6 +11,7 @@ export function initQcReportTabs() {
   function show(which) {
     review.hidden = which === "report";
     report.hidden = which !== "report";
+    if (overview) overview.hidden = which === "report";
     errors.hidden = which === "report";
     if (missing) missing.hidden = which === "report";
     reviewLink.setAttribute("aria-current", which === "review" ? "page" : "false");

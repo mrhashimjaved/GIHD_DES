@@ -1,12 +1,12 @@
 export const QC_CHOICES = [
+  ["", "Select correct value"],
   ["A", "1 · Stream A"],
   ["B", "2 · Stream B"],
   ["manual", "0 · Manual"],
 ];
 
-// A is preselected for review, but the choice is not saved until Save is pressed.
 export function wireQcChoice(select, manual) {
-  select.value = "A";
+  select.value = "";
   function update() {
     manual.hidden = select.value !== "manual";
   }
@@ -19,6 +19,10 @@ export function wireQcChoice(select, manual) {
     select.value = choice;
     update();
     if (choice === "manual") manual.focus();
+    else {
+      const controls = [...select.closest("table").querySelectorAll(".field-actions select")];
+      controls[controls.indexOf(select) + 1]?.focus();
+    }
   });
   update();
 }

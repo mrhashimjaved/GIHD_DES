@@ -20,9 +20,11 @@ let assignmentsUnavailable = false;
 let expectedCounts = null;
 let countsUnavailable = false;
 let selectedCaseKey = null;
+let editingCaseKey = null;
 const view = createQcView();
 const filters = createQcFilters((filterChanged) => {
   if (filterChanged) selectedCaseKey = null;
+  if (filterChanged) editingCaseKey = null;
   render();
 });
 const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
@@ -136,6 +138,7 @@ function render() {
     button.append(state);
     button.addEventListener("click", () => {
       selectedCaseKey = pair.key;
+      editingCaseKey = null;
       render();
       cases.querySelector(".field-actions select")?.focus({ preventScroll: true });
     });
@@ -147,6 +150,8 @@ function render() {
   const pair = selectable.find((item) => item.key === selectedCaseKey);
   if (pair) {
     const allDifferences = differences(pair);
+    const editing = editingCaseKey === pair.key;
+    const previous = new Map(corrections.map((row) => [correctionKey(row), row.correct_value]));
     const pending = allDifferences.filter((d) => !d.corrected);
     const article = document.createElement("article");
     article.className = "case-card";
@@ -184,8 +189,9 @@ function render() {
         const aValue = document.createElement("td"); aValue.textContent = diff.a ?? "–";
         const bValue = document.createElement("td"); bValue.textContent = diff.b ?? "–";
         const action = document.createElement("td");
-        if (diff.corrected) {
-          const resolved = document.createElement("span"); resolved.className = "resolved"; resolved.textContent = "Resolved";
+        if (diff.corrected && !editing) {
+          const resolved = document.createElement("span"); resolved.className = "resolved";
+          resolved.textContent = `Verified: ${previous.get(`${pair.key}|${diff.field}`) ?? ""}`;
           action.append(resolved);
         } else {
           const controls = document.createElement("div"); controls.className = "field-actions";
@@ -196,6 +202,11 @@ function render() {
           manual.setAttribute("aria-label", `Correct value for ${diff.field}`);
           wireQcChoice(select, manual);
           controls.append(select, manual); action.append(controls);
+          if (diff.corrected) {
+            const prior = document.createElement("small");
+            prior.textContent = `Previous: ${previous.get(`${pair.key}|${diff.field}`) ?? ""}`;
+            controls.append(prior);
+          }
           choices.push({ diff, select, manual });
         }
         row.append(name, aValue, bValue, action); body.append(row);
@@ -205,6 +216,15 @@ function render() {
         const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "Save case";
         save.addEventListener("click", () => saveCase(pair, choices, save));
         actions.append(save);
+        if (editing) {
+          const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn"; cancel.textContent = "Cancel";
+          cancel.addEventListener("click", () => { editingCaseKey = null; render(); });
+          actions.append(cancel);
+        }
+      } else if (allDifferences.length) {
+        const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn"; edit.textContent = "Edit verified case";
+        edit.addEventListener("click", () => { editingCaseKey = pair.key; render(); document.querySelector("#cases .field-actions select")?.focus(); });
+        actions.append(edit);
       }
     }
     cases.appendChild(article);
@@ -271,10 +291,10 @@ async function saveCase(pair, choices, button) {
     value: select.value === "A" ? diff.a : select.value === "B" ? diff.b : manual.value.trim(),
     manual, select,
   }));
-  const invalid = decisions.find(({ diff, source, value }) => value === "" || value === undefined || value === null
+  const invalid = decisions.find(({ diff, source, value }) => !source || value === "" || value === undefined || value === null
     || (source === "manual" && [String(diff.a), String(diff.b)].includes(String(value))));
   if (invalid) {
-    showQcMessage("Choose a recorded stream value, or enter a manual value different from both streams.", "warning");
+    showQcMessage("Review every field: choose 1 for Stream A, 2 for Stream B, or 0 and enter a manual value.", "warning");
     (invalid.source === "manual" ? invalid.manual : invalid.select).focus();
     return;
   }
@@ -282,6 +302,7 @@ async function saveCase(pair, choices, button) {
   button.textContent = "Saving…";
   try {
     for (const { diff, source, value } of decisions) await persistCorrection(pair, diff, source, value);
+    editingCaseKey = null;
     await load();
     showQcMessage("Case choices saved.");
   } catch (error) {

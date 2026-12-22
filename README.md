@@ -453,6 +453,9 @@ Example:
 
 ## Notes for Maintainers
 
+- Signed-in portal pages share `portal-sidebar.css` and `js/portal-sidebar.js`. Keep primary navigation in the fixed left sidebar; place page-specific tabs inside the page content. The sidebar can be pinned or left as an icon rail that expands on hover.
+- Verification offers Case verification and Data Entry Report tabs. Correction choices start empty. Keyboard 1 selects Stream A and advances, 2 selects Stream B and advances, and 0 focuses a manual value box. Save requires a choice for every visible difference; resolved cases can be reopened with Edit verified case.
+
 - Keep field `id` values stable once data collection starts. These IDs become Google Sheets column headers.
 - Do not reuse a field ID for a different question.
 - Update both form labels and Google Sheets documentation when questionnaire wording changes.

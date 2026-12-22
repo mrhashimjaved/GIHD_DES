@@ -7,6 +7,7 @@
 <title>Projects | GIHD Data Entry</title>
 <link rel="stylesheet" href="qc-dashboard.css?v=wave-tints">
 <link rel="stylesheet" href="workspace-theme.css?v=stream-position">
+<link rel="stylesheet" href="portal-sidebar.css?v=portal-nav">
 </head>
 <body>
 <header class="topbar">
@@ -18,14 +19,12 @@
     </div>
     <nav class="actions" aria-label="Account and dashboard">
       <a class="btn" href="change-password.html">Change password</a>
-      <a class="btn hidden" href="progress.html?view=back" id="progressLink">Data entry progress</a>
-      <a class="btn hidden" href="admin.html?view=exports" id="adminLink">Manage users</a>
-      <a class="btn hidden" href="export.html" id="adminExportLink">Export NSMHP data</a>
       <button class="btn" type="button" id="logoutBtn">Back to sign-in</button>
     </nav>
   </div>
 </header>
 <main class="wrap dashboard workspace">
+  <section class="panel" id="deoOverview" hidden><h2 class="section-title">Overview</h2><p class="case-meta">Your assigned projects and available data entry routes are shown below.</p></section>
   <div class="workspace-controls">
     <div id="projectField" class="entry-step hidden">
       <h2 class="section-title" id="projectLabel">Select a project</h2>
@@ -103,5 +102,6 @@
 </main>
 
 <script type="module" src="js/select.js?v=super-user"></script>
+<script type="module" src="js/portal-sidebar.js?v=portal-nav"></script>
 </body>
 </html>

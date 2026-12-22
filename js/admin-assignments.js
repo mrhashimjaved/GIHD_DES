@@ -34,8 +34,8 @@ export function initAssignments(session) {
     const selected = location.hash === "#assignments";
     usersView.hidden = selected;
     view.hidden = !selected;
-    usersTab.setAttribute("aria-current", selected ? "false" : "page");
-    assignmentsTab.setAttribute("aria-current", selected ? "page" : "false");
+    usersTab?.setAttribute("aria-current", selected ? "false" : "page");
+    assignmentsTab?.setAttribute("aria-current", selected ? "page" : "false");
     if (selected && project.value) load();
   }
   function projectChanged() {

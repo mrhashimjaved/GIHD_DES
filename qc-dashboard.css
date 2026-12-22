@@ -77,6 +77,10 @@ a { color: var(--accent-ink); }
 .section-nav a { color: #fff; padding: 8px 13px; border-radius: 11px; font-size: 14px; text-decoration: none; white-space: nowrap; }
 .section-nav a:hover, .section-nav a:focus-visible { background: rgba(255, 255, 255, .16); outline-offset: -2px; }
 .section-nav a[aria-current="page"] { background: rgba(255, 255, 255, .22); font-weight: 700; }
+.page-tabs { margin: 0; width: fit-content; border-color: var(--hair); background: var(--surface); }
+.page-tabs a { color: var(--accent-ink); }
+.page-tabs a:hover, .page-tabs a:focus-visible { background: var(--surface-2); }
+.page-tabs a[aria-current="page"] { background: var(--tint); }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border: 1px solid var(--hair); border-radius: 11px; background: var(--surface); color: var(--accent-ink); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
 .btn:disabled { opacity: .6; cursor: default; }
@@ -209,3 +213,4 @@ tbody tr:last-child td { border-bottom: 0; }
 .qc-filters .filter-field { display: grid; gap: 4px; min-width: 0; max-width: 100%; font-size: 14px; }
 .qc-filters .actions { align-items: end; }
 .qc-filters select { min-height: 40px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
+.page-tools { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-bottom:12px; }

@@ -16,6 +16,7 @@ const state = {
   assignmentsUnavailable: false,
 };
 let selectedCaseSerial = null;
+let editingCaseSerial = null;
 
 const els = {
   qcUser: document.getElementById("qcUser"),
@@ -34,6 +35,7 @@ const els = {
 const view = createQcView();
 const filters = createQcFilters((filterChanged) => {
   if (filterChanged) selectedCaseSerial = null;
+  if (filterChanged) editingCaseSerial = null;
   render();
 });
 const session = await requireSession({ project: "gihd", roles: ["QC", "Admin", "Super User"] });
@@ -213,6 +215,7 @@ function renderMismatches() {
     : '<p class="empty">No discrepant cases match these filters.</p>';
   selector.querySelectorAll("[data-case-serial]").forEach((button) => button.addEventListener("click", () => {
     selectedCaseSerial = button.dataset.caseSerial;
+    editingCaseSerial = null;
     renderMismatches();
     els.mismatchList.querySelector(".field-actions select")?.focus({ preventScroll: true });
   }));
@@ -222,9 +225,20 @@ function renderMismatches() {
     wireQcChoice(controls.querySelector("select"), controls.querySelector(".manual-input"));
   });
   els.mismatchList.querySelector("[data-save-case]")?.addEventListener("click", (event) => saveCase(event.currentTarget, selected));
+  els.mismatchList.querySelector("[data-edit-case]")?.addEventListener("click", () => {
+    editingCaseSerial = selected.serialNo;
+    renderMismatches();
+    els.mismatchList.querySelector(".field-actions select")?.focus();
+  });
+  els.mismatchList.querySelector("[data-cancel-edit]")?.addEventListener("click", () => {
+    editingCaseSerial = null;
+    renderMismatches();
+  });
 }
 
 function renderCaseCard(item) {
+  const editing = editingCaseSerial === item.serialNo;
+  const corrected = new Map(state.corrections.map((row) => [`${row.serial_no}|${row.field_name}`, row.correct_value]));
   const rows = item.differences
     .map((diff) => {
       return `
@@ -234,13 +248,14 @@ function renderCaseCard(item) {
           <td>${escapeHtml(diff.valueB ?? "–")}</td>
           <td>
             ${
-              diff.resolved
-                ? '<span class="resolved">Resolved</span>'
+              diff.resolved && !editing
+                ? `<span class="resolved">Verified: ${escapeHtml(corrected.get(`${item.serialNo}|${diff.fieldName}`) ?? "")}</span>`
                 : `<div class="field-actions" data-field="${escapeAttr(diff.fieldName)}">
                     <select aria-label="Correction source for ${escapeAttr(diff.fieldName)}">
                       ${QC_CHOICES.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
                     </select>
                     <input class="manual-input" placeholder="Correct value" aria-label="Correct value for ${escapeAttr(diff.fieldName)}" hidden>
+                    ${diff.resolved ? `<small>Previous: ${escapeHtml(corrected.get(`${item.serialNo}|${diff.fieldName}`) ?? "")}</small>` : ""}
                   </div>`
             }
           </td>
@@ -256,7 +271,7 @@ function renderCaseCard(item) {
           <h3 class="case-title">Serial ${escapeHtml(item.serialNo)}</h3>
           <div class="case-meta">A: ${escapeHtml(item.streamA?.deo_name || "Unknown")} | B: ${escapeHtml(item.streamB?.deo_name || "Unknown")}</div>
         </div>
-        <div class="case-review-actions"><span class="${pending ? "pending" : "resolved"}">${pending ? `${pending} ${pending === 1 ? "field" : "fields"} to review` : "Resolved"}</span>${pending ? '<button class="btn primary" type="button" data-save-case>Save case</button>' : ""}</div>
+        <div class="case-review-actions"><span class="${pending ? "pending" : "resolved"}">${pending ? `${pending} ${pending === 1 ? "field" : "fields"} to review` : "Resolved"}</span>${pending || editing ? '<button class="btn primary" type="button" data-save-case>Save case</button>' : '<button class="btn" type="button" data-edit-case>Edit verified case</button>'}${editing ? '<button class="btn" type="button" data-cancel-edit>Cancel</button>' : ""}</div>
       </div>
       <div class="scroll" role="region" tabindex="0" aria-label="Differences for serial ${escapeAttr(item.serialNo)}">
       <table>
@@ -345,7 +360,7 @@ function buildErrorReport() {
 }
 
 async function saveCase(button, comparison) {
-  const choices = comparison.differences.filter((diff) => !diff.resolved).map((diff) => {
+  const choices = comparison.differences.filter((diff) => editingCaseSerial === comparison.serialNo || !diff.resolved).map((diff) => {
     const controls = [...els.mismatchList.querySelectorAll(".field-actions")]
       .find((item) => item.dataset.field === diff.fieldName);
     const select = controls.querySelector("select");
@@ -354,10 +369,10 @@ async function saveCase(button, comparison) {
     const correctValue = source === "A" ? diff.valueA : source === "B" ? diff.valueB : manual.value.trim();
     return { diff, source, correctValue, manual, select };
   });
-  const invalid = choices.find(({ diff, source, correctValue }) => correctValue === "" || correctValue === null || correctValue === undefined
+  const invalid = choices.find(({ diff, source, correctValue }) => !source || correctValue === "" || correctValue === null || correctValue === undefined
     || (source === "manual" && [String(diff.valueA), String(diff.valueB)].includes(String(correctValue))));
   if (invalid) {
-    showToast("Choose a recorded stream value, or enter a manual value different from both streams.", "warning");
+    showToast("Review every field: choose 1 for Stream A, 2 for Stream B, or 0 and enter a manual value.", "warning");
     (invalid.source === "manual" ? invalid.manual : invalid.select).focus();
     return;
   }
@@ -365,6 +380,7 @@ async function saveCase(button, comparison) {
   button.textContent = "Saving…";
   try {
     for (const choice of choices) await persistCorrection(comparison, choice.diff, choice.source, choice.correctValue);
+    editingCaseSerial = null;
     await loadDashboard();
     showToast("Case choices saved.", "success");
   } catch (error) {
@@ -397,6 +413,9 @@ async function persistCorrection(comparison, diff, source, correctValue) {
     onConflict: "serial_no,field_name",
   });
   if (correctionError) throw correctionError;
+  const { error: removeError } = await supabase.from("deo_errors").delete()
+    .eq("serial_no", serialNo).eq("field_name", fieldName);
+  if (removeError) throw new Error(`Correction saved, but error tracking failed. ${removeError.message}`);
   if (wrongRows.length > 0) {
     const { error: errorInsertError } = await supabase.from("deo_errors").insert(wrongRows);
     if (errorInsertError) throw errorInsertError;

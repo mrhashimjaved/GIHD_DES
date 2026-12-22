@@ -7,6 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>GIHD quality control</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=assignments">
+  <link rel="stylesheet" href="portal-sidebar.css?v=portal-nav">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to dashboard</a>
@@ -17,29 +18,20 @@
           <h1>GIHD quality control</h1>
           <p class="fresh" id="freshness" data-state="loading">Waiting for data</p>
         </div>
-        <div class="actions">
-          <a class="btn" href="select.html?view=back">Back to projects</a>
-          <a class="btn" href="progress.html">Data entry progress</a>
-          <button class="btn" id="refreshBtn" type="button">Refresh</button>
-          <button class="btn" id="downloadCsvBtn" hidden type="button">Download validated CSV</button>
-          <button class="btn" id="pushSheetsBtn" hidden type="button">Send to Google Sheets</button>
-        </div>
         <div class="user">
           <span id="qcUser"></span>
           <button class="btn" id="logoutBtn" type="button">Sign out</button>
         </div>
       </div>
-      <nav class="section-nav" aria-label="Dashboard sections">
-        <a href="#overview">Overview</a>
-        <a href="#review">Review differences</a>
-        <a href="#report">Discrepancy report</a>
-        <a href="#missing">Missing streams</a>
-        <a href="#errors">DEO errors</a>
-      </nav>
     </div>
   </header>
   <main class="wrap dashboard">
     <p class="banner" id="message" role="status" hidden></p>
+    <div class="page-tools"><button class="btn" id="refreshBtn" type="button">Refresh</button><button class="btn" id="downloadCsvBtn" hidden type="button">Download validated CSV</button><button class="btn" id="pushSheetsBtn" hidden type="button">Send to Google Sheets</button></div>
+    <nav class="section-nav page-tabs" aria-label="Verification tabs">
+      <a href="#review">Case verification</a>
+      <a href="#report">Data Entry Report</a>
+    </nav>
     <section class="panel qc-filters" aria-labelledby="filterTitle">
       <h2 class="section-title" id="filterTitle">Filter comparisons</h2>
       <p class="case-meta">Choose a school, then narrow by class and section.</p>
@@ -73,7 +65,7 @@
       </div>
     </section>
     <section class="panel" id="report" aria-labelledby="reportTitle" hidden>
-      <div class="panel-head"><h2 id="reportTitle">Resolved discrepancy report</h2></div>
+      <div class="panel-head"><h2 id="reportTitle">Data Entry Report</h2></div>
       <p class="case-meta" id="reportScope"></p>
       <p class="case-meta">The first DEO bar shows entered versus pending cases from assigned files, using a private sheet count or the Admin's manual file total. The second shows accuracy versus errors among resolved discrepant items; matching fields and unreviewed cases are excluded.</p>
       <div id="reportContent"></div>
@@ -94,5 +86,6 @@
   </main>
   <div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
   <script type="module" src="js/qc.js?v=assignments"></script>
+  <script type="module" src="js/portal-sidebar.js?v=portal-nav"></script>
 </body>
 </html>
