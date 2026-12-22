@@ -70,6 +70,7 @@ const els = {
   countAcademic: document.getElementById("countAcademic"),
 };
 
+const view = new URLSearchParams(location.search).get("view");
 const session = await requireSession();
 if (session) initSelectionPage();
 
@@ -87,8 +88,7 @@ async function showPortalPhase() {
 function initSelectionPage() {
   showPortalPhase();
   renderSession();
-  if (session.role === "DEO") renderCategories();
-  const view = new URLSearchParams(location.search).get("view");
+  renderCategories();
   document.getElementById("deoOverview").hidden = view !== "overview";
   bindActions();
   const savedProject = sessionStorage.getItem("project");
@@ -114,9 +114,9 @@ function setProject(project) {
   const isGihd = project === "gihd";
   const isDeo = session.role === "DEO";
   els.gihdSummary.classList.toggle("hidden", !isGihd);
-  els.categoryGrid.classList.toggle("hidden", !isGihd || !isDeo);
+  els.categoryGrid.classList.toggle("hidden", !isGihd || view === "verification");
   renderEntryControls(project);
-  els.qcGrid.classList.toggle("hidden", isDeo);
+  els.qcGrid.classList.toggle("hidden", isDeo || view === "entry");
   els.qcDashboardBtn.classList.toggle("hidden", !isGihd);
   els.nsmhpQcBtn.classList.toggle("hidden", isGihd);
   document.querySelectorAll("[data-project]").forEach((button) => {
@@ -125,17 +125,17 @@ function setProject(project) {
 }
 
 function renderEntryControls(project) {
-  const isDeo = session.role === "DEO";
+  const showEntry = view !== "verification";
   const isNsmhp = project === "nsmhp";
   const storedWave = sessionStorage.getItem("nsmhp_wave");
-  const wave = isDeo && isNsmhp && ["t0", "t1"].includes(storedWave) ? storedWave : "";
+  const wave = showEntry && isNsmhp && ["t0", "t1"].includes(storedWave) ? storedWave : "";
   const stream = sessionStorage.getItem(isNsmhp ? "nsmhp_stream" : "stream");
-  els.waveField.classList.toggle("hidden", !isDeo || !isNsmhp);
-  els.streamField.classList.toggle("hidden", !isDeo || (isNsmhp && !wave));
+  els.waveField.classList.toggle("hidden", !showEntry || !isNsmhp);
+  els.streamField.classList.toggle("hidden", !showEntry || (isNsmhp && !wave));
   els.streamButtons.forEach((button) => {
     button.setAttribute("aria-pressed", String((!isNsmhp || Boolean(wave)) && button.dataset.stream === stream));
   });
-  els.nsmhpGrid.classList.toggle("hidden", !wave || !["A", "B"].includes(stream));
+  els.nsmhpGrid.classList.toggle("hidden", !showEntry || !wave || !["A", "B"].includes(stream));
   els.waveField.querySelectorAll("[data-wave]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.wave === wave));
   });
@@ -189,7 +189,8 @@ function bindActions() {
   });
   document.querySelectorAll("[data-route]").forEach((button) => {
     button.addEventListener("click", () => {
-      if (session.role !== "DEO" || !session.projects.includes("nsmhp")
+      if (session.role !== "DEO") return showAccessMessage("Submitting records requires a DEO account.");
+      if (!session.projects.includes("nsmhp")
         || !["t0", "t1"].includes(sessionStorage.getItem("nsmhp_wave")) || !hasStream("nsmhp_stream")) return;
       sessionStorage.setItem("project", "nsmhp");
       sessionStorage.setItem("nsmhp_route", button.dataset.route);
@@ -211,7 +212,7 @@ function bindActions() {
   els.streamButtons.forEach((button) => {
     button.addEventListener("click", () => {
       const project = sessionStorage.getItem("project");
-      if (session.role !== "DEO" || !session.projects.includes(project)) return;
+      if (!session.projects.includes(project)) return;
       if (project === "nsmhp" && !["t0", "t1"].includes(sessionStorage.getItem("nsmhp_wave"))) return;
       sessionStorage.setItem(project === "nsmhp" ? "nsmhp_stream" : "stream", button.dataset.stream);
       renderEntryControls(project);
@@ -226,6 +227,7 @@ function bindActions() {
 
 // Stores the category in sessionStorage before routing to its form or placeholder.
 function selectCategory(categoryId) {
+  if (session.role !== "DEO") return showAccessMessage("Submitting records requires a DEO account.");
   const category = CATEGORIES.find((item) => item.id === categoryId);
   if (!category || !session.projects.includes("gihd") || !hasStream()) return;
 

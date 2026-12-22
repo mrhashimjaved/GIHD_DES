@@ -1,4 +1,4 @@
-import { getSession } from "./auth.js";
+import { getSession, logout } from "./auth.js";
 
 const ITEMS = [
   ["overview", "Overview", "progress.html", "▦"],
@@ -28,7 +28,7 @@ function canSee(item, session) {
 
 async function init() {
   const session = await getSession().catch(() => null);
-  if (!session) return;
+  if (!session || session.must_change_password) return;
   const pinned = localStorage.getItem("des_sidebar_pinned") === "true";
   const aside = document.createElement("aside");
   aside.className = "portal-sidebar";
@@ -37,32 +37,90 @@ async function init() {
   header.className = "portal-sidebar-head";
   const brand = document.createElement("span");
   brand.className = "portal-sidebar-brand";
-  brand.textContent = "GIHD Portal";
+  brand.textContent = "GIHD Data Entry System (GIHD-DES)";
+  const logo = document.createElement("img");
+  logo.src = "gihd-favicon-transparent.png";
+  logo.alt = "";
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "portal-sidebar-toggle";
-  toggle.textContent = "☷";
-  toggle.setAttribute("aria-label", "Pin navigation sidebar");
-  toggle.setAttribute("aria-pressed", String(pinned));
-  toggle.title = "Pin navigation sidebar";
-  header.append(toggle, brand);
+  const pinIcon = document.createElement("span");
+  pinIcon.className = "portal-sidebar-icon";
+  pinIcon.setAttribute("aria-hidden", "true");
+  pinIcon.textContent = "»";
+  const pinLabel = document.createElement("span");
+  pinLabel.className = "portal-sidebar-label";
+  toggle.append(pinIcon, pinLabel);
+  function syncPin(value) {
+    pinLabel.textContent = value ? "Unpin menu" : "Keep menu open";
+    toggle.setAttribute("aria-pressed", String(value));
+    toggle.setAttribute("aria-label", pinLabel.textContent);
+    toggle.title = pinLabel.textContent;
+  }
+  syncPin(pinned);
+  header.append(logo, brand);
   const nav = document.createElement("nav");
   nav.setAttribute("aria-label", "Main navigation");
   for (const [id, label, href, symbol] of ITEMS) {
     if (!canSee(id, session)) continue;
-    const link = document.createElement("a");
+    const link = (id === "entry" && document.getElementById("backToProjects")) || document.createElement("a");
+    link.hidden = false;
+    link.classList.remove("btn");
     link.href = id === "overview" && session.role === "DEO" ? "select.html?view=overview" : id === "verification" && sessionStorage.getItem("project") === "gihd" ? "qc.html#review" : id === "verification" && sessionStorage.getItem("project") === "nsmhp" ? "nsmhp-qc.html#review" : href;
     link.dataset.nav = id;
     link.title = label;
     link.setAttribute("aria-label", label);
     const icon = document.createElement("span"); icon.className = "portal-sidebar-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = symbol;
     const text = document.createElement("span"); text.className = "portal-sidebar-label"; text.textContent = label;
-    link.append(icon, text);
+    link.replaceChildren(icon, text);
     nav.append(link);
   }
-  aside.append(header, nav);
-  const account = document.querySelector(".topbar .user");
-  if (account) { account.classList.add("portal-sidebar-account"); aside.append(account); }
+  const footer = document.createElement("div");
+  footer.className = "portal-sidebar-footer";
+  const account = document.createElement("details");
+  account.className = "portal-sidebar-account";
+  const profile = document.createElement("summary");
+  profile.title = "Account options";
+  profile.setAttribute("aria-label", `Account options for ${session.name}`);
+  const avatar = document.createElement("span");
+  avatar.className = "portal-sidebar-avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = session.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+  const identity = document.createElement("span");
+  identity.className = "portal-sidebar-label portal-sidebar-identity";
+  const name = document.createElement("strong");
+  const role = document.createElement("small");
+  name.textContent = session.name;
+  role.textContent = session.role;
+  identity.append(name, role);
+  profile.append(avatar, identity);
+  const actions = document.createElement("div");
+  actions.className = "portal-sidebar-account-actions";
+  const password = document.querySelector('a[href="change-password.html"]') || document.createElement("a");
+  password.hidden = false;
+  password.classList.remove("btn");
+  password.href = "change-password.html";
+  password.textContent = "Change password";
+  const signOut = document.querySelector(".topbar #logoutBtn, .topbar .btn-logout") || document.createElement("button");
+  if (!signOut.isConnected) signOut.addEventListener("click", logout);
+  signOut.hidden = false;
+  signOut.classList.remove("btn", "btn-logout");
+  signOut.type = "button";
+  signOut.textContent = "Sign out";
+  actions.append(password, signOut);
+  account.append(profile, actions);
+  footer.append(account, toggle);
+  aside.append(header, nav, footer);
+  const oldUser = document.querySelector(".topbar .user");
+  if (oldUser) oldUser.hidden = true;
+  document.addEventListener("click", (event) => {
+    if (!account.contains(event.target)) account.open = false;
+  });
+  account.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !account.open) return;
+    account.open = false;
+    profile.focus();
+  });
   document.body.prepend(aside);
   document.body.classList.add("has-sidebar");
   document.body.classList.toggle("sidebar-pinned", pinned);
@@ -78,9 +136,7 @@ async function init() {
     const next = !document.body.classList.contains("sidebar-pinned");
     document.body.classList.toggle("sidebar-pinned", next);
     aside.classList.toggle("portal-sidebar-open", next);
-    toggle.setAttribute("aria-pressed", String(next));
-    toggle.setAttribute("aria-label", next ? "Unpin navigation sidebar" : "Pin navigation sidebar");
-    toggle.title = next ? "Unpin navigation sidebar" : "Pin navigation sidebar";
+    syncPin(next);
     localStorage.setItem("des_sidebar_pinned", String(next));
   });
   aside.addEventListener("mouseenter", () => aside.classList.add("portal-sidebar-open"));

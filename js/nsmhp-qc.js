@@ -5,7 +5,7 @@ import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=q
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
-import { QC_CHOICES, wireQcChoice } from "./qc-choice.js";
+import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignments";
 import { loadAssignmentCounts } from "./assignment-progress.js";
 
@@ -214,6 +214,7 @@ function render() {
       scroll.appendChild(table); article.appendChild(scroll);
       if (choices.length) {
         const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "Save case";
+        save.setAttribute("data-save-case", "");
         save.addEventListener("click", () => saveCase(pair, choices, save));
         actions.append(save);
         if (editing) {

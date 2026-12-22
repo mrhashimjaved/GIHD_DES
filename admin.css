@@ -10,6 +10,7 @@
 .assignment-fields, .assignment-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .assignment-row { margin-top: 10px; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; }
 .assignment-row strong { grid-column: 1 / -1; }
+.assignment-sheet-notice { grid-column: 1 / -1; margin: 0; }
 .assignment-fields label, .assignment-row label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
 .assignment-toolbar select, .assignment-fields input, .assignment-fields select, .assignment-row input, .assignment-row select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); color: var(--ink); }
 .assignment-toolbar select { width: auto; min-width: 150px; }

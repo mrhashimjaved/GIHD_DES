@@ -1,30 +1,99 @@
-.has-sidebar { --portal-rail: 64px; margin-left: var(--portal-rail); }
-.has-sidebar.sidebar-pinned { --portal-rail: 232px; }
-.portal-sidebar { position: fixed; z-index: 200; inset: 0 auto 0 0; width: 64px; overflow: hidden; background: var(--surface); border-right: 1px solid var(--hair); box-shadow: var(--shadow); transition: width .18s ease; }
-.portal-sidebar.portal-sidebar-open, .sidebar-pinned .portal-sidebar { width: 232px; }
-.portal-sidebar-head { display: flex; align-items: center; gap: 10px; height: 64px; padding: 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
-.portal-sidebar-toggle { flex: 0 0 43px; height: 43px; border: 1px solid var(--hair); border-radius: 11px; background: var(--surface-2); color: var(--accent-ink); font: inherit; font-size: 25px; cursor: pointer; }
-.portal-sidebar-toggle[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); }
-.portal-sidebar-brand { font-size: 15px; font-weight: 700; color: var(--ink); }
-.portal-sidebar nav { display: grid; gap: 4px; padding: 10px 7px; }
-.portal-sidebar nav a { display: flex; align-items: center; gap: 10px; min-height: 45px; padding: 5px 8px; border-radius: 11px; color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.portal-sidebar nav a:hover, .portal-sidebar nav a:focus-visible { background: var(--surface-2); }
-.portal-sidebar nav a[aria-current="page"] { background: var(--tint); color: var(--accent-ink); }
-.portal-sidebar-icon { display: grid; place-items: center; flex: 0 0 33px; height: 33px; font-size: 21px; font-weight: 500; }
-.portal-sidebar-account { display:flex; flex-direction:column; align-items:stretch; gap:8px; margin: auto 8px 12px; padding:12px 6px 0; border-top:1px solid var(--hair); color:var(--ink); white-space:nowrap; }
-.portal-sidebar-account #qcUser { overflow:hidden; text-overflow:ellipsis; }
-.portal-sidebar-account .btn { color:var(--accent-ink); border-color:var(--hair); background:var(--surface-2); }
-.portal-sidebar-account { visibility:hidden; }
-.portal-sidebar-open .portal-sidebar-account, .sidebar-pinned .portal-sidebar-account { visibility:visible; }
-.portal-sidebar { display:flex; flex-direction:column; }
-.portal-sidebar nav { flex:0 0 auto; }
+.has-sidebar { --portal-rail: 76px; margin-left: var(--portal-rail); }
+.has-sidebar.sidebar-pinned { --portal-rail: 272px; }
+.portal-sidebar {
+  position: fixed;
+  z-index: 200;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: 76px;
+  overflow: hidden auto;
+  background: linear-gradient(165deg, #193e6a, #102e51 30%, #0b2340);
+  color: #eaf3ff;
+  border-right: 1px solid #ffffff20;
+  font-family: var(--font);
+  transition: width .22s cubic-bezier(.2,.75,.2,1);
+}
+.portal-sidebar.portal-sidebar-open, .portal-sidebar:has(details[open]), .sidebar-pinned .portal-sidebar { width: 272px; }
+.portal-sidebar-head {
+  display: flex;
+  align-items: center;
+  flex: 0 0 76px;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ffffff16;
+}
+.portal-sidebar-head img { flex: 0 0 42px; width: 42px; height: 42px; object-fit: contain; }
+.portal-sidebar-brand { flex: 0 0 170px; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.portal-sidebar nav { display: grid; flex: 0 0 auto; gap: 5px; padding: 16px 9px; }
+.portal-sidebar nav a, .portal-sidebar-toggle, .portal-sidebar-account summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #c3d4e8;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.portal-sidebar nav a:hover, .portal-sidebar-toggle:hover, .portal-sidebar-account summary:hover { background: #ffffff13; color: #fff; }
+.portal-sidebar nav a[aria-current="page"] {
+  background: linear-gradient(#9dc0ea38, #9dc0ea1c);
+  border-color: #c2dcff22;
+  color: #fff;
+}
+.portal-sidebar-icon { display: grid; place-items: center; flex: 0 0 35px; height: 35px; color: #a9cdf5; font-size: 22px; }
+.portal-sidebar-footer { margin-top: auto; padding: 12px 9px; border-top: 1px solid #ffffff16; }
+.portal-sidebar-toggle { width: 100%; background: transparent; cursor: pointer; font-family: inherit; }
+.portal-sidebar-account summary { cursor: pointer; list-style: none; background: #ffffff0b; border-color: #ffffff15; }
+.portal-sidebar-account summary::-webkit-details-marker { display: none; }
+.portal-sidebar-avatar {
+  display: grid;
+  place-items: center;
+  height: 35px;
+  flex: 0 0 35px;
+  border-radius: 50%;
+  background: #24548c;
+  color: #fff;
+  font-size: 12px;
+}
+.portal-sidebar-identity { display: grid; min-width: 0; }
+.portal-sidebar-identity strong { overflow: hidden; color: #fff; text-overflow: ellipsis; }
+.portal-sidebar-identity small { color: #bed0e4; }
+.portal-sidebar-account-actions { display: grid; gap: 4px; padding: 6px 0; }
+.portal-sidebar-account-actions :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #eaf3ff;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.portal-sidebar-account-actions :is(a, button):hover { background: #ffffff13; }
+.portal-sidebar :focus-visible { outline: 2px solid #b8daff; outline-offset: -2px; }
 .portal-sidebar-label, .portal-sidebar-brand { opacity: 0; transition: opacity .1s ease; }
-.portal-sidebar-open .portal-sidebar-label, .portal-sidebar-open .portal-sidebar-brand, .sidebar-pinned .portal-sidebar-label, .sidebar-pinned .portal-sidebar-brand { opacity: 1; }
+.portal-sidebar:is(.portal-sidebar-open, :has(details[open])) :is(.portal-sidebar-label, .portal-sidebar-brand),
+.sidebar-pinned .portal-sidebar :is(.portal-sidebar-label, .portal-sidebar-brand) { opacity: 1; }
 .has-sidebar .submit-bar { left: var(--portal-rail); }
+.has-sidebar .topbar .user[hidden] { display: none; }
+.topbar :is(.actions, .user, a, button)[hidden], #backToProjects[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .portal-sidebar, .portal-sidebar-label, .portal-sidebar-brand { transition: none; }
+}
 @media (max-width: 700px) {
-  .has-sidebar, .has-sidebar.sidebar-pinned { --portal-rail: 56px; }
-  .portal-sidebar { width: 56px; }
-  .portal-sidebar-head { padding: 7px; }
-  .portal-sidebar nav { padding-inline: 4px; }
-  .portal-sidebar nav a { padding-inline: 5px; }
+  .has-sidebar, .has-sidebar.sidebar-pinned { --portal-rail: 58px; }
+  .portal-sidebar { width: 58px; }
+  .portal-sidebar-head { padding-inline: 7px; }
+  .portal-sidebar nav, .portal-sidebar-footer { padding-inline: 5px; }
+  .portal-sidebar nav a, .portal-sidebar-toggle, .portal-sidebar-account summary { padding-inline: 5px; }
 }

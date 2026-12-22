@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Data entry progress | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css">
-  <link rel="stylesheet" href="portal-sidebar.css?v=portal-nav">
+  <link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to progress</a>
@@ -17,22 +17,19 @@
         <h1>Data entry progress</h1>
         <p class="fresh" id="freshness" data-state="loading">Waiting for data</p>
       </div>
-      <div class="actions">
-        <a class="btn" href="select.html?view=back">Back to projects</a>
-        <button class="btn" id="refreshBtn" type="button">Refresh</button>
-      </div>
-      <div class="user">
+      <div class="user" hidden>
         <span id="qcUser"></span>
         <button class="btn" id="logoutBtn" type="button">Sign out</button>
       </div>
     </div>
   </header>
   <main class="wrap dashboard" id="overview">
+    <div class="page-tools"><button class="btn" id="refreshBtn" type="button">Refresh</button></div>
     <p class="banner" id="message" role="status" hidden></p>
     <p class="answer" id="answer" role="status">Loading data entry counts.</p>
     <div class="dashboard progress-projects" id="projects"></div>
   </main>
   <script type="module" src="js/progress.js?v=super-user"></script>
-  <script type="module" src="js/portal-sidebar.js?v=portal-nav"></script>
+  <script type="module" src="js/portal-sidebar.js?v=header-cleanup"></script>
 </body>
 </html>

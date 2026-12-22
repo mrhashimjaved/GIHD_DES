@@ -7,7 +7,20 @@ function schoolAliases(value) {
   return match ? [full, match[1], match[2]] : [full];
 }
 function countKey(school, className, section) {
-  return `${clean(school)}|${clean(className).replace(/^class\s*/, "")}|${clean(section).replace(/^section\s*/, "")}`;
+  return `${clean(school)}|${clean(className).replace(/^class\s*/, "")}|${sectionKey(section)}`;
+}
+function sectionKey(value) {
+  const section = clean(value);
+  return /^(one section only|no section)$/.test(section) ? "" : section.replace(/^section\s*/, "");
+}
+export function assignmentSectionCounts(counts, date, wave, school, className) {
+  for (const alias of schoolAliases(school)) {
+    const prefix = `${dateKey(date)}|${clean(wave)}|${countKey(alias, className, "")}`;
+    const matches = [...counts].filter(([key]) => key.startsWith(prefix))
+      .map(([key, count]) => ({ section: key.slice(prefix.length), count }));
+    if (matches.length) return matches;
+  }
+  return [];
 }
 function dateKey(value) {
   const text = String(value || "").trim();
@@ -31,7 +44,7 @@ function recordLocation(record, project) {
   return {
     school,
     className: clean(get("Class_Num") || parsed?.[1]).replace(/^class\s*/, ""),
-    section: clean(get("Section") || parsed?.[2]).replace(/^section\s*/, ""),
+    section: sectionKey(get("Section") || parsed?.[2]),
   };
 }
 
@@ -49,7 +62,7 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
         const location = recordLocation(record, project);
         return schoolMatches(location.school, row.school)
           && location.className === clean(row.class)
-          && location.section === clean(row.section);
+          && location.section === sectionKey(row.section);
       }).map((record) => clean(record.serial_no)));
       serials.forEach((serial) => fileSerials.add(serial));
       if (file.manual_total == null && expectedCounts) {

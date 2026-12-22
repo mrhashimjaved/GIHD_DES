@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>NSMHP quality control</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=assignments">
-  <link rel="stylesheet" href="portal-sidebar.css?v=portal-nav">
+  <link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to dashboard</a>
@@ -18,7 +18,7 @@
           <h1>NSMHP quality control</h1>
           <p class="fresh" id="freshness" data-state="loading">Waiting for data</p>
         </div>
-        <div class="user">
+        <div class="user" hidden>
           <span id="qcUser"></span>
           <button class="btn" id="logoutBtn" type="button">Sign out</button>
         </div>
@@ -78,7 +78,7 @@
       <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js?v=assignments"></script>
-  <script type="module" src="js/portal-sidebar.js?v=portal-nav"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=save-focus"></script>
+  <script type="module" src="js/portal-sidebar.js?v=header-cleanup"></script>
 </body>
 </html>

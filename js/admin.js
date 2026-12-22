@@ -1,5 +1,5 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js";
-import { initAssignments } from "./admin-assignments.js?v=assignments";
+import { initAssignments } from "./admin-assignments.js?v=section-counts";
 
 const message = document.getElementById("message");
 const body = document.getElementById("users");

@@ -72,17 +72,17 @@ begin
     if jsonb_typeof(entry) is distinct from 'object'
        or length(btrim(coalesce(entry->>'school', ''))) not between 1 and 150
        or coalesce(entry->>'class', '') not in ('6','7','8')
-       or length(btrim(coalesce(entry->>'section', ''))) not between 1 and 40 then
-      raise exception 'Each row needs a school, class 6–8 and section';
+       or length(btrim(coalesce(entry->>'section', ''))) > 40 then
+      raise exception 'Each row needs a school and class 6–8. Section is optional.';
     end if;
-    location_key := lower(btrim(entry->>'school')) || '|' || entry->>'class' || '|' || lower(btrim(entry->>'section'));
+    location_key := lower(btrim(entry->>'school')) || '|' || entry->>'class' || '|' || lower(btrim(coalesce(entry->>'section', '')));
     if location_key = any(seen) then raise exception 'A class and section is repeated in this file'; end if;
     if exists (
       select 1 from public.des_case_files f, jsonb_array_elements(f.sections) existing
       where f.project = selected_project and f.deo_id = assigned_deo and f.active
         and f.assessment_wave is not distinct from selected_wave
         and (file_id is null or f.id <> file_id)
-        and lower(btrim(existing->>'school')) || '|' || existing->>'class' || '|' || lower(btrim(existing->>'section')) = location_key
+        and lower(btrim(existing->>'school')) || '|' || existing->>'class' || '|' || lower(btrim(coalesce(existing->>'section', ''))) = location_key
     ) then raise exception 'This DEO already has an active file for that school, class and section'; end if;
     seen := array_append(seen, location_key);
   end loop;

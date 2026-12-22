@@ -1,5 +1,6 @@
 import { callPortal, PROJECTS } from "./auth.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
+import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=section-counts";
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -22,6 +23,34 @@ export function initAssignments(session) {
   let assignments = [];
   const schools = ASSIGNMENT_SCHOOLS;
   let editing = null;
+  let sheetRequest;
+  const sheetNotices = new WeakMap();
+
+  async function showSheetSections(row, notice) {
+    const school = row.querySelector(".assignment-school").value;
+    const className = row.querySelector(".assignment-class").value;
+    const key = {};
+    sheetNotices.set(row, key);
+    notice.hidden = project.value !== "nsmhp" || !school || !className || !date.value || !wave.value;
+    if (notice.hidden) return;
+    const selectedDate = date.value;
+    const selectedWave = wave.value;
+    notice.textContent = "Checking the private log sheet…";
+    try {
+      sheetRequest ??= loadAssignmentCounts("nsmhp").catch((error) => {
+        sheetRequest = undefined;
+        throw error;
+      });
+      const counts = await sheetRequest;
+      if (sheetNotices.get(row) !== key || !row.isConnected) return;
+      const matches = assignmentSectionCounts(counts, selectedDate, selectedWave, school, className);
+      notice.textContent = matches.length
+        ? `Log sheet · ${matches.map(({ section, count }) => `${section ? "Section " + section.toUpperCase() : "No separate section"}: ${count}`).join(" · ")}`
+        : "No separate class totals found for this date and wave. If the log combines classes, enter the file total manually.";
+    } catch {
+      if (sheetNotices.get(row) === key) notice.textContent = "Could not read the private log sheet. You can enter the file total manually.";
+    }
+  }
 
   project.replaceChildren(...Object.entries(PROJECTS).filter(([key]) => session.projects.includes(key))
     .map(([key, label]) => new Option(label, key)));
@@ -92,10 +121,17 @@ export function initAssignments(session) {
       const classSelect = document.createElement("select"); classSelect.className = "assignment-class"; classSelect.required = true;
       classSelect.append(new Option("Select class", ""), ...["6", "7", "8"].map((item) => new Option(item, item)));
       classSelect.value = value.class || "";
-      const section = document.createElement("input"); section.className = "assignment-section"; section.required = true;
-      section.maxLength = 40; section.value = value.section || ""; section.placeholder = "e.g. A";
-      row.append(title, field("School", school), field("Class", classSelect), field("Section", section));
+      const section = document.createElement("input"); section.className = "assignment-section";
+      section.maxLength = 40; section.value = value.section || ""; section.placeholder = "Leave blank if none";
+      const notice = document.createElement("p");
+      notice.className = "banner assignment-sheet-notice";
+      notice.setAttribute("role", "status");
+      row.append(title, field("School", school), field("Class", classSelect), field("Section (optional)", section), notice);
       rows.append(row);
+      for (const control of [school, classSelect]) {
+        control.addEventListener("change", () => showSheetSections(row, notice));
+      }
+      showSheetSections(row, notice);
     }
   }
   function readRows() {
@@ -106,6 +142,11 @@ export function initAssignments(session) {
     }));
   }
   count.addEventListener("input", () => renderRows());
+  for (const control of [date, wave]) {
+    control.addEventListener("change", () => {
+      for (const row of rows.children) showSheetSections(row, row.querySelector(".assignment-sheet-notice"));
+    });
+  }
   project.addEventListener("change", () => { projectChanged(); form.hidden = true; load(); });
   document.getElementById("newAssignment").addEventListener("click", () => {
     editing = null; form.reset(); count.value = 1;
@@ -117,8 +158,8 @@ export function initAssignments(session) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const sections = readRows();
-    if (sections.some((item) => !item.school || !item.class || !item.section)) {
-      feedback.textContent = "Complete each school, class and section."; return;
+    if (sections.some((item) => !item.school || !item.class)) {
+      feedback.textContent = "Complete the school and class on each row."; return;
     }
     const button = form.querySelector('[type="submit"]'); button.disabled = true;
     feedback.textContent = "Saving assignment…";
@@ -156,7 +197,7 @@ export function initAssignments(session) {
         head.append(edit, archive);
       }
       const details = document.createElement("p"); details.className = "case-meta";
-      details.textContent = file.sections.map((item) => `${item.school} · Class ${item.class} · Section ${item.section}`).join("; ")
+      details.textContent = file.sections.map((item) => `${item.school} · Class ${item.class}${item.section ? ` · Section ${item.section}` : ""}`).join("; ")
         + (file.manual_total ? ` · Manual total: ${file.manual_total} cases` : " · Total from private sheet");
       card.append(head, details); list.append(card);
     }

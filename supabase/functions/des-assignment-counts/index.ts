@@ -54,8 +54,9 @@ function countRows(rows: string[][], tab: string) {
     const section = (row[sectionCol] || "").trim();
     const assessmentDate = (row[dateCol] || "").trim();
     const wave = (row[waveCol] || "").trim();
-    const count = Number((row[totalCol] || "").trim());
-    if (!school || !className || !section || !assessmentDate || !wave || !Number.isSafeInteger(count) || count < 0) continue;
+    const total = (row[totalCol] || "").trim();
+    const count = Number(total);
+    if (!school || !className || !assessmentDate || !wave || !total || !Number.isSafeInteger(count) || count < 0) continue;
     const key = [school, className, section, assessmentDate, wave].map(normalize).join("|");
     const item = counts.get(key) || { school, className, section, assessmentDate, wave, count: 0 };
     item.count += count;
