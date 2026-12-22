@@ -17,9 +17,15 @@ export function assignmentSectionCounts(counts, school, className) {
   for (const alias of schoolAliases(school)) {
     const prefix = `${countKey(alias, className, "")}`;
     const matches = [...counts].filter(([key]) => key.startsWith(prefix))
-      .map(([key, value]) => Array.isArray(value)
-        ? { section: key.slice(prefix.length), count: null, totals: value }
-        : { section: key.slice(prefix.length), count: value });
+      .map(([key, sourcesByTotal]) => {
+        const totals = [...sourcesByTotal.keys()].sort((a, b) => a - b);
+        return {
+          section: key.slice(prefix.length),
+          count: totals.length === 1 ? totals[0] : null,
+          totals: totals.length > 1 ? totals : undefined,
+          sourcesByTotal,
+        };
+      });
     if (matches.length) return matches;
   }
   return [];
@@ -91,13 +97,14 @@ export async function loadAssignmentCounts(project) {
   const result = new Map();
   for (const row of counts) {
     for (const school of schoolAliases(row.school)) {
-      const key = `${countKey(school, row.className, row.section)}`;
+      const key = countKey(school, row.className, row.section);
       const count = Number(row.count);
-      if (!result.has(key)) result.set(key, count);
-      else {
-        const previous = result.get(key);
-        const totals = Array.isArray(previous) ? previous : [previous];
-        if (!totals.includes(count)) result.set(key, [...totals, count].sort((a, b) => a - b));
+      if (!result.has(key)) result.set(key, new Map());
+      const totals = result.get(key);
+      if (!totals.has(count)) totals.set(count, []);
+      if (row.tab && Array.isArray(row.sheetRows) && row.sheetRows.length) {
+        const label = row.sheetRows.length === 1 ? "row" : "rows";
+        totals.get(count).push(`${row.tab} ${label} ${row.sheetRows.join(", ")}`);
       }
     }
   }

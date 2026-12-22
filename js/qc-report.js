@@ -1,4 +1,4 @@
-import { assignmentProgress, scopedAssignments } from "./assignment-progress.js?v=assignment-stream";
+import { assignmentProgress, scopedAssignments } from "./assignment-progress.js?v=sheet-rows";
 
 export function initQcReportTabs() {
   const review = document.getElementById("review");

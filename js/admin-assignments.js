@@ -1,6 +1,6 @@
 import { callPortal, PROJECTS } from "./auth.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
-import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=assignment-stream";
+import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=sheet-rows";
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -53,10 +53,14 @@ export function initAssignments(session) {
       const title = document.createElement("strong");
       title.textContent = heading;
       const list = document.createElement("ul");
-      for (const { section, count, totals } of matches.sort((a, b) => a.section.localeCompare(b.section))) {
+      for (const { section, count, totals, sourcesByTotal } of matches.sort((a, b) => a.section.localeCompare(b.section))) {
         const item = document.createElement("li");
         const label = section ? "Section " + section.toUpperCase() : "Unnamed section";
-        item.textContent = `${label}: ${totals ? totals.join(" or ") : count}`;
+        const values = (totals || [count]).map((value) => {
+          const sources = [...new Set(sourcesByTotal.get(value))];
+          return sources.length ? `${value} (${sources.join("; ")})` : String(value);
+        });
+        item.textContent = `${label}: ${values.join(" or ")}`;
         list.append(item);
       }
       notice.replaceChildren(title, list);

@@ -47,8 +47,8 @@ function countRows(rows: string[][], tab: string) {
   if ([schoolCol, classCol, sectionCol, totalCol, dateCol, waveCol].some((index) => index < 0)) {
     throw new Error(`${tab} needs school, class, section, assessment date/type and total assessments columns`);
   }
-  const counts = new Map<string, { school: string; className: string; section: string; assessmentDate: string; wave: string; count: number }>();
-  for (const row of rows.slice(1)) {
+  const counts = new Map<string, { school: string; className: string; section: string; assessmentDate: string; wave: string; count: number; tab: string; sheetRows: number[] }>();
+  for (const [index, row] of rows.slice(1).entries()) {
     const school = (row[schoolCol] || "").trim();
     const className = (row[classCol] || "").trim();
     const section = (row[sectionCol] || "").trim();
@@ -58,8 +58,9 @@ function countRows(rows: string[][], tab: string) {
     const count = Number(total);
     if (!school || !className || !assessmentDate || !wave || !total || !Number.isSafeInteger(count) || count < 0) continue;
     const key = [school, className, section, assessmentDate, wave].map(normalize).join("|");
-    const item = counts.get(key) || { school, className, section, assessmentDate, wave, count: 0 };
+    const item = counts.get(key) || { school, className, section, assessmentDate, wave, count: 0, tab, sheetRows: [] };
     item.count += count;
+    item.sheetRows.push(index + 2);
     counts.set(key, item);
   }
   return [...counts.values()];
