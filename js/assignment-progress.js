@@ -17,7 +17,9 @@ export function assignmentSectionCounts(counts, school, className) {
   for (const alias of schoolAliases(school)) {
     const prefix = `${countKey(alias, className, "")}`;
     const matches = [...counts].filter(([key]) => key.startsWith(prefix))
-      .map(([key, count]) => ({ section: key.slice(prefix.length), count }));
+      .map(([key, value]) => Array.isArray(value)
+        ? { section: key.slice(prefix.length), count: null, totals: value }
+        : { section: key.slice(prefix.length), count: value });
     if (matches.length) return matches;
   }
   return [];
@@ -52,6 +54,7 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
     for (const row of file.sections) {
       const serials = new Set(entries.filter((record) => {
         if (record.deo_id !== file.deo_id) return false;
+        if (file.assigned_stream && record.stream !== file.assigned_stream) return false;
         if (project === "nsmhp" && file.assessment_wave && record.wave !== (file.assessment_wave === "Pre" ? "t0" : "t1")) return false;
         const location = recordLocation(record, project);
         return schoolMatches(location.school, row.school)
@@ -91,7 +94,11 @@ export async function loadAssignmentCounts(project) {
       const key = `${countKey(school, row.className, row.section)}`;
       const count = Number(row.count);
       if (!result.has(key)) result.set(key, count);
-      else if (result.get(key) !== count) result.set(key, null);
+      else {
+        const previous = result.get(key);
+        const totals = Array.isArray(previous) ? previous : [previous];
+        if (!totals.includes(count)) result.set(key, [...totals, count].sort((a, b) => a - b));
+      }
     }
   }
   return result;

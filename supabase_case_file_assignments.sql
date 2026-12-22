@@ -17,13 +17,15 @@ create table if not exists public.des_case_files (
 create index if not exists des_case_files_project_date_idx on public.des_case_files (project, assigned_date desc);
 alter table public.des_case_files add column if not exists assessment_wave text check (assessment_wave in ('Pre', 'Post'));
 alter table public.des_case_files add column if not exists manual_total integer check (manual_total between 1 and 100000);
+alter table public.des_case_files add column if not exists assigned_stream text check (assigned_stream in ('A', 'B'));
 alter table public.des_case_files enable row level security;
 revoke all on public.des_case_files from public, anon, authenticated;
 
-create or replace function public.des_case_file_list(selected_project text)
+drop function if exists public.des_case_file_list(text);
+create function public.des_case_file_list(selected_project text)
 returns table (id uuid, project text, assigned_date date, assessment_wave text,
   deo_id uuid, deo_name text, sections jsonb, manual_total integer,
-  active boolean, created_at timestamptz, updated_at timestamptz)
+  active boolean, created_at timestamptz, updated_at timestamptz, assigned_stream text)
 language plpgsql stable security definer set search_path = public, extensions, pg_temp as $$
 begin
   if selected_project not in ('gihd', 'nsmhp') or
@@ -31,14 +33,14 @@ begin
     raise exception 'QC or Admin project access required' using errcode = '42501';
   end if;
   return query select f.id, f.project, f.assigned_date, f.assessment_wave, f.deo_id, u.name,
-    f.sections, f.manual_total, f.active, f.created_at, f.updated_at
+    f.sections, f.manual_total, f.active, f.created_at, f.updated_at, f.assigned_stream
   from public.des_case_files f join public.users u on u.id = f.deo_id
   where f.project = selected_project order by f.assigned_date desc, f.created_at desc;
 end $$;
 
 create or replace function public.des_case_file_save(file_id uuid, selected_project text,
   assignment_date date, assigned_deo uuid, assignment_sections jsonb,
-  selected_wave text, total_override integer)
+  selected_wave text, total_override integer, selected_stream text)
 returns uuid language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare
   result_id uuid;
@@ -54,6 +56,9 @@ begin
     select 1 from public.users u where u.id = assigned_deo and u.active
       and u.role = 'DEO' and selected_project = any(u.projects)) then
     raise exception 'Choose a date and an active DEO assigned to this project';
+  end if;
+  if coalesce(selected_stream, '') not in ('A', 'B') then
+    raise exception 'Choose Stream A or Stream B';
   end if;
   if selected_project = 'nsmhp' and coalesce(selected_wave, '') not in ('Pre', 'Post') then
     raise exception 'Choose Pre or Post for an NSMHP file';
@@ -81,19 +86,20 @@ begin
       select 1 from public.des_case_files f, jsonb_array_elements(f.sections) existing
       where f.project = selected_project and f.deo_id = assigned_deo and f.active
         and f.assessment_wave is not distinct from selected_wave
+        and (f.assigned_stream is null or f.assigned_stream = selected_stream)
         and (file_id is null or f.id <> file_id)
         and lower(btrim(existing->>'school')) || '|' || existing->>'class' || '|' || lower(btrim(coalesce(existing->>'section', ''))) = location_key
     ) then raise exception 'This DEO already has an active file for that school, class and section'; end if;
     seen := array_append(seen, location_key);
   end loop;
   if file_id is null then
-    insert into public.des_case_files(project, assigned_date, assessment_wave, deo_id, sections, manual_total)
-    values (selected_project, assignment_date, selected_wave, assigned_deo, assignment_sections, total_override)
+    insert into public.des_case_files(project, assigned_date, assessment_wave, deo_id, sections, manual_total, assigned_stream)
+    values (selected_project, assignment_date, selected_wave, assigned_deo, assignment_sections, total_override, selected_stream)
     returning id into result_id;
   else
     update public.des_case_files f set assigned_date = assignment_date, deo_id = assigned_deo,
       assessment_wave = selected_wave, sections = assignment_sections,
-      manual_total = total_override, updated_at = now()
+      manual_total = total_override, assigned_stream = selected_stream, updated_at = now()
     where f.id = file_id and f.project = selected_project and f.active returning f.id into result_id;
     if result_id is null then raise exception 'Active case file not found'; end if;
   end if;
@@ -113,10 +119,10 @@ begin
 end $$;
 
 revoke all on function public.des_case_file_list(text),
-  public.des_case_file_save(uuid,text,date,uuid,jsonb,text,integer),
+  public.des_case_file_save(uuid,text,date,uuid,jsonb,text,integer,text),
   public.des_case_file_archive(uuid,text) from public, anon, authenticated;
 grant execute on function public.des_case_file_list(text),
-  public.des_case_file_save(uuid,text,date,uuid,jsonb,text,integer),
+  public.des_case_file_save(uuid,text,date,uuid,jsonb,text,integer,text),
   public.des_case_file_archive(uuid,text) to anon;
 notify pgrst, 'reload schema';
 commit;

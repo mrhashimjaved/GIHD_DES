@@ -6,8 +6,8 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=school-class-counts?v=assignments";
-import { loadAssignmentCounts } from "./assignment-progress.js?v=school-class-counts";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignment-stream";
+import { loadAssignmentCounts } from "./assignment-progress.js?v=assignment-stream";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 

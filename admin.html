@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=assignments">
-  <link rel="stylesheet" href="admin.css?v=section-counts">
+  <link rel="stylesheet" href="admin.css?v=assignment-stream">
   <link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
 </head>
 <body>
@@ -66,7 +66,16 @@
           <label>File date <input id="assignmentDate" type="date" required></label>
           <label>DEO <select id="assignmentDeo" required></select></label>
           <label>Number of class/section rows <input id="assignmentCount" type="number" min="1" max="20" value="1" required></label>
-          <label id="assignmentWaveField">Assessment wave <select id="assignmentWave"><option value="">Select Pre or Post</option><option value="Pre">Pre</option><option value="Post">Post</option></select></label>
+          <fieldset class="assignment-picker" id="assignmentWaveField">
+            <legend>Assessment wave</legend>
+            <label><input type="radio" name="assignmentWave" value="Pre"><span>Pre</span></label>
+            <label><input type="radio" name="assignmentWave" value="Post"><span>Post</span></label>
+          </fieldset>
+          <fieldset class="assignment-picker">
+            <legend>Stream</legend>
+            <label><input type="radio" name="assignmentStream" value="A" required><span>Stream A</span></label>
+            <label><input type="radio" name="assignmentStream" value="B" required><span>Stream B</span></label>
+          </fieldset>
           <label>Manual total cases <input id="assignmentManualTotal" type="number" min="1" max="100000" placeholder="Use when sheet cannot identify the file"></label>
         </div>
         <p class="case-meta">The log is matched by school, class and section. For combined classes or conflicting log totals, enter the total cases for the whole file. This overrides the sheet lookup. GIHD files need a manual total because no GIHD sheet is linked.</p>
@@ -78,7 +87,7 @@
       <div id="assignmentList"></div>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=school-class-counts"></script>
+  <script type="module" src="js/admin.js?v=assignment-stream"></script>
   <script type="module" src="js/portal-sidebar.js?v=header-cleanup"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { callPortal, PROJECTS } from "./auth.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
-import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=school-class-counts";
+import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=assignment-stream";
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -16,7 +16,8 @@ export function initAssignments(session) {
   const feedback = document.getElementById("assignmentMessage");
   const list = document.getElementById("assignmentList");
   const date = document.getElementById("assignmentDate");
-  const wave = document.getElementById("assignmentWave");
+  const wave = form.elements.assignmentWave;
+  const stream = form.elements.assignmentStream;
   const waveField = document.getElementById("assignmentWaveField");
   const manualTotal = document.getElementById("assignmentManualTotal");
   let accounts = [];
@@ -45,12 +46,23 @@ export function initAssignments(session) {
       const named = matches.filter(({ section }) => section);
       const heading = named.length > 1 ? "Multiple sections in the log sheet"
         : named.length === 1 ? "Section listed in the log sheet" : "Only one section in the log sheet";
-      notice.textContent = matches.length
-        ? `${heading} · ${matches.map(({ section, count }) => {
-          const label = section ? "Section " + section.toUpperCase() : "Unnamed section";
-          return `${label}: ${count ?? "different totals in the log; enter the file total manually"}`;
-        }).join(" · ")}`
-        : "No separate totals found for this school and class. If the log combines classes, enter the file total manually.";
+      if (!matches.length) {
+        notice.textContent = "No separate totals found for this school and class. If the log combines classes, enter the file total manually.";
+        return;
+      }
+      const title = document.createElement("strong");
+      title.textContent = heading;
+      const list = document.createElement("ul");
+      for (const { section, count, totals } of matches.sort((a, b) => a.section.localeCompare(b.section))) {
+        const item = document.createElement("li");
+        const label = section ? "Section " + section.toUpperCase() : "Unnamed section";
+        item.textContent = `${label}: ${totals ? totals.join(" or ") : count}`;
+        list.append(item);
+      }
+      notice.replaceChildren(title, list);
+      if (matches.some(({ totals }) => totals)) {
+        notice.append("Where the log lists different totals for a section, enter the file total manually.");
+      }
     } catch {
       if (sheetNotices.get(row) === key) notice.textContent = "Could not read the private log sheet. You can enter the file total manually.";
     }
@@ -73,7 +85,8 @@ export function initAssignments(session) {
   }
   function projectChanged() {
     waveField.hidden = project.value !== "nsmhp";
-    wave.required = !waveField.hidden;
+    waveField.disabled = waveField.hidden;
+    for (const option of wave) option.required = !waveField.hidden;
     manualTotal.required = project.value === "gihd";
     if (waveField.hidden) wave.value = "";
   }
@@ -127,7 +140,7 @@ export function initAssignments(session) {
       classSelect.value = value.class || "";
       const section = document.createElement("input"); section.className = "assignment-section";
       section.maxLength = 40; section.value = value.section || ""; section.placeholder = "Leave blank if none";
-      const notice = document.createElement("p");
+      const notice = document.createElement("div");
       notice.className = "banner assignment-sheet-notice";
       notice.setAttribute("role", "status");
       row.append(title, field("School", school), field("Class", classSelect), field("Section (optional)", section), notice);
@@ -165,7 +178,7 @@ export function initAssignments(session) {
     try {
       await callPortal("des_case_file_save", { file_id: editing, selected_project: project.value,
         assignment_date: date.value, assigned_deo: deo.value, assignment_sections: sections,
-        selected_wave: wave.value || null, total_override: manualTotal.value ? Number(manualTotal.value) : null });
+        selected_wave: wave.value || null, selected_stream: stream.value, total_override: manualTotal.value ? Number(manualTotal.value) : null });
       feedback.textContent = "Assignment saved."; form.hidden = true; await load();
     } catch (error) { feedback.textContent = error.message; }
     finally { button.disabled = false; }
@@ -176,13 +189,15 @@ export function initAssignments(session) {
       const card = document.createElement("article"); card.className = "assignment-file";
       const head = document.createElement("div"); head.className = "assignment-file-head";
       const summary = document.createElement("strong");
-      summary.textContent = `${file.deo_name} · ${file.assigned_date}${file.assessment_wave ? ` · ${file.assessment_wave}` : ""} · ${file.sections.length} class/section ${file.sections.length === 1 ? "row" : "rows"}${file.active ? "" : " · Archived"}`;
+      summary.textContent = `${file.deo_name} · ${file.assigned_date}${file.assessment_wave ? ` · ${file.assessment_wave}` : ""}${file.assigned_stream ? ` · Stream ${file.assigned_stream}` : ""} · ${file.sections.length} class/section ${file.sections.length === 1 ? "row" : "rows"}${file.active ? "" : " · Archived"}`;
       head.append(summary);
       if (file.active) {
         const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn"; edit.textContent = "Edit";
         edit.addEventListener("click", () => {
-          editing = file.id; date.value = file.assigned_date; deo.value = file.deo_id;
-          wave.value = file.assessment_wave || ""; manualTotal.value = file.manual_total || "";
+          editing = file.id;
+          form.reset();
+          date.value = file.assigned_date; deo.value = file.deo_id;
+          wave.value = file.assessment_wave || ""; stream.value = file.assigned_stream || ""; manualTotal.value = file.manual_total || "";
           count.value = file.sections.length; document.getElementById("assignmentFormTitle").textContent = "Edit case file";
           renderRows(file.sections); form.hidden = false; form.scrollIntoView({ block: "nearest" });
         });

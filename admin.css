@@ -11,6 +11,15 @@
 .assignment-row { margin-top: 10px; padding: 12px; border: 1px solid var(--hair); border-radius: 12px; }
 .assignment-row strong { grid-column: 1 / -1; }
 .assignment-sheet-notice { grid-column: 1 / -1; margin: 0; }
+.assignment-sheet-notice ul { margin: 4px 0; padding-inline-start: 1.25rem; }
+.assignment-picker { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.assignment-picker[hidden] { display: none; }
+.assignment-picker legend { margin-bottom: 4px; padding: 0; font-size: 14px; font-weight: 600; }
+.assignment-picker label { position: relative; cursor: pointer; }
+.assignment-fields .assignment-picker input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
+.assignment-picker span { display: grid; place-items: center; min-height: 38px; padding: 6px 14px; border: 1px solid var(--hair); border-radius: 9px; color: var(--accent-ink); }
+.assignment-picker input:checked + span { background: var(--accent-ink); color: var(--surface); border-color: var(--accent-ink); }
+.assignment-picker input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .assignment-fields label, .assignment-row label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
 .assignment-toolbar select, .assignment-fields input, .assignment-fields select, .assignment-row input, .assignment-row select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); color: var(--ink); }
 .assignment-toolbar select { width: auto; min-width: 150px; }
