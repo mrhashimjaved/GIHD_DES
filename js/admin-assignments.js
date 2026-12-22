@@ -31,6 +31,7 @@ export function initAssignments(session) {
   const scheduleRows = document.getElementById("scheduleRows");
   const scheduleView = "#assignments-schedule";
   let scheduleRequest = 0;
+  let assignmentRequest = 0;
   scheduleDate.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
   scheduleDate.addEventListener("change", loadSchedule);
   let accounts = [];
@@ -123,7 +124,6 @@ export function initAssignments(session) {
   }
   if (!getProject()) {
     status.textContent = "No project is assigned to this Admin account.";
-    document.getElementById("newAssignment").disabled = true;
   }
 
   function show() {
@@ -192,20 +192,23 @@ export function initAssignments(session) {
   async function load() {
     const selectedProject = getProject();
     if (!selectedProject) return;
+    const request = ++assignmentRequest;
     status.textContent = "Loading assignments…";
     try {
       const [allUsers, files] = await Promise.all([
         callPortal("des_admin_users"),
         callPortal("des_case_file_list", { selected_project: selectedProject }),
       ]);
-      if (getProject() !== selectedProject) return;
+      if (request !== assignmentRequest || getProject() !== selectedProject) return;
       accounts = allUsers.filter((user) => user.active && user.role === "DEO" && user.projects.includes(selectedProject));
       assignments = files;
+      const selectedDeo = deo.value;
       deo.replaceChildren(new Option("Select DEO", ""), ...accounts.map((user) => new Option(user.name, user.id)));
+      if (accounts.some((user) => user.id === selectedDeo)) deo.value = selectedDeo;
       renderList();
-      if (!form.hidden) renderRows();
       status.textContent = `${files.filter((file) => file.active).length} active case files`;
     } catch (error) {
+      if (request !== assignmentRequest) return;
       status.textContent = error.code === "PGRST202" || error.code === "42P01"
         ? "Case-file assignments need the Supabase assignment migration."
         : error.message;
@@ -259,17 +262,22 @@ export function initAssignments(session) {
     for (const row of rows.children) showSheetSections(row, row.querySelector(".assignment-sheet-notice"));
   });
   count.addEventListener("input", () => renderRows());
-  project.addEventListener("change", () => {
+  project.addEventListener("click", (event) => {
+    if (!event.target.matches('input[name="assignmentProject"]')) return;
+    if (form.querySelector('[type="submit"]').disabled) {
+      event.preventDefault();
+      return;
+    }
     projectChanged();
-    form.hidden = true;
+    clearAutomaticTotal();
+    feedback.textContent = "";
     list.replaceChildren();
-    load();
-  });
-  document.getElementById("newAssignment").addEventListener("click", () => {
+    deo.replaceChildren(new Option("Select DEO", ""));
     editing = null; form.reset(); count.value = 1;
-    date.value = new Date().toLocaleDateString("en-CA");
+    date.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
     document.getElementById("assignmentFormTitle").textContent = "Assign a case file";
     renderRows([]); form.hidden = false; form.scrollIntoView({ block: "nearest" });
+    load();
   });
   document.getElementById("cancelAssignment").addEventListener("click", () => { form.hidden = true; feedback.textContent = ""; });
   form.addEventListener("submit", async (event) => {
