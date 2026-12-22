@@ -22,7 +22,7 @@ function currentItem() {
 function canSee(item, session) {
   const admin = ["Admin", "Super User"].includes(session.role);
   if (["assignments", "export", "users"].includes(item)) return admin;
-  if (item === "verification") return ["QC", "Super User"].includes(session.role);
+  if (item === "verification") return admin || session.role === "QC";
   return true;
 }
 
@@ -66,7 +66,13 @@ async function init() {
     const link = (id === "entry" && document.getElementById("backToProjects")) || document.createElement("a");
     link.hidden = false;
     link.classList.remove("btn");
-    link.href = id === "overview" && session.role === "DEO" ? "select.html?view=overview" : id === "verification" && sessionStorage.getItem("project") === "gihd" ? "qc.html#review" : id === "verification" && sessionStorage.getItem("project") === "nsmhp" ? "nsmhp-qc.html#review" : href;
+    link.href = href;
+    if (id === "overview" && session.role === "DEO") link.href = "select.html?view=overview";
+    if (id === "verification" && session.projects.length === 1) {
+      const [project] = session.projects;
+      if (project === "gihd") link.href = "qc.html#review";
+      if (project === "nsmhp") link.href = "nsmhp-qc.html#review";
+    }
     link.dataset.nav = id;
     link.title = label;
     link.setAttribute("aria-label", label);
