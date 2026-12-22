@@ -23,3 +23,43 @@ td label, td button:not([hidden]) { display: inline-block; margin: 3px 8px 3px 0
 #addUserForm p { margin: 0; font-size: .9rem; }
 #addUserForm button { justify-self: start; }
 #addUserMessage:empty { display: none; }
+
+.sign-in-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: clamp(12px, 3vw, 36px);
+  background: #eaf0f5;
+  font-family: "Public Sans", system-ui, sans-serif;
+}
+.sign-in-page .login {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  width: min(100%, 68rem);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(15, 43, 77, .14);
+}
+.login-brand, .login-panel { padding: clamp(28px, 5vw, 64px); }
+.login-brand { background: #102b4d; color: #fff; }
+.login-brand img { display: block; object-fit: contain; }
+.login-brand p { max-width: 22ch; margin: 24px 0; font-size: 1.4rem; font-weight: 650; }
+.login-brand h1 { margin: 0; padding-top: 22px; border-top: 1px solid #ffffff36; font-size: 1.2rem; }
+.login-panel h2 { margin: 0; font-size: 1.65rem; }
+.login-panel p { margin: 4px 0 24px; color: #536880; }
+.login-panel label { font-size: .9rem; font-weight: 650; }
+.login-panel input, .login-panel button { min-height: 48px; border-radius: 7px; }
+.login-panel input { border-color: #b6c4d3; }
+.login-panel button { width: 100%; margin-top: 6px; background: #194783; font-weight: 650; }
+.login-panel :focus-visible { outline: 3px solid #477cbc; outline-offset: 3px; }
+.login-panel .login-help { margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #e3eaf2; font-size: .875rem; }
+@media (max-width: 650px) {
+  .sign-in-page .login { grid-template-columns: 1fr; }
+  .login-brand, .login-panel { padding: 22px; }
+  .login-brand img { width: 48px; height: 48px; }
+  .login-brand p { margin: 12px 0; }
+  .login-brand h1 { padding-top: 12px; }
+}

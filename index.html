@@ -4,12 +4,19 @@
   <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | GIHD Data Entry</title>
-  <link rel="stylesheet" href="portal.css">
+  <title>Sign in | GIHD Data Entry System (GIHD-DES)</title>
+  <link rel="stylesheet" href="portal.css?v=des-sign-in">
 </head>
-<body>
+<body class="sign-in-page">
   <main class="login">
-    <h1>GIHD Data Entry</h1>
+    <header class="login-brand">
+      <img src="gihd-favicon-transparent.png" alt="" width="72" height="72">
+      <p>Global Institute of Human Development</p>
+      <h1>GIHD Data Entry System (GIHD-DES)</h1>
+    </header>
+    <section class="login-panel" aria-labelledby="signInTitle">
+    <h2 id="signInTitle">Sign in</h2>
+    <p>Use your GIHD-DES name and password.</p>
     <form id="loginForm">
       <label for="name">Name</label>
       <input id="name" name="username" autocomplete="username" required>
@@ -18,6 +25,8 @@
       <button type="submit">Sign in</button>
       <p id="message" role="status"></p>
     </form>
+    <p class="login-help">Need help signing in? Contact the GIHD IT team.</p>
+    </section>
   </main>
   <script type="module" src="js/login.js?v=back"></script>
 </body>
