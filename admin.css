@@ -19,7 +19,7 @@
 .assignment-picker[hidden] { display: none; }
 .assignment-picker legend { margin-bottom: 4px; padding: 0; font-size: 14px; font-weight: 600; }
 .assignment-picker label { position: relative; cursor: pointer; }
-.assignment-fields .assignment-picker input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
+.assignment-picker input[type="radio"] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .assignment-picker span { display: grid; place-items: center; min-height: 38px; padding: 6px 14px; border: 1px solid var(--hair); border-radius: 9px; color: var(--accent-ink); }
 .assignment-picker input:checked + span { background: var(--accent-ink); color: var(--surface); border-color: var(--accent-ink); }
 .assignment-picker input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }

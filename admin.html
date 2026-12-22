@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=assignments">
-  <link rel="stylesheet" href="admin.css?v=daily-schedule">
+  <link rel="stylesheet" href="admin.css?v=project-buttons">
   <link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
 </head>
 <body>
@@ -62,7 +62,9 @@
       <div id="assignmentEditor">
       <p class="case-meta">Assign a dated file to a DEO. Add one row for each class and section. Expected case counts will come from the read-only Google Form sheet.</p>
       <div class="assignment-toolbar">
-        <label for="assignmentProject">Project</label><select id="assignmentProject"><option value="gihd">GIHD</option><option value="nsmhp">NSMHP</option></select>
+        <fieldset class="assignment-picker" id="assignmentProject">
+          <legend>Project</legend>
+        </fieldset>
         <button class="btn primary" id="newAssignment" type="button">Assign a file</button>
       </div>
       <form id="assignmentForm" hidden>
@@ -85,7 +87,7 @@
             <small id="assignmentTotalSource" hidden>Filled from Students Present.</small>
           </label>
         </div>
-        <p class="case-meta">Log totals use the Students Present column for the selected Pre or Post value in Assessment type, matched by school, class and section. For combined classes or conflicting log totals, enter the total cases for the whole file. This overrides the sheet lookup. GIHD files need a manual total because no GIHD sheet is linked.</p>
+        <p class="case-meta">Log totals use the Students Present column for the selected Pre or Post value in Assessment type, matched by school, class and section. For combined classes or conflicting log totals, enter the total cases for the whole file. This overrides the sheet lookup. Usual Imp. files need a manual total because no sheet is linked for that project.</p>
         <div id="assignmentRows"></div>
         <div class="assignment-actions"><button class="btn primary" type="submit">Save assignment</button><button class="btn" id="cancelAssignment" type="button">Cancel</button></div>
         <p id="assignmentMessage" role="status"></p>
@@ -109,7 +111,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=single-section-total"></script>
+  <script type="module" src="js/admin.js?v=project-buttons"></script>
   <script type="module" src="js/portal-sidebar.js?v=daily-schedule"></script>
 </body>
 </html>

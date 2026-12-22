@@ -1,6 +1,8 @@
-import { callPortal, PROJECTS } from "./auth.js";
+import { callPortal } from "./auth.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
+
+const PROJECTS = { gihd: "Usual Imp.", nsmhp: "NSMHP" };
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -8,6 +10,7 @@ export function initAssignments(session) {
   const usersTab = document.getElementById("usersTab");
   const assignmentsTab = document.getElementById("assignmentsTab");
   const project = document.getElementById("assignmentProject");
+  const getProject = () => project.querySelector("input:checked")?.value || "";
   const deo = document.getElementById("assignmentDeo");
   const count = document.getElementById("assignmentCount");
   const rows = document.getElementById("assignmentRows");
@@ -56,7 +59,7 @@ export function initAssignments(session) {
     const selectedWave = wave.value;
     const key = {};
     sheetNotices.set(row, key);
-    notice.hidden = project.value !== "nsmhp" || !school || !className || !selectedWave;
+    notice.hidden = getProject() !== "nsmhp" || !school || !className || !selectedWave;
     if (notice.hidden) return;
     notice.textContent = "Checking the private log sheet…";
     try {
@@ -105,9 +108,20 @@ export function initAssignments(session) {
     }
   }
 
-  project.replaceChildren(...Object.entries(PROJECTS).filter(([key]) => session.projects.includes(key))
-    .map(([key, label]) => new Option(label, key)));
-  if (!project.options.length) {
+  for (const [key, name] of Object.entries(PROJECTS)) {
+    if (!session.projects.includes(key)) continue;
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "assignmentProject";
+    radio.value = key;
+    radio.checked = !getProject();
+    const text = document.createElement("span");
+    text.textContent = name;
+    label.append(radio, text);
+    project.append(label);
+  }
+  if (!getProject()) {
     status.textContent = "No project is assigned to this Admin account.";
     document.getElementById("newAssignment").disabled = true;
   }
@@ -124,7 +138,7 @@ export function initAssignments(session) {
     usersTab?.setAttribute("aria-current", selected ? "false" : "page");
     assignmentsTab?.setAttribute("aria-current", selected ? "page" : "false");
     if (showingSchedule) loadSchedule();
-    else if (selected && project.value) load();
+    else if (selected && getProject()) load();
   }
 
   async function loadSchedule() {
@@ -165,10 +179,10 @@ export function initAssignments(session) {
     }
   }
   function projectChanged() {
-    waveField.hidden = project.value !== "nsmhp";
+    waveField.hidden = getProject() !== "nsmhp";
     waveField.disabled = waveField.hidden;
     for (const option of wave) option.required = !waveField.hidden;
-    manualTotal.required = project.value === "gihd";
+    manualTotal.required = getProject() === "gihd";
     if (waveField.hidden) wave.value = "";
   }
   projectChanged();
@@ -176,7 +190,7 @@ export function initAssignments(session) {
   show();
 
   async function load() {
-    const selectedProject = project.value;
+    const selectedProject = getProject();
     if (!selectedProject) return;
     status.textContent = "Loading assignments…";
     try {
@@ -184,7 +198,7 @@ export function initAssignments(session) {
         callPortal("des_admin_users"),
         callPortal("des_case_file_list", { selected_project: selectedProject }),
       ]);
-      if (project.value !== selectedProject) return;
+      if (getProject() !== selectedProject) return;
       accounts = allUsers.filter((user) => user.active && user.role === "DEO" && user.projects.includes(selectedProject));
       assignments = files;
       deo.replaceChildren(new Option("Select DEO", ""), ...accounts.map((user) => new Option(user.name, user.id)));
@@ -245,7 +259,12 @@ export function initAssignments(session) {
     for (const row of rows.children) showSheetSections(row, row.querySelector(".assignment-sheet-notice"));
   });
   count.addEventListener("input", () => renderRows());
-  project.addEventListener("change", () => { projectChanged(); form.hidden = true; load(); });
+  project.addEventListener("change", () => {
+    projectChanged();
+    form.hidden = true;
+    list.replaceChildren();
+    load();
+  });
   document.getElementById("newAssignment").addEventListener("click", () => {
     editing = null; form.reset(); count.value = 1;
     date.value = new Date().toLocaleDateString("en-CA");
@@ -262,7 +281,7 @@ export function initAssignments(session) {
     const button = form.querySelector('[type="submit"]'); button.disabled = true;
     feedback.textContent = "Saving assignment…";
     try {
-      await callPortal("des_case_file_save", { file_id: editing, selected_project: project.value,
+      await callPortal("des_case_file_save", { file_id: editing, selected_project: getProject(),
         assignment_date: date.value, assigned_deo: deo.value, assignment_sections: sections,
         selected_wave: wave.value || null, selected_stream: stream.value,
         total_override: !automaticTotal && manualTotal.value ? Number(manualTotal.value) : null });
@@ -293,7 +312,7 @@ export function initAssignments(session) {
         archive.addEventListener("click", async () => {
           if (!confirm(`Archive the case file assigned to ${file.deo_name} on ${file.assigned_date}?`)) return;
           archive.disabled = true;
-          try { await callPortal("des_case_file_archive", { file_id: file.id, selected_project: project.value }); await load(); }
+          try { await callPortal("des_case_file_archive", { file_id: file.id, selected_project: getProject() }); await load(); }
           catch (error) { status.textContent = error.message; archive.disabled = false; }
         });
         head.append(edit, archive);
