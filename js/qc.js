@@ -182,8 +182,8 @@ function getStats() {
 
 function renderStats() {
   const stats = getStats();
-  const source = "GIHD Stream A and Stream B records";
-  const reviewed = "GIHD records and QC corrections";
+  const source = "Usual Imp. Stream A and Stream B records";
+  const reviewed = "Usual Imp. records and QC corrections";
   view.overview({
     target: "statsGrid",
     unit: "serials",

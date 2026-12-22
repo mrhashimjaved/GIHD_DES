@@ -1,8 +1,6 @@
-import { callPortal } from "./auth.js";
+import { callPortal, PROJECTS } from "./auth.js?v=usual-imp";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
-
-const PROJECTS = { gihd: "Usual Imp.", nsmhp: "NSMHP" };
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");

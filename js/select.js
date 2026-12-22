@@ -9,7 +9,7 @@ const PLACEHOLDER_PAGE = "placeholder.html";
 const CATEGORIES = [
   {
     id: "usual_mmf",
-    label: "Usual Implementation MM&F",
+    label: "Usual Imp. MM&F",
     instrument: "MMAPP + RCADS25",
     target: FORM_PAGE,
     available: true,
@@ -17,7 +17,7 @@ const CATEGORIES = [
   },
   {
     id: "usual_ease",
-    label: "Usual Implementation EASE",
+    label: "Usual Imp. EASE",
     instrument: "PSC35 + RCADS25",
     target: PLACEHOLDER_PAGE,
     available: false,

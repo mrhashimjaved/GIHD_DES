@@ -1,4 +1,4 @@
-import { callPortal, logout, PROJECTS, requireSession } from "./auth.js";
+import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { createQcView, statCard } from "./qc-view.js";
 
 const view = createQcView();
