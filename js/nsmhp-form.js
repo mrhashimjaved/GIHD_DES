@@ -1,5 +1,5 @@
 import { bindGrowingText } from "./growing-text.js";
-import { requireSession } from "./auth.js?v=voluntary";
+import { logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
@@ -32,6 +32,12 @@ function init() {
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
   const form = document.getElementById("entryForm");
   const clearButton = document.getElementById("clearBtn");
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    if (document.getElementById("submitBtn").disabled) return;
+    if ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "") &&
+        !confirm("Logout and discard the unsaved responses?")) return;
+    void logout();
+  });
   form.addEventListener("submit", submitRecord);
   document.getElementById("backToProjects").addEventListener("click", (event) => {
     if (document.getElementById("submitBtn").disabled) {

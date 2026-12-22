@@ -5,9 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Usual Imp. data entry</title>
-<link rel="stylesheet" href="qc-dashboard.css">
-<link rel="stylesheet" href="workspace-theme.css?v=stream-position">
-<link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
+<link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+<link rel="stylesheet" href="workspace-theme.css?v=shared-header">
+<link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 <style>
   :root {
     --surface2: var(--surface-2); --border: var(--hair);
@@ -17,9 +17,9 @@
     --mono: var(--font); --sans: var(--font);
   }
   /* APP */
-  .topbar{position:sticky;top:0;z-index:100;background:var(--hero);color:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;min-height:60px;flex-wrap:wrap;gap:8px;}
+  .page-heading{border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;min-height:60px;flex-wrap:wrap;gap:8px;}
   .topbar-left{display:flex;align-items:center;gap:16px;}
-  .topbar-brand{font-size:19px;font-weight:700;color:#fff;}
+  .topbar-brand{font-size:19px;font-weight:700;color:var(--ink);}
   .topbar-right{display:flex;align-items:center;gap:16px;}
   .deo-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:5px 14px 5px 8px;font-size:13px;}
   .deo-avatar{width:24px;height:24px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;}
@@ -78,7 +78,7 @@
   .clear-btn{background:none;border:1px solid var(--border);color:var(--text2);font-family:var(--sans);font-size:12px;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all .2s;}
   .clear-btn:hover{border-color:var(--warning);color:var(--warning);}
   .topbar-right,.topbar-left{flex-wrap:wrap;gap:8px;}
-  .topbar .btn{min-height:34px;}
+  .page-heading .btn{min-height:34px;}
   .deo-avatar,.section-num{color:var(--surface);background:var(--accent-ink);}
   .form-container .section-title::before{content:none;}
   .form-container .section-title{margin-bottom:0;}
@@ -87,7 +87,7 @@
   .btn-logout:hover{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4);}
   @media(max-width:520px){
     .form-container{padding-inline:12px;}
-    .topbar,.submit-bar{padding:8px 12px;}
+    .page-heading,.submit-bar{padding:8px 12px;}
     .submit-bar{flex-wrap:wrap;gap:8px;}
     .btn-submit{padding:9px 12px;}
     .section-body{padding:14px;}
@@ -572,7 +572,7 @@ const FORM_SECTIONS = [
 </div>
 
 <!-- TOPBAR -->
-<div class="topbar">
+<div class="page-heading">
   <div class="topbar-left">
     <p class="topbar-brand entry-project">Usual Imp. data entry</p>
     <h1 class="entry-stream" id="streamHeading" hidden></h1>
@@ -955,7 +955,6 @@ function showToast(msg, type) {
 // Ensures tabbing always keeps the focused field visible,
 // accounting for the sticky topbar and sticky submit bar.
 (function initTabScroll() {
-  const TOPBAR_H = 60;  // sticky topbar height
   const BOTTOM_H = 64;  // sticky submit bar height
   const PADDING  = 32;  // breathing room above/below
 
@@ -968,7 +967,7 @@ function showToast(msg, type) {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const rect      = el.getBoundingClientRect();
-        const safeTop   = TOPBAR_H + PADDING;
+        const safeTop   = (document.querySelector(".portal-header")?.offsetHeight ?? 0) + PADDING;
         const safeBot   = window.innerHeight - BOTTOM_H - PADDING;
 
         let delta = 0;
@@ -990,6 +989,6 @@ function showToast(msg, type) {
 </script>
 
 <!-- Google Apps Script is in the separate file: google_apps_script.gs -->
-<script type="module" src="js/portal-sidebar.js?v=deo-schedule"></script>
+<script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

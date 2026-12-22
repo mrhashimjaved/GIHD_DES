@@ -41,6 +41,8 @@ The repository includes `.nojekyll` so GitHub Pages serves the static files dire
 
 Text fields on both entry forms grow to fit wrapped text. Class and Section are entered separately.
 
+The shared header shows the signed-in name and role. Use **Logout** to end your session and return to sign-in. Update `js/portal-header.js` for header changes across all signed-in pages.
+
 Use **Back to projects** from an entry form, QC dashboard, progress page, or admin panel. The entry forms confirm before discarding responses. The NSMHP header has a **Clear form** button outside the entry Tab order. It resets the serial and responses for the current wave and stream.
 
 Stream B submissions require an existing Stream A entry. GIHD matches by serial, and NSMHP matches by serial, route and assessment wave. A blocked submission keeps the current form values on screen for retry. Apply [supabase_stream_b_requires_stream_a.sql](supabase_stream_b_requires_stream_a.sql) after the portal access migration to enforce the check in Supabase too.

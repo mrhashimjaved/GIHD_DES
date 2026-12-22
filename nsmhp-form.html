@@ -5,17 +5,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
-  <link rel="stylesheet" href="qc-dashboard.css?v=wave-tints">
-  <link rel="stylesheet" href="workspace-theme.css?v=stream-position">
-  <link rel="stylesheet" href="portal-sidebar.css?v=header-cleanup">
+  <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="workspace-theme.css?v=shared-header">
+  <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body class="nsmhp-entry">
-  <header class="topbar"><div class="wrap top-row">
+  <header class="page-heading"><div class="wrap top-row">
     <div class="brand">
       <p class="entry-project">NSMHP data entry</p>
       <h1 class="entry-stream" id="streamHeading" hidden></h1>
       <p class="entry-deo" id="deoName" hidden></p>
     </div>
+    <button class="btn" id="logoutBtn" type="button" hidden>Logout</button>
   </div></header>
   <main class="wrap">
     <div class="page-tools"><button type="button" class="btn" id="clearBtn" tabindex="-1" disabled>Clear form</button></div>
@@ -41,7 +42,7 @@
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=submit-message"></script>
-  <script type="module" src="js/portal-sidebar.js?v=deo-schedule"></script>
+  <script type="module" src="js/nsmhp-form.js?v=header-logout"></script>
+  <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

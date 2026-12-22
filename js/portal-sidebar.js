@@ -1,4 +1,5 @@
-import { getSession, logout } from "./auth.js";
+import { getSession } from "./auth.js";
+import { renderPortalHeader } from "./portal-header.js";
 
 const ITEMS = [
   ["overview", "Overview", "progress.html", "▦"],
@@ -110,18 +111,16 @@ async function init() {
   password.classList.remove("btn");
   password.href = "change-password.html";
   password.textContent = "Change password";
-  const signOut = document.querySelector(".topbar #logoutBtn, .topbar .btn-logout") || document.createElement("button");
-  if (!signOut.isConnected) signOut.addEventListener("click", logout);
-  signOut.hidden = false;
-  signOut.classList.remove("btn", "btn-logout");
+  const pageLogout = document.querySelector(".page-heading #logoutBtn, .page-heading .btn-logout");
+  const logoutButton = renderPortalHeader(session, pageLogout ? () => pageLogout.click() : undefined);
+  const signOut = document.createElement("button");
   signOut.type = "button";
   signOut.textContent = "Sign out";
+  signOut.addEventListener("click", () => logoutButton.click());
   actions.append(password, signOut);
   account.append(profile, actions);
   footer.append(account, toggle);
   aside.append(header, nav, footer);
-  const oldUser = document.querySelector(".topbar .user");
-  if (oldUser) oldUser.hidden = true;
   document.addEventListener("click", (event) => {
     if (!account.contains(event.target)) account.open = false;
   });

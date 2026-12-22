@@ -85,8 +85,7 @@
 .portal-sidebar:is(.portal-sidebar-open, :has(details[open])) :is(.portal-sidebar-label, .portal-sidebar-brand),
 .sidebar-pinned .portal-sidebar :is(.portal-sidebar-label, .portal-sidebar-brand) { opacity: 1; }
 .has-sidebar .submit-bar { left: var(--portal-rail); }
-.has-sidebar .topbar .user[hidden] { display: none; }
-.topbar :is(.actions, .user, a, button)[hidden], #backToProjects[hidden] { display: none; }
+.page-heading :is(.actions, .user, a, button)[hidden], #backToProjects[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .portal-sidebar, .portal-sidebar-label, .portal-sidebar-brand { transition: none; }
 }

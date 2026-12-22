@@ -1,4 +1,5 @@
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
+import { renderPortalHeader } from "./portal-header.js";
 
 const form = document.getElementById("passwordForm");
 const message = document.getElementById("message");
@@ -7,6 +8,7 @@ const back = document.getElementById("backToSignIn");
 
 const session = await requireSession({ passwordChange: true, allowVoluntaryPasswordChange: true });
 if (session) {
+  const logoutButton = renderPortalHeader(session);
   const voluntary = !session.must_change_password;
   document.getElementById("currentPasswordField").hidden = !voluntary;
   document.getElementById("currentPassword").required = voluntary;
@@ -35,6 +37,7 @@ if (session) {
     }
     button.disabled = true;
     back.disabled = true;
+    logoutButton.disabled = true;
     message.textContent = "Saving password…";
     try {
       if (voluntary) {
@@ -50,6 +53,7 @@ if (session) {
         : error.message;
       button.disabled = false;
       back.disabled = false;
+      logoutButton.disabled = false;
     }
   });
 }
