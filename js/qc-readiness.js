@@ -13,10 +13,22 @@ const more = get("readyMore");
 const count = new Intl.NumberFormat("en-US");
 const number = (value) => value == null ? "—" : count.format(value);
 const routes = { mmf_boys: "MM&F boys", mmf_girls: "MM&F girls", ease: "EASE" };
+const batchForm = get("qcBatchForm");
+const reviewer = get("batchReviewer");
+const reviewDate = get("batchDate");
+const batchSave = get("batchSave");
+const batchStatus = get("batchStatus");
+const batchSelection = new Map();
+const caseId = ({ serial, route, wave }) => JSON.stringify([serial, route, wave]);
+const batchCase = ({ serial, route, wave }) => ({ serial, route, wave: { Pre: "t0", Post: "t1" }[wave] || "" });
+let assignedCases = new Set();
+let batchSaving = false;
+let batchReady = false;
 let result;
 let request = 0;
 let shown = 100;
 const session = await requireSession({ roles: ["Admin", "Super User", "QC"] });
+const canAssign = ["Admin", "Super User"].includes(session?.role);
 if (session) {
   for (const [key, label] of Object.entries(PROJECTS)) {
     if (session.projects.includes(key)) project.add(new Option(label, key));
@@ -26,8 +38,18 @@ if (session) {
   get("readinessMain").hidden = false;
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
-  for (const picker of [wave, school]) picker.addEventListener("change", () => { shown = 100; render(); });
+  for (const picker of [wave, school]) picker.addEventListener("change", () => {
+    batchSelection.clear();
+    shown = 100;
+    render();
+  });
   more.addEventListener("click", () => { shown += 100; render(); });
+  if (canAssign) {
+    batchForm.hidden = false;
+    get("batchSelectHeader").hidden = false;
+    reviewDate.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
+    batchForm.addEventListener("submit", saveBatch);
+  }
   load();
 }
 
@@ -49,6 +71,10 @@ async function load() {
   wave.disabled = key !== "nsmhp";
   if (wave.disabled) wave.value = "";
   refresh.disabled = true;
+  batchReady = false;
+  batchSelection.clear();
+  assignedCases = new Set();
+  get("batchHistory").hidden = true;
   result = null;
   render();
   if (!key) {
@@ -71,6 +97,7 @@ async function load() {
     status.textContent = key === "nsmhp" && !log ? "Assessment Log unavailable. Saved counts and submissions are shown." : "";
     shown = 100;
     render();
+    if (canAssign) await loadBatches(key, revision);
   } catch (error) {
     if (revision === request) status.textContent = error.code === "PGRST202"
       ? "Case Count Verification needs the Supabase QC readiness migration."
@@ -84,7 +111,11 @@ function setRows(id, rows, columns, empty) {
   const body = get(id);
   body.replaceChildren(...rows.map((values) => {
     const row = document.createElement("tr");
-    for (const value of values) row.insertCell().textContent = value;
+    for (const value of values) {
+      const cell = row.insertCell();
+      if (value instanceof HTMLElement) cell.append(value);
+      else cell.textContent = value;
+    }
     return row;
   }));
   if (!rows.length) {
@@ -115,6 +146,79 @@ function logCheck(item) {
 const locationText = (item) => [item.school || "School unknown", item.className && `Class ${item.className}`,
   item.section && `Section ${item.section.toUpperCase()}`].filter(Boolean).join(" · ");
 
+async function loadBatches(key, revision) {
+  try {
+    const [accounts, batches] = await Promise.all([
+      callPortal("des_admin_users"),
+      callPortal("des_qc_batch_list", { selected_project: key }),
+    ]);
+    if (revision !== request) return;
+    reviewer.replaceChildren(new Option("Choose a QC user", ""), ...accounts
+      .filter((user) => user.active && user.role === "QC" && user.projects.includes(key))
+      .map((user) => new Option(user.name, user.id)));
+    assignedCases = new Set(batches.flatMap((batch) => batch.cases.map(caseId)));
+    batchReady = true;
+    setRows("batchRows", batches.map((batch) => [batch.scheduled_date, batch.reviewer_name, number(batch.cases.length)]),
+      3, "No QC batches assigned for this project.");
+    get("batchHistory").hidden = false;
+    render();
+  } catch (error) {
+    if (revision === request) batchStatus.textContent = error.code === "PGRST202"
+      ? "QC assignment requires the Supabase batch migration." : "Could not load QC assignments.";
+  }
+}
+
+function updateBatchControls() {
+  batchSave.disabled = !batchReady || batchSaving || !batchSelection.size;
+  if (batchReady && !batchSaving) batchStatus.textContent = `${number(batchSelection.size)} selected`;
+}
+
+function batchCheckbox(item) {
+  const entry = batchCase(item);
+  const key = caseId(entry);
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = batchSelection.has(key);
+  checkbox.disabled = !batchReady || batchSaving;
+  checkbox.setAttribute("aria-label", `Select ${item.serial} ${routes[item.route] || ""} ${item.wave}`.replace(/\s+/g, " "));
+  checkbox.addEventListener("change", () => {
+    if (checkbox.checked && batchSelection.size >= 500) {
+      checkbox.checked = false;
+      batchStatus.textContent = "Select up to 500 cases per batch.";
+      return;
+    }
+    if (checkbox.checked) batchSelection.set(key, entry);
+    else batchSelection.delete(key);
+    updateBatchControls();
+  });
+  return checkbox;
+}
+
+async function saveBatch(event) {
+  event.preventDefault();
+  if (!batchReady || batchSaving || !batchSelection.size) return;
+  batchSaving = project.disabled = reviewer.disabled = reviewDate.disabled = refresh.disabled = true;
+  render();
+  batchStatus.textContent = "Saving QC assignment…";
+  try {
+    const cases = [...batchSelection.values()];
+    await callPortal("des_qc_batch_create", { selected_project: project.value, reviewer: reviewer.value,
+      review_date: reviewDate.value, selected_cases: cases });
+    // Keep the saved cases out of the selectable queue even if refreshing fails.
+    for (const entry of cases) assignedCases.add(caseId(entry));
+    batchSelection.clear();
+    await load();
+    batchStatus.textContent = `QC assignment saved for ${number(cases.length)} cases.`;
+  } catch (error) {
+    batchStatus.textContent = error.message;
+  } finally {
+    const feedback = batchStatus.textContent;
+    batchSaving = project.disabled = reviewer.disabled = reviewDate.disabled = refresh.disabled = false;
+    render();
+    batchStatus.textContent = feedback;
+  }
+}
+
 function render() {
   const matches = (item) => (!wave.value || wave.value === item.wave) && (!school.value || school.value === item.school);
   const grouped = (result?.groups || []).filter(matches)
@@ -123,10 +227,12 @@ function render() {
     item.combined ? "Class total" : item.section.toUpperCase() || "—", item.wave, number(item.logCount),
     `${number(savedStreamTotal(item.assigned.A))} / ${number(savedStreamTotal(item.assigned.B))}`,
     `${number(item.A)} / ${number(item.B)}`, number(item.ready), logCheck(item)]), 9, "No counts to display.");
-  const ready = (result?.ready || []).filter((item) => matches(item.A));
+  const ready = (result?.ready || []).filter((item) => matches(item.A) && !assignedCases.has(caseId(batchCase(item))));
   get("readyTotal").textContent = `${number(ready.length)} ${ready.length === 1 ? "case" : "cases"}`;
-  setRows("readyCases", ready.slice(0, shown).map((item) => [item.serial, routes[item.route] || "—", item.wave,
-    item.A.school, item.A.className, item.A.section.toUpperCase() || "—"]), 6, "No cases are ready for QC in this view.");
+  setRows("readyCases", ready.slice(0, shown).map((item) => [
+    ...(canAssign ? [batchCheckbox(item)] : []), item.serial, routes[item.route] || "—", item.wave,
+    item.A.school, item.A.className, item.A.section.toUpperCase() || "—"]), canAssign ? 7 : 6, "No cases are ready for QC in this view.");
+  if (canAssign) updateBatchControls();
   more.hidden = ready.length <= shown;
   const held = (result?.held || []).filter((item) => matches(item.A) || matches(item.B));
   get("heldPanel").hidden = !held.length;

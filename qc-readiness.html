@@ -36,10 +36,24 @@
     <section class="panel">
       <div class="panel-head"><h2>Ready for QC</h2><span class="case-meta" id="readyTotal"></span></div>
       <p class="case-meta">Both streams are present and their school, class and section agree.</p>
+      <form id="qcBatchForm" hidden>
+        <div class="readiness-controls">
+          <label>QC user <select id="batchReviewer" required></select></label>
+          <label>Review date <input id="batchDate" type="date" required></label>
+          <button class="btn primary" type="submit" id="batchSave" disabled>Assign selected cases</button>
+        </div>
+        <p class="case-meta" id="batchStatus" role="status"></p>
+      </form>
       <div class="scroll" role="region" aria-label="Ready cases" tabindex="0">
-        <table><thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">School</th><th scope="col">Class</th><th scope="col">Section</th></tr></thead><tbody id="readyCases"></tbody></table>
+        <table><thead><tr><th scope="col" id="batchSelectHeader" hidden>Select</th><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">School</th><th scope="col">Class</th><th scope="col">Section</th></tr></thead><tbody id="readyCases"></tbody></table>
       </div>
       <button class="btn" type="button" id="readyMore" hidden>Show more cases</button>
+    </section>
+    <section class="panel" id="batchHistory" hidden>
+      <h2>QC assignments</h2>
+      <div class="scroll" role="region" aria-label="Saved QC batches" tabindex="0">
+        <table><thead><tr><th scope="col">Review date</th><th scope="col">QC user</th><th scope="col">Cases</th></tr></thead><tbody id="batchRows"></tbody></table>
+      </div>
     </section>
     <section class="panel" id="heldPanel" hidden>
       <div class="panel-head"><h2>Pairs to check</h2><span class="case-meta" id="heldTotal"></span></div>
@@ -55,7 +69,7 @@
       </div>
     </section>
   </main>
-  <script type="module" src="js/qc-readiness.js"></script>
+  <script type="module" src="js/qc-readiness.js?v=qc-assignment"></script>
   <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
 </body>
 </html>
