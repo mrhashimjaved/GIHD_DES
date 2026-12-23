@@ -1,5 +1,6 @@
 import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { createQcView } from "./qc-view.js";
+import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js";
 
 const count = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
@@ -27,8 +28,15 @@ async function load() {
     document.getElementById("answer").textContent = rows.length
       ? "Bars show the share of records received for each project and wave. Paired entries have both streams and may still need QC review."
       : "No data entry progress is available for your assigned projects.";
-    document.getElementById("projects").replaceChildren(...rows.map(renderProject));
+    const cards = rows.map(renderProject);
+    document.getElementById("projects").replaceChildren(...cards);
     view.success();
+    if (cards.length) {
+      const kpis = await loadOverviewKpis([...new Set(rows.map((row) => row.project))]);
+      for (const [index, row] of rows.entries()) {
+        renderOverviewKpis(cards[index].querySelector(".overview-kpis"), row.project, row.assessment_wave, kpis);
+      }
+    }
   } catch (error) {
     view.fail(error.code === "PGRST202"
       ? new Error("Data entry progress needs the Supabase admin-user migration.")

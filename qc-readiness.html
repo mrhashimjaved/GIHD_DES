@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=my-progress">
   <link rel="stylesheet" href="workspace-theme.css?v=shared-header">
-  <link rel="stylesheet" href="qc-readiness.css">
+  <link rel="stylesheet" href="qc-readiness.css?v=verification-tabs">
 </head>
 <body>
   <a class="skip" href="#readinessMain">Skip to case counts</a>
@@ -17,6 +17,10 @@
     <div class="brand"><h1>Case Count Verification</h1></div>
   </div></header>
   <main class="wrap dashboard" id="readinessMain" hidden>
+    <nav class="section-nav page-tabs readiness-tabs" aria-label="QC workflow">
+      <a href="#case-counts" id="caseCountsTab" aria-current="page">Case Count Verification</a>
+      <a href="#qc-assignment" id="qcAssignmentTab">QC Assignment</a>
+    </nav>
     <section class="panel">
       <div class="readiness-controls">
         <label>Project <select id="readinessProject"></select></label>
@@ -25,6 +29,9 @@
         <button class="btn" type="button" id="readinessRefresh">Refresh</button>
       </div>
       <p class="case-meta" id="readinessStatus" role="status"></p>
+    </section>
+    <div class="dashboard progress-projects" id="case-counts">
+    <section class="panel" aria-labelledby="caseCountsTab">
       <p class="case-meta">Log totals use Students Present. Assigned counts come from active case-file rows. A and B count saved submissions at the location reported in each stream.</p>
       <div class="scroll" role="region" aria-label="Case counts" tabindex="0">
         <table>
@@ -33,8 +40,23 @@
         </table>
       </div>
     </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Ready for QC</h2><span class="case-meta" id="readyTotal"></span></div>
+    <section class="panel" id="heldPanel" hidden>
+      <div class="panel-head"><h2>Pairs to check</h2><span class="case-meta" id="heldTotal"></span></div>
+      <div class="scroll" role="region" aria-label="Pairs with location issues" tabindex="0">
+        <table><thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">Stream A location</th><th scope="col">Stream B location</th><th scope="col">Issue</th></tr></thead><tbody id="heldCases"></tbody></table>
+      </div>
+    </section>
+    <section class="panel" id="overridePanel" hidden>
+      <div class="panel-head"><h2>Manual file totals</h2></div>
+      <p class="case-meta">Whole-file overrides are checked here. They are not split across sections.</p>
+      <div class="scroll" role="region" aria-label="Manual file totals" tabindex="0">
+        <table><thead><tr><th scope="col">File date</th><th scope="col">DEO</th><th scope="col">Locations</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Manual total</th><th scope="col">Row sum</th><th scope="col">Log</th><th scope="col">Submitted</th></tr></thead><tbody id="overrideRows"></tbody></table>
+      </div>
+    </section>
+    </div>
+    <div class="dashboard progress-projects" id="qc-assignment" hidden>
+    <section class="panel" aria-labelledby="readyHeading">
+      <div class="panel-head"><h2 id="readyHeading">Ready for QC</h2><span class="case-meta" id="readyTotal"></span></div>
       <p class="case-meta">Both streams are present and their school, class and section agree.</p>
       <form id="qcBatchForm" hidden>
         <div class="readiness-controls">
@@ -55,21 +77,9 @@
         <table><thead><tr><th scope="col">Review date</th><th scope="col">QC user</th><th scope="col">Cases</th></tr></thead><tbody id="batchRows"></tbody></table>
       </div>
     </section>
-    <section class="panel" id="heldPanel" hidden>
-      <div class="panel-head"><h2>Pairs to check</h2><span class="case-meta" id="heldTotal"></span></div>
-      <div class="scroll" role="region" aria-label="Pairs with location issues" tabindex="0">
-        <table><thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">Stream A location</th><th scope="col">Stream B location</th><th scope="col">Issue</th></tr></thead><tbody id="heldCases"></tbody></table>
-      </div>
-    </section>
-    <section class="panel" id="overridePanel" hidden>
-      <div class="panel-head"><h2>Manual file totals</h2></div>
-      <p class="case-meta">Whole-file overrides are checked here. They are not split across sections.</p>
-      <div class="scroll" role="region" aria-label="Manual file totals" tabindex="0">
-        <table><thead><tr><th scope="col">File date</th><th scope="col">DEO</th><th scope="col">Locations</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Manual total</th><th scope="col">Row sum</th><th scope="col">Log</th><th scope="col">Submitted</th></tr></thead><tbody id="overrideRows"></tbody></table>
-      </div>
-    </section>
+    </div>
   </main>
-  <script type="module" src="js/qc-readiness.js?v=qc-assignment"></script>
+  <script type="module" src="js/qc-readiness.js?v=verification-tabs"></script>
   <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
 </body>
 </html>

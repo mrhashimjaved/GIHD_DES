@@ -61,6 +61,30 @@
 .progress-missing-a, [data-bar="missing_a"] { --progress-fill: var(--progress-missing-a); }
 .progress-footer { align-items: center; }
 
+.overview-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+.overview-kpi {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow), inset 0 1px var(--glass-edge);
+}
+.overview-kpi h3 { font-size: .9rem; }
+.overview-kpi strong { display: block; margin-block: 4px; font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+.overview-kpi p { overflow-wrap: anywhere; }
+.overview-kpi-meter { margin-top: 9px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.overview-kpi > .case-meta + .case-meta { margin-top: 6px; }
+
 @media (max-width: 700px) {
   .progress-metrics { grid-template-columns: 1fr; }
+  .overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .overview-kpis { grid-template-columns: 1fr; }
 }

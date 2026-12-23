@@ -141,7 +141,11 @@ The Admin panel shows the portal phase. Apply [supabase_live_phase.sql](supabase
 
 **Data entry progress** is available to Admin, Super User and QC for their assigned projects. Each project or wave shows the total received, the share paired, a stacked breakdown of paired entries and missing streams, and separate Stream A and B bars. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP. Pairing means both streams have submitted an entry. QC review may still be pending.
 
+The Overview KPIs show validated cases out of received, paired cases with unresolved numeric differences, submitted versus expected from reliably counted active files by stream, and cases missing a stream for more than three days after first submission. Coverage uses a confirmed manual file override first, otherwise an unambiguous Assessment Log count or saved row counts. Files without a reliable target or with overlapping locations are excluded and counted separately. Apply `supabase_overview_qc_kpis.sql` before publishing the KPI cards.
+
 **Case Count Verification** compares the NSMHP Assessment Log (Students Present), saved assignment-row counts, and submitted A/B records by location and wave. A combined class count is shown at class level when the log has no separate section counts. Whole-file manual overrides are shown separately. **Ready for QC** requires both project-specific streams and a consistent location. Pairs with missing or conflicting locations are shown for review separately. Apply `supabase_qc_readiness.sql` before publishing this view. The RPC returns serials, pairing fields, operator IDs for file reconciliation, and location fields only.
+
+Use the Case Count Verification and QC Assignment tabs to switch between count reconciliation and the ready queue. The tabs share project, wave, and school filters.
 
 **QC Assignment** lets an Admin select ready cases, an active QC user assigned to the project, and a review date. The database rechecks submitted pairs and saves a fixed case list. A conflicting case stops the whole batch from saving. Apply `supabase_qc_assignments.sql` after the QC readiness migration. Reapply the updated `supabase_live_phase.sql` to include test QC batches in the eventual Live cleanup.
 

@@ -55,6 +55,7 @@ export function buildQcReadiness(entries, files, log) {
   }
 
   const fileTotals = [];
+  const coverageFiles = [];
   for (const file of files.filter((item) => item.active)) {
     const submitted = new Set();
     const distinctLocations = new Map();
@@ -67,16 +68,21 @@ export function buildQcReadiness(entries, files, log) {
       const owner = JSON.stringify([file.deo_id, file.assigned_stream, key]);
       for (const record of entriesByFile.get(owner) || []) submitted.add(record);
     }
-    if (file.manual_total == null) continue;
-    const references = [...distinctLocations.values()].map((item) => {
+    const locations = [...distinctLocations.values()];
+    const references = locations.map((item) => {
       const matches = logCounts(log, item);
       return (!item.section && matches.length !== 1) ? null
         : matches.find((row) => row.section === item.section)?.count ?? null;
     });
     const reference = references.length && references.length === file.sections.length && references.every(Number.isSafeInteger)
       ? references.reduce((sum, value) => sum + value, 0) : null;
-    fileTotals.push({ file, locations: [...distinctLocations.values()], originalTotal: assignmentRowTotal(file.sections), reference,
-      submitted: file.assigned_stream ? submitted.size : null });
+    const originalTotal = assignmentRowTotal(file.sections);
+    const savedSource = file.sections.every((row) => row.cases_source === "assessment_log") ? "Saved log counts" : "Saved row counts";
+    const total = file.manual_total ?? reference ?? originalTotal;
+    const source = file.manual_total != null ? "Manual override" : reference != null ? "Assessment Log" : savedSource;
+    const summary = { file, locations, originalTotal, reference, submitted: file.assigned_stream ? submitted.size : null };
+    coverageFiles.push({ ...summary, total, source });
+    if (file.manual_total != null) fileTotals.push(summary);
   }
 
   for (const key of log?.keys() || []) {
@@ -120,7 +126,34 @@ export function buildQcReadiness(entries, files, log) {
       for (const stream of ["A", "B"]) total.assigned[stream].push(...item.assigned[stream]);
     }
   }
-  return { groups: [...groups.values(), ...classTotals.values()], ready, held, fileTotals };
+  return { groups: [...groups.values(), ...classTotals.values()], ready, held, fileTotals, coverageFiles };
+}
+
+export function assignmentCoverage(files, wave, stream) {
+  const scoped = files.filter(({ file }) => waveLabel(file.assessment_wave) === wave && file.assigned_stream === stream);
+  const locations = new Map();
+  for (const group of scoped) {
+    for (const item of group.locations) {
+      const key = locationKey(item, false);
+      if (!locations.has(key)) locations.set(key, []);
+      locations.get(key).push({ group, section: item.section });
+    }
+  }
+  const ambiguous = new Set();
+  for (const entries of locations.values()) {
+    for (const entry of entries) {
+      if (entries.some((other) => other !== entry &&
+        (!other.section || !entry.section || entry.section === other.section))) ambiguous.add(entry.group);
+    }
+  }
+  const counted = scoped.filter((group) => group.total != null && !ambiguous.has(group)
+    && group.locations.length && group.locations.length === group.file.sections.length);
+  return {
+    submitted: counted.reduce((sum, group) => sum + group.submitted, 0),
+    expected: counted.length ? counted.reduce((sum, group) => sum + Number(group.total), 0) : null,
+    excluded: scoped.length - counted.length,
+    sources: [...new Set(counted.map((group) => group.source))],
+  };
 }
 
 export function savedStreamTotal(counts) {

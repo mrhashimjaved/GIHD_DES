@@ -1,7 +1,7 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=cases-per-row";
-import { supabase } from "./supabase-client.js";
 import { buildQcReadiness, savedStreamTotal } from "./qc-readiness-data.js";
+import { readReadinessEntries } from "./qc-readiness-rows.js";
 
 const get = (id) => document.getElementById(id);
 const project = get("readinessProject");
@@ -36,6 +36,9 @@ if (session) {
   const selected = new URLSearchParams(location.search).get("project");
   if (session.projects.includes(selected)) project.value = selected;
   get("readinessMain").hidden = false;
+  if (!canAssign) get("qcAssignmentTab").textContent = "Ready for QC";
+  window.addEventListener("hashchange", showWorkflowTab);
+  showWorkflowTab();
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
   for (const picker of [wave, school]) picker.addEventListener("change", () => {
@@ -53,16 +56,12 @@ if (session) {
   load();
 }
 
-async function readEntries(key) {
-  const records = [];
-  const batch = 500;
-  for (let offset = 0; ; offset += batch) {
-    const { data, error } = await supabase.rpc("des_qc_readiness_rows", { selected_project: key })
-      .order("row_id").range(offset, offset + batch - 1);
-    if (error) throw error;
-    records.push(...data);
-    if (data.length < batch) return records;
-  }
+function showWorkflowTab() {
+  const assignment = location.hash === "#qc-assignment";
+  get("case-counts").hidden = assignment;
+  get("qc-assignment").hidden = !assignment;
+  get("caseCountsTab").setAttribute("aria-current", assignment ? "false" : "page");
+  get("qcAssignmentTab").setAttribute("aria-current", assignment ? "page" : "false");
 }
 
 async function load() {
@@ -84,7 +83,7 @@ async function load() {
   status.textContent = "Loading case counts…";
   try {
     const [entries, assignments, log] = await Promise.all([
-      readEntries(key),
+      readReadinessEntries(key),
       callPortal("des_case_file_list", { selected_project: key }),
       key === "nsmhp" ? loadAssignmentCounts(key).catch(() => null) : null,
     ]);
