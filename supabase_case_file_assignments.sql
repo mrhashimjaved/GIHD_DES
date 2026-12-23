@@ -21,6 +21,17 @@ alter table public.des_case_files add column if not exists assigned_stream text 
 alter table public.des_case_files enable row level security;
 revoke all on public.des_case_files from public, anon, authenticated;
 
+create or replace function des_private.case_file_row_total(assignment_sections jsonb)
+returns bigint language sql immutable set search_path = '' as $$
+  select case when count(*) = count(cases) then sum(cases) end
+  from (
+    select case when jsonb_typeof(item->'cases') = 'number' and item->>'cases' ~ '^[0-9]{1,6}$'
+      then (item->>'cases')::integer end as cases
+    from jsonb_array_elements(assignment_sections) as parts(item)
+  ) counts
+$$;
+revoke all on function des_private.case_file_row_total(jsonb) from public, anon, authenticated;
+
 drop function if exists public.des_case_file_list(text);
 create function public.des_case_file_list(selected_project text)
 returns table (id uuid, project text, assigned_date date, assessment_wave text,
@@ -47,6 +58,7 @@ declare
   entry jsonb;
   seen text[] := '{}';
   location_key text;
+  row_total bigint;
 begin
   if selected_project not in ('gihd', 'nsmhp') or
      not coalesce(des_private.can_access(selected_project, array['Admin']), false) then
@@ -63,9 +75,6 @@ begin
   if selected_project = 'nsmhp' and coalesce(selected_wave, '') not in ('Pre', 'Post') then
     raise exception 'Choose Pre or Post for an NSMHP file';
   end if;
-  if selected_project = 'gihd' and total_override is null then
-    raise exception 'Enter a manual total for a GIHD file because no source sheet is linked';
-  end if;
   if total_override is not null and total_override not between 1 and 100000 then
     raise exception 'Manual total must be 1 to 100000 cases';
   end if;
@@ -80,6 +89,18 @@ begin
        or length(btrim(coalesce(entry->>'section', ''))) > 40 then
       raise exception 'Each row needs a school and class 6–8. Section is optional.';
     end if;
+    if entry->'cases' is not null and entry->'cases' <> 'null'::jsonb then
+      if jsonb_typeof(entry->'cases') <> 'number' or entry->>'cases' !~ '^[0-9]{1,6}$' then
+        raise exception 'Cases must be a whole number from 0 to 100000';
+      end if;
+      if (entry->>'cases')::integer > 100000
+         or coalesce(entry->>'cases_source', '') not in ('manual', 'assessment_log')
+         or (selected_project <> 'nsmhp' and entry->>'cases_source' = 'assessment_log') then
+        raise exception 'Enter valid cases and a valid count source for each row';
+      end if;
+    elsif entry->>'cases_source' is not null then
+      raise exception 'A row count source requires a number of cases';
+    end if;
     location_key := lower(btrim(entry->>'school')) || '|' || (entry->>'class') || '|' || lower(btrim(coalesce(entry->>'section', '')));
     if location_key = any(seen) then raise exception 'A class and section is repeated in this file'; end if;
     if exists (
@@ -92,6 +113,11 @@ begin
     ) then raise exception 'This DEO already has an active file for that school, class and section'; end if;
     seen := array_append(seen, location_key);
   end loop;
+  row_total := des_private.case_file_row_total(assignment_sections);
+  if row_total > 100000 then raise exception 'The sum of row counts must be 100000 or less'; end if;
+  if selected_project = 'gihd' and total_override is null and row_total is null then
+    raise exception 'Enter Cases on every row or provide a manual file total';
+  end if;
   if file_id is null then
     insert into public.des_case_files(project, assigned_date, assessment_wave, deo_id, sections, manual_total, assigned_stream)
     values (selected_project, assignment_date, selected_wave, assigned_deo, assignment_sections, total_override, selected_stream)

@@ -22,7 +22,7 @@ function assignmentTotals(row, expectedCounts) {
   let remaining = 0;
   for (const file of row.files) {
     let target = file.assigned === null ? null : Number(file.assigned);
-    if (target === null && row.project === "nsmhp" && expectedCounts && file.sections.length) {
+    if (target === null && row.project === "nsmhp" && expectedCounts && usesLegacyLog(file)) {
       const sectionTotals = file.sections.map((item) =>
         assignmentSectionCounts(expectedCounts, item.school, item.class, row.assessment_wave)
           .find((entry) => entry.section === sectionKey(item.section))?.count);
@@ -36,13 +36,17 @@ function assignmentTotals(row, expectedCounts) {
   return { assigned, submitted, remaining };
 }
 
+function usesLegacyLog(file) {
+  return file.sections.length > 0 && file.sections.every((item) => !Object.hasOwn(item, "cases"));
+}
+
 async function load() {
   refresh.disabled = true;
   status.textContent = "Loading your progress…";
   try {
     const progress = await callPortal("des_my_progress");
     const needsSheet = progress.some((row) => row.project === "nsmhp" && !row.ambiguous &&
-      row.files.some((file) => file.assigned === null));
+      row.files.some((file) => file.assigned === null && usesLegacyLog(file)));
     const expectedCounts = needsSheet
       ? await loadAssignmentCounts("nsmhp", { ownProgress: true }).catch(() => null)
       : null;

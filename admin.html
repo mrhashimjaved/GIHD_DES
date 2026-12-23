@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="admin.css?v=project-buttons">
+  <link rel="stylesheet" href="admin.css?v=cases-per-row">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body>
@@ -60,7 +60,7 @@
         <a href="#assignments-schedule" id="scheduleViewLink">Schedule</a>
       </nav>
       <div id="assignmentEditor">
-      <p class="case-meta">Assign a dated file to a DEO. Add one row for each class and section. Expected case counts will come from the read-only Google Form sheet.</p>
+      <p class="case-meta">Assign a dated file to a DEO. Add one row for each class and section.</p>
       <div class="assignment-toolbar">
         <fieldset class="assignment-picker" id="assignmentProject">
           <legend>Project</legend>
@@ -82,11 +82,12 @@
             <label><input type="radio" name="assignmentStream" value="A" required><span>Stream A</span></label>
             <label><input type="radio" name="assignmentStream" value="B" required><span>Stream B</span></label>
           </fieldset>
-          <label>Total cases <input id="assignmentManualTotal" type="number" min="1" max="100000" placeholder="Enter a manual total if needed">
-            <small id="assignmentTotalSource" hidden>Filled from Students Present.</small>
+          <label>Total cases <input id="assignmentRowTotal" type="text" readonly placeholder="Waiting for row counts">
+            <small id="assignmentTotalSource" aria-live="polite"></small>
           </label>
+          <label>Manual file total (optional) <input id="assignmentManualTotal" type="number" min="1" max="100000" step="1" placeholder="Override the row total"></label>
         </div>
-        <p class="case-meta">Log totals use the Students Present column for the selected Pre or Post value in Assessment type, matched by school, class and section. For combined classes or conflicting log totals, enter the total cases for the whole file. This overrides the sheet lookup. Usual Imp. files need a manual total because no sheet is linked for that project.</p>
+        <p class="case-meta">NSMHP row counts can fill from Students Present in the Assessment Log for the selected wave. Enter a row count manually when needed, or use the manual file total if you only know the combined count.</p>
         <div id="assignmentRows"></div>
         <div class="assignment-actions"><button class="btn primary" type="submit">Save assignment</button><button class="btn" id="cancelAssignment" type="button">Cancel</button></div>
         <p id="assignmentMessage" role="status"></p>
@@ -110,7 +111,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=usual-imp"></script>
+  <script type="module" src="js/admin.js?v=cases-per-row"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

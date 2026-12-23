@@ -30,6 +30,12 @@ export function assignmentSectionCounts(counts, school, className, wave) {
   }
   return [];
 }
+
+export function assignmentRowTotal(sections) {
+  return sections.length && sections.every(({ cases }) => Number.isSafeInteger(cases) && cases >= 0)
+    ? sections.reduce((total, { cases }) => total + cases, 0)
+    : null;
+}
 function schoolMatches(recordSchools, assignedSchool) {
   const match = assignedSchool.match(/^([bg]\d+)\.\s*(.+)$/i);
   return recordSchools.includes(clean(assignedSchool))
@@ -68,7 +74,10 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
           && location.section === sectionKey(row.section);
       }).map((record) => clean(record.serial_no)));
       serials.forEach((serial) => fileSerials.add(serial));
-      if (file.manual_total == null && expectedCounts) {
+      if (file.manual_total == null && Object.hasOwn(row, "cases")) {
+        if (!Number.isSafeInteger(row.cases)) fileExpected = null;
+        else if (fileExpected != null) fileExpected += row.cases;
+      } else if (file.manual_total == null && expectedCounts) {
         const target = assignmentSectionCounts(expectedCounts, row.school, row.class, file.assessment_wave)
           .find((item) => item.section === sectionKey(row.section))?.count;
         if (target == null) fileExpected = null;

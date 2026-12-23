@@ -5,7 +5,7 @@ import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=students-present";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=cases-per-row";
 
 const state = {
   corrections: [],

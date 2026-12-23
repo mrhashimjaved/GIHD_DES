@@ -1,4 +1,4 @@
-import { assignmentProgress, scopedAssignments } from "./assignment-progress.js?v=students-present";
+import { assignmentProgress, scopedAssignments } from "./assignment-progress.js?v=cases-per-row";
 
 export function initQcReportTabs() {
   const review = document.getElementById("review");
@@ -150,7 +150,8 @@ export function renderQcReport(rows, scopeLabel, assignedDeos = [], entries = []
     warning.textContent = "Pending case counts need the Supabase case-file assignment migration.";
     target.append(warning);
   }
-  if (countsUnavailable && assignments.some((file) => file.active && file.manual_total == null)) {
+  if (countsUnavailable && assignments.some((file) => file.active && file.manual_total == null &&
+    file.sections.some((row) => !Object.hasOwn(row, "cases")))) {
     const warning = document.createElement("p"); warning.className = "banner"; warning.dataset.state = "warning";
     warning.textContent = "Pending case counts are unavailable until the private Google Sheet connection is configured.";
     target.append(warning);
