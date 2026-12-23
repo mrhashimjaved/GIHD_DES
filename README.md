@@ -139,6 +139,10 @@ The Admin panel also shows the portal phase. Apply [supabase_live_phase.sql](sup
 
 **Data entry progress** is available to Admin, Super User and QC for their assigned projects. Each project or wave shows the total received, the share paired, a stacked breakdown of paired entries and missing streams, and separate Stream A and B bars. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP. Pairing means both streams have submitted an entry. QC review may still be pending.
 
+**My Progress** is the DEO view. It shows the signed-in operator's saved submissions by project, wave and stream. Assignment counts use active case files and match submissions by school, class and section. A stored manual total takes precedence. For NSMHP, a single unambiguous Students Present value per assigned section can supply the total. If a group has incomplete or overlapping assignments or lacks reliable counts, the personal submission total is still shown. Remaining is calculated for each file before summing, so extra submissions on one file do not reduce the balance on another.
+
+Apply [supabase_my_progress.sql](supabase_my_progress.sql) after the admin-user and case-file migrations, then redeploy the private `des-assignment-counts` Edge Function and publish the My Progress frontend. DEO requests to the Edge Function receive only counts for their own assigned locations, without sheet row references.
+
 ## Data export
 
 **Export NSMHP data** is available to Admin by default. Arsalan can use **Allow export** or **Revoke export** on an active QC account. Permissions apply to assigned projects and are also checked by the existing QC export controls.

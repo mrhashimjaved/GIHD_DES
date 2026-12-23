@@ -72,7 +72,8 @@ const els = {
 
 const view = new URLSearchParams(location.search).get("view");
 const session = await requireSession();
-if (session) initSelectionPage();
+if (session?.role === "DEO" && view === "overview") location.replace("my-progress.html");
+else if (session) initSelectionPage();
 
 async function showPortalPhase() {
   try {
@@ -89,7 +90,6 @@ function initSelectionPage() {
   showPortalPhase();
   renderSession();
   renderCategories();
-  document.getElementById("deoOverview").hidden = view !== "overview";
   bindActions();
   const savedProject = sessionStorage.getItem("project");
   els.projectField.classList.toggle("hidden", !session.projects.length);

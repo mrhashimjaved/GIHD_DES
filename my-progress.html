@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>My Progress | GIHD-DES</title>
+  <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
+  <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+</head>
+<body>
+  <header class="page-heading"><div class="wrap top-row">
+    <div class="brand"><h1>My Progress</h1></div>
+  </div></header>
+  <main class="wrap dashboard" id="myProgress" hidden>
+    <section class="panel" aria-label="My submission counts">
+      <div class="panel-head">
+        <p class="case-meta">Your saved submissions in your current projects.</p>
+        <button class="btn" type="button" id="refreshProgress">Refresh</button>
+      </div>
+      <p class="case-meta" id="progressStatus" role="status">Loading your progress…</p>
+      <div class="scroll" role="region" aria-label="Progress by project, wave and stream" tabindex="0">
+        <table id="myProgressTable" hidden>
+          <thead><tr><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Submitted</th><th scope="col">Submitted out of assigned</th><th scope="col">Remaining</th></tr></thead>
+          <tbody id="myProgressRows"></tbody>
+        </table>
+      </div>
+      <p class="case-meta" id="progressNote" hidden>Assignment progress matches your submissions to active case files by school, class and section. Totals appear when all matching files have a reliable count.</p>
+    </section>
+  </main>
+  <script type="module" src="js/my-progress.js"></script>
+  <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
+</body>
+</html>

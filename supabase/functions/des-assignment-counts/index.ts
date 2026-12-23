@@ -34,6 +34,15 @@ async function googleToken() {
   return (await tokenResponse.json()).access_token as string;
 }
 function normalize(value: string) { return value.trim().replace(/\s+/g, " ").toLowerCase(); }
+function schoolAliases(value: string) {
+  const school = normalize(value);
+  const parts = school.match(/^([bg]\d+)\.\s*(.+)$/);
+  return parts ? [school, parts[1], parts[2]] : [school];
+}
+function locationKey(wave: string, school: string, className: string, section: string) {
+  const sectionName = normalize(section).replace(/^(one section only|only one section|no section)$/, "").replace(/^section\s*/, "");
+  return JSON.stringify([normalize(wave), school, normalize(className).replace(/^class\s*/, ""), sectionName]);
+}
 function headerIndex(headers: string[], pattern: RegExp) { return headers.findIndex((header) => pattern.test(normalize(header))); }
 function countRows(rows: string[][], tab: string) {
   if (!rows.length) return [];
@@ -66,20 +75,40 @@ Deno.serve(async (request) => {
   const project = new URL(request.url).searchParams.get("project");
   if (project !== "nsmhp") return response({ error: "No read-only source is configured for this project" }, 404);
   const session = request.headers.get("x-des-session");
+  const ownProgress = new URL(request.url).searchParams.get("scope") === "my-progress";
   if (!session) return response({ error: "Portal session required" }, 401);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!supabaseUrl || !anonKey) return response({ error: "Supabase environment is incomplete" }, 503);
-  const access = await fetch(`${supabaseUrl}/rest/v1/rpc/des_session`, { method: "POST",
+  const portalRpc = (name: string) => fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, { method: "POST",
     headers: { apikey: anonKey, authorization: `Bearer ${anonKey}`, "x-des-session": session,
       "content-type": "application/json" }, body: "{}" });
+  const access = await portalRpc("des_session");
   if (!access.ok) return response({ error: "Portal session check failed" }, 401);
   const users = await access.json();
   const user = users[0];
-  if (!user || !user.projects?.includes(project) || !["QC", "Admin", "Super User"].includes(user.role)) {
+  const roles = ownProgress ? ["DEO"] : ["QC", "Admin", "Super User"];
+  if (!user || user.must_change_password || !user.projects?.includes(project) || !roles.includes(user.role)) {
     return response({ error: "Project access required" }, 403);
   }
   try {
+    const locations = new Set<string>();
+    if (ownProgress) {
+      const progress = await portalRpc("des_my_progress");
+      if (!progress.ok) return response({ error: "Could not verify your assignments" }, 503);
+      for (const row of await progress.json()) {
+        if (row.project !== project || row.ambiguous) continue;
+        for (const file of row.files) {
+          if (file.assigned !== null) continue;
+          for (const section of file.sections) {
+            for (const school of schoolAliases(section.school)) {
+              locations.add(locationKey(row.assessment_wave, school, section.class, section.section ?? ""));
+            }
+          }
+        }
+      }
+      if (!locations.size) return response({ countColumn: "Students Present", counts: [] });
+    }
     const token = await googleToken();
     const tabs = ["MM&F", "EASE"];
     const counts = [];
@@ -89,6 +118,12 @@ Deno.serve(async (request) => {
         headers: { authorization: `Bearer ${token}` } });
       if (!sheet.ok) throw new Error(`Cannot read ${tab} (${sheet.status})`);
       counts.push(...countRows((await sheet.json()).values || [], tab));
+    }
+    if (ownProgress) {
+      const scoped = counts.filter((row) => schoolAliases(row.school).some((school) =>
+        locations.has(locationKey(row.wave, school, row.className, row.section))));
+      return response({ countColumn: "Students Present", counts: scoped.map(({ school, className, section, wave, count }) =>
+        ({ school, className, section, wave, count })) });
     }
     return response({ countColumn: "Students Present", counts });
   } catch (error) {

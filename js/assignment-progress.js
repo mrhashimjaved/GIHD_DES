@@ -9,7 +9,7 @@ function schoolAliases(value) {
 function countKey(school, className, section) {
   return `${clean(school)}|${clean(className).replace(/^class\s*/, "")}|${sectionKey(section)}`;
 }
-function sectionKey(value) {
+export function sectionKey(value) {
   const section = clean(value);
   return /^(one section only|only one section|no section)$/.test(section) ? "" : section.replace(/^section\s*/, "");
 }
@@ -85,10 +85,11 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
   return byDeo;
 }
 
-export async function loadAssignmentCounts(project) {
+export async function loadAssignmentCounts(project, { ownProgress = false } = {}) {
   if (project !== "nsmhp") return null;
   const token = sessionStorage.getItem("des_session_token");
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/des-assignment-counts?project=${project}`, {
+  const scope = ownProgress ? "&scope=my-progress" : "";
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/des-assignment-counts?project=${project}${scope}`, {
     signal: AbortSignal.timeout(15000),
     headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${SUPABASE_ANON_KEY}`, "x-des-session": token || "" },
   });

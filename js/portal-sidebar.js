@@ -16,7 +16,7 @@ function currentItem() {
   if (page === "admin.html") return ["#assignments", "#assignments-schedule"].includes(location.hash) ? "assignments" : "users";
   if (page === "qc.html" || page === "nsmhp-qc.html") return "verification";
   if (page === "export.html") return "export";
-  if (page === "progress.html") return "overview";
+  if (page === "progress.html" || page === "my-progress.html") return "overview";
   if (page === "my-schedule.html") return "schedule";
   if (page === "select.html") return location.search.includes("view=overview") ? "overview" : location.search.includes("view=verification") ? "verification" : "entry";
   return "entry";
@@ -65,13 +65,15 @@ async function init() {
   header.append(logo, brand);
   const nav = document.createElement("nav");
   nav.setAttribute("aria-label", "Main navigation");
-  for (const [id, label, href, symbol] of ITEMS) {
+  for (const [id, defaultLabel, href, symbol] of ITEMS) {
     if (!canSee(id, session)) continue;
     const link = (id === "entry" && document.getElementById("backToProjects")) || document.createElement("a");
     link.hidden = false;
     link.classList.remove("btn");
     link.href = href;
-    if (id === "overview" && session.role === "DEO") link.href = "select.html?view=overview";
+    const personalProgress = id === "overview" && session.role === "DEO";
+    if (personalProgress) link.href = "my-progress.html";
+    const label = personalProgress ? "My Progress" : defaultLabel;
     if (id === "verification" && session.projects.length === 1) {
       const [project] = session.projects;
       if (project === "gihd") link.href = "qc.html#review";
