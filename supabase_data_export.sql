@@ -24,7 +24,9 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform des_private.require_admin();
   return query select u.id, u.name, u.role, u.projects, u.active, u.can_export
-    from public.users u order by u.name, u.id;
+    from public.users u
+    where u.role <> 'Super User' or (des_private.current_user_row()).role = 'Super User'
+    order by u.name, u.id;
 end
 $$;
 

@@ -12,7 +12,8 @@ if (session) {
   try {
     const users = await callPortal("des_admin_users");
     exportPermissionsAvailable = users.some((user) => Object.hasOwn(user, "can_export"));
-    body.replaceChildren(...users.map(renderUser));
+    const visibleUsers = users.filter((user) => user.role !== "Super User" || session.role === "Super User");
+    body.replaceChildren(...visibleUsers.map(renderUser));
     document.getElementById("userTable").hidden = false;
     document.getElementById("addUser").hidden = false;
     document.getElementById("addUserForm").addEventListener("submit", addUser);

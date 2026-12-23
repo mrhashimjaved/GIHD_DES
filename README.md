@@ -129,6 +129,8 @@ select des_private.set_super_user_password('REPLACE_WITH_A_UNIQUE_PASSWORD');
 
 Only Super User can promote a DEO or QC to Admin, change an Admin's project access, or demote an Admin. New accounts start as DEO or QC and must first set a personal password before promotion. Super User cannot create another Super User or edit its own role in the panel. Arsalan retains Admin access to regular user management and cannot assign Admin roles.
 
+User Management shows Super User accounts only to signed-in Super Users. Apply `supabase_user_list_visibility.sql` to enforce the same visibility in the existing database user list.
+
 In **Manage users**, Arsalan can use **Add user** to create a DEO or QC account with project assignments. The initial password is `gihd`, and a new account must change it before loading project data. He can set an account's role to DEO or QC and assign GIHD, NSMHP, both, or neither. **Remove** disables sign-in and ends the account's sessions while keeping its submitted records and attribution. **Restore** re-enables the account. Saving access changes also ends that user's current sessions so the new permissions apply immediately. The Admin account is protected from editing in this panel.
 
 **Reset password** on a DEO or QC row sets its password back to `gihd`, ends existing sessions, and forces the user to choose a new password at the next login. It also works for a removed account, but that account cannot sign in until restored. Apply [supabase_admin_reset_password.sql](supabase_admin_reset_password.sql) after the Admin account migrations to enable this action. Admin passwords are not reset from the user list.
