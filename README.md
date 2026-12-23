@@ -36,7 +36,7 @@ The repository includes `.nojekyll` so GitHub Pages serves the static files dire
 
 1. Open the portal and sign in with your existing name and password.
 2. Select an assigned project. DEOs select Stream A or B before opening a form.
-3. QC users open the dashboard for their assigned project.
+3. QC users open the dashboard for their assigned project and select a school to populate the case cards in the review panel.
 4. Arsalan can open **Manage users** or either existing QC dashboard.
 
 Text fields on both entry forms grow to fit wrapped text. Class and Section are entered separately.
@@ -140,6 +140,8 @@ Every signed-in user can open **Change password** from the project page. The for
 The Admin panel shows the portal phase. Apply [supabase_live_phase.sql](supabase_live_phase.sql) after the case-file assignment migration. The one-time **Switch portal to Live** action permanently clears GIHD and NSMHP submissions, QC corrections, DEO error records, and all case-file assignments, including archived files. The database clears those tables and records the activation time and account in one transaction. Accounts, sessions, project access, settings, and external Assessment Log and export sheets are preserved. The button disappears after activation.
 
 **Data entry progress** is available to Admin, Super User and QC for their assigned projects. Each project or wave shows the total received, the share paired, a stacked breakdown of paired entries and missing streams, and separate Stream A and B bars. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP. Pairing means both streams have submitted an entry. QC review may still be pending.
+
+**Case Count Verification** compares the NSMHP Assessment Log (Students Present), saved assignment-row counts, and submitted A/B records by location and wave. A combined class count is shown at class level when the log has no separate section counts. Whole-file manual overrides are shown separately. **Ready for QC** requires both project-specific streams and a consistent location. Pairs with missing or conflicting locations are shown for review separately. Apply `supabase_qc_readiness.sql` before publishing this view. The RPC returns serials, pairing fields, operator IDs for file reconciliation, and location fields only.
 
 **My Progress** is the DEO view. It shows the signed-in operator's saved submissions by project, wave and stream. Assignment counts use active case files and match submissions by school, class and section. A stored manual total takes precedence. For NSMHP, a single unambiguous Students Present value per assigned section can supply the total. If a group has incomplete or overlapping assignments or lacks reliable counts, the personal submission total is still shown. Remaining is calculated for each file before summing, so extra submissions on one file do not reduce the balance on another.
 

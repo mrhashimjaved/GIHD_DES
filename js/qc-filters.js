@@ -87,6 +87,7 @@ export function createQcFilters(onChange) {
       apply();
     },
     get selected() { return selected; },
+    get schoolSelected() { return Boolean(controls[0].value); },
     get active() { return !clear.disabled; },
     get scopeLabel() {
       return controls.map((control, index) => control.value

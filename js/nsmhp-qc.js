@@ -1,7 +1,7 @@
 import { callPortal, logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
-import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
+import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=school-case-cards";
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
@@ -122,7 +122,10 @@ function render() {
   document.getElementById("discrepancyCount").textContent = discrepancyPairs.length.toLocaleString("en-US");
   document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
   document.getElementById("pendingCaseCount").textContent = `${open.toLocaleString("en-US")} ${open === 1 ? "case" : "cases"} still need review`;
-  const selectable = pairs.filter((p) => !p.A || !p.B || differences(p).length > 0);
+  const selectable = filters.schoolSelected
+    ? pairs.filter((p) => !p.A || !p.B || differences(p).length > 0)
+    : [];
+  if (!filters.schoolSelected) editingCaseKey = null;
   if (!selectable.some((p) => p.key === selectedCaseKey)) selectedCaseKey = null;
   const selector = document.getElementById("caseSelector");
   selector.replaceChildren();
@@ -144,7 +147,8 @@ function render() {
     });
     selector.append(button);
   });
-  if (!selectable.length) selector.innerHTML = '<p class="empty">No discrepant or missing cases match these filters.</p>';
+  if (!filters.schoolSelected) selector.innerHTML = '<p class="empty">Select a school to see its cases.</p>';
+  else if (!selectable.length) selector.innerHTML = '<p class="empty">No discrepant or missing cases match these filters.</p>';
   const cases = document.getElementById("cases");
   cases.replaceChildren();
   const pair = selectable.find((item) => item.key === selectedCaseKey);
@@ -230,7 +234,9 @@ function render() {
     }
     cases.appendChild(article);
   }
-  if (!cases.childElementCount) cases.innerHTML = '<p class="empty">Select a case from the panel to review its differences.</p>';
+  if (filters.schoolSelected && !cases.childElementCount) {
+    cases.innerHTML = '<p class="empty">Select a case from the panel to review its differences.</p>';
+  }
   renderErrorReport();
   renderDiscrepancyReport();
 }

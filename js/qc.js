@@ -2,7 +2,7 @@ import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { callPortal, logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
 import { canExport, revealExportControls } from "./export-access.js";
-import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=qc-case-report";
+import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=school-case-cards";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=cases-per-row";
@@ -208,8 +208,14 @@ function renderMismatches() {
   document.getElementById("discrepancyCount").textContent = discrepancyCases.length.toLocaleString("en-US");
   document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
   document.getElementById("pendingCaseCount").textContent = `${openCases.length.toLocaleString("en-US")} ${openCases.length === 1 ? "case" : "cases"} still need review`;
-  if (!discrepancyCases.some((item) => item.serialNo === selectedCaseSerial)) selectedCaseSerial = null;
   const selector = document.getElementById("caseSelector");
+  if (!filters.schoolSelected) {
+    selectedCaseSerial = editingCaseSerial = null;
+    selector.innerHTML = '<p class="empty">Select a school to see its cases.</p>';
+    els.mismatchList.replaceChildren();
+    return;
+  }
+  if (!discrepancyCases.some((item) => item.serialNo === selectedCaseSerial)) selectedCaseSerial = null;
   selector.innerHTML = discrepancyCases.length
     ? discrepancyCases.map((item) => `<button class="btn" type="button" data-case-serial="${escapeAttr(item.serialNo)}" aria-pressed="${item.serialNo === selectedCaseSerial}">Serial ${escapeHtml(item.serialNo)} <small>${item.isResolved ? "Resolved" : "To review"}</small></button>`).join("")
     : '<p class="empty">No discrepant cases match these filters.</p>';

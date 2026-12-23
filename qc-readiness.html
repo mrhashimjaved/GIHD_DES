@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Case Count Verification | GIHD-DES</title>
+  <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
+  <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="portal-sidebar.css?v=my-progress">
+  <link rel="stylesheet" href="workspace-theme.css?v=shared-header">
+  <link rel="stylesheet" href="qc-readiness.css">
+</head>
+<body>
+  <a class="skip" href="#readinessMain">Skip to case counts</a>
+  <header class="page-heading"><div class="wrap top-row">
+    <div class="brand"><h1>Case Count Verification</h1></div>
+  </div></header>
+  <main class="wrap dashboard" id="readinessMain" hidden>
+    <section class="panel">
+      <div class="readiness-controls">
+        <label>Project <select id="readinessProject"></select></label>
+        <label>Wave <select id="readinessWave"><option value="">All waves</option><option>Pre</option><option>Post</option></select></label>
+        <label>School <select id="readinessSchool"><option value="">All schools</option></select></label>
+        <button class="btn" type="button" id="readinessRefresh">Refresh</button>
+      </div>
+      <p class="case-meta" id="readinessStatus" role="status"></p>
+      <p class="case-meta">Log totals use Students Present. Assigned counts come from active case-file rows. A and B count saved submissions at the location reported in each stream.</p>
+      <div class="scroll" role="region" aria-label="Case counts" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">School</th><th scope="col">Class</th><th scope="col">Section</th><th scope="col">Wave</th><th scope="col">Log</th><th scope="col">Assigned A / B</th><th scope="col">Submitted A / B</th><th scope="col">Ready pairs</th><th scope="col">Log check</th></tr></thead>
+          <tbody id="readinessCounts"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Ready for QC</h2><span class="case-meta" id="readyTotal"></span></div>
+      <p class="case-meta">Both streams are present and their school, class and section agree.</p>
+      <div class="scroll" role="region" aria-label="Ready cases" tabindex="0">
+        <table><thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">School</th><th scope="col">Class</th><th scope="col">Section</th></tr></thead><tbody id="readyCases"></tbody></table>
+      </div>
+      <button class="btn" type="button" id="readyMore" hidden>Show more cases</button>
+    </section>
+    <section class="panel" id="heldPanel" hidden>
+      <div class="panel-head"><h2>Pairs to check</h2><span class="case-meta" id="heldTotal"></span></div>
+      <div class="scroll" role="region" aria-label="Pairs with location issues" tabindex="0">
+        <table><thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">Stream A location</th><th scope="col">Stream B location</th><th scope="col">Issue</th></tr></thead><tbody id="heldCases"></tbody></table>
+      </div>
+    </section>
+    <section class="panel" id="overridePanel" hidden>
+      <div class="panel-head"><h2>Manual file totals</h2></div>
+      <p class="case-meta">Whole-file overrides are checked here. They are not split across sections.</p>
+      <div class="scroll" role="region" aria-label="Manual file totals" tabindex="0">
+        <table><thead><tr><th scope="col">File date</th><th scope="col">DEO</th><th scope="col">Locations</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Manual total</th><th scope="col">Row sum</th><th scope="col">Log</th><th scope="col">Submitted</th></tr></thead><tbody id="overrideRows"></tbody></table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/qc-readiness.js"></script>
+  <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
+</body>
+</html>
