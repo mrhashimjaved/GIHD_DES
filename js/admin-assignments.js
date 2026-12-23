@@ -9,6 +9,7 @@ export function initAssignments(session) {
   const assignmentsTab = document.getElementById("assignmentsTab");
   const project = document.getElementById("assignmentProject");
   const getProject = () => project.querySelector("input:checked")?.value || "";
+  const qcAssignmentLink = document.getElementById("qcAssignmentLink");
   const deo = document.getElementById("assignmentDeo");
   const count = document.getElementById("assignmentCount");
   const rows = document.getElementById("assignmentRows");
@@ -191,7 +192,10 @@ export function initAssignments(session) {
     }
   }
   function projectChanged() {
-    waveField.hidden = getProject() !== "nsmhp";
+    const selectedProject = getProject();
+    const query = selectedProject ? `?project=${encodeURIComponent(selectedProject)}` : "";
+    qcAssignmentLink.href = `qc-readiness.html${query}#qc-assignment`;
+    waveField.hidden = selectedProject !== "nsmhp";
     waveField.disabled = waveField.hidden;
     for (const option of wave) option.required = !waveField.hidden;
     if (waveField.hidden) wave.value = "";

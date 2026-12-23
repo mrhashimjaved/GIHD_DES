@@ -149,6 +149,8 @@ Use the Case Count Verification and QC Assignment tabs to switch between count r
 
 **QC Assignment** lets an Admin select ready cases, an active QC user assigned to the project, and a review date. The database rechecks submitted pairs and saves a fixed case list. A conflicting case stops the whole batch from saving. Apply `supabase_qc_assignments.sql` after the QC readiness migration. Reapply the updated `supabase_live_phase.sql` to include test QC batches in the eventual Live cleanup.
 
+The **QC Assignment** button on the **Case-file assignments** page opens the ready queue for the selected project.
+
 **My QC Schedule** shows each QC user their own dated batches and reviewed counts. Open batch review to limit the comparison page to that batch, then use Mark reviewed on the schedule. The database verifies batch ownership, project access, the presence of both streams, and that all numeric differences have saved corrections before recording completion. Apply `supabase_qc_schedule.sql` after the QC assignment migration.
 
 **My Progress** is the DEO view. It shows the signed-in operator's saved submissions by project, wave and stream. Assignment counts use active case files and match submissions by school, class and section. A stored manual total takes precedence. For NSMHP, a single unambiguous Students Present value per assigned section can supply the total. If a group has incomplete or overlapping assignments or lacks reliable counts, the personal submission total is still shown. Remaining is calculated for each file before summing, so extra submissions on one file do not reduce the balance on another.

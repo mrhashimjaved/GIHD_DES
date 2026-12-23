@@ -1,5 +1,5 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
-import { initAssignments } from "./admin-assignments.js?v=cases-per-row";
+import { initAssignments } from "./admin-assignments.js?v=qc-assignment-shortcut";
 
 const message = document.getElementById("message");
 const body = document.getElementById("users");
