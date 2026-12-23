@@ -23,7 +23,7 @@ if (session) {
   }
 }
 
-async function loadPhase() {
+async function loadPhase(activationError = "") {
   const panel = document.getElementById("phasePanel");
   const status = document.getElementById("phaseStatus");
   const hint = document.getElementById("phaseHint");
@@ -31,27 +31,28 @@ async function loadPhase() {
   panel.hidden = false;
   try {
     const state = await callPortal("des_admin_phase_status");
-    const remaining = Number(state.remaining);
+    const cleanupAvailable = state.clears_test_data === true;
+    const number = new Intl.NumberFormat("en-US");
     status.textContent = state.phase === "live" ? "Live" : "Testing";
     button.hidden = state.phase === "live";
-    button.disabled = state.phase !== "testing" || remaining !== 0;
+    button.disabled = state.phase !== "testing" || !cleanupAvailable;
     hint.textContent = state.phase === "live"
       ? "The one-time transition is complete."
-      : remaining
-        ? `${remaining.toLocaleString("en-US")} test entries or QC artifacts remain. Complete the data cleanup before switching to Live.`
-        : "The test data is clear. This one-time action marks the portal Live. It does not delete data or change access controls; review authentication and RLS before collecting real data.";
+      : cleanupAvailable
+        ? `Switching to Live permanently clears ${number.format(state.remaining)} test submissions or QC artifacts and ${number.format(state.assignments)} case-file assignments. Accounts and settings are retained.`
+        : "Switching to Live will permanently delete all GIHD and NSMHP test submissions, QC corrections, DEO error records, and case-file assignments. Accounts and settings are retained. The switch is disabled until the Supabase migration is applied.";
+    if (activationError && state.phase !== "live") hint.textContent = `${activationError} ${hint.textContent}`;
     if (!button.dataset.bound) {
       button.dataset.bound = "true";
       button.addEventListener("click", async () => {
-        if (!confirm("Switch this portal to Live? This one-time action cannot be undone from the Admin panel.")) return;
+        if (!confirm("Switch the portal to Live and permanently delete all GIHD and NSMHP test submissions, QC corrections, DEO error records, and case-file assignments? This action cannot be undone.")) return;
         button.disabled = true;
         status.textContent = "Switching…";
         try {
-          await callPortal("des_admin_go_live");
+          await callPortal("des_admin_go_live", { confirm_cleanup: true });
           await loadPhase();
         } catch (error) {
-          status.textContent = error.message;
-          await loadPhase();
+          await loadPhase(error.message || "Could not switch to Live.");
         }
       });
     }

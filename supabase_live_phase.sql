@@ -1,3 +1,4 @@
+-- Apply after supabase_case_file_assignments.sql.
 begin;
 
 create table if not exists des_private.portal_phase (
@@ -22,6 +23,7 @@ set search_path = public, extensions, pg_temp as $$
 declare
   state text;
   remaining bigint;
+  assignments bigint;
 begin
   perform des_private.require_admin();
   select phase into state from des_private.portal_phase where singleton;
@@ -33,36 +35,41 @@ begin
     (select count(*) from public.deo_errors) +
     (select count(*) from public.nsmhp_deo_errors)
   into remaining;
-  return jsonb_build_object('phase', state, 'remaining', remaining);
+  select count(*) into assignments from public.des_case_files;
+  return jsonb_build_object('phase', state, 'remaining', remaining, 'assignments', assignments,
+    'clears_test_data', true);
 end
 $$;
 
-create or replace function public.des_admin_go_live()
+drop function if exists public.des_admin_go_live();
+create or replace function public.des_admin_go_live(confirm_cleanup boolean)
 returns void language plpgsql security definer
 set search_path = public, extensions, pg_temp as $$
 declare
   account public.users := des_private.current_user_row();
 begin
   perform des_private.require_admin();
-  lock table public.records, public.nsmhp_records, public.qc_corrections,
-    public.nsmhp_corrections, public.deo_errors, public.nsmhp_deo_errors
-    in share row exclusive mode;
-  if exists (select 1 from public.records) or exists (select 1 from public.nsmhp_records)
-     or exists (select 1 from public.qc_corrections) or exists (select 1 from public.nsmhp_corrections)
-     or exists (select 1 from public.deo_errors) or exists (select 1 from public.nsmhp_deo_errors) then
-    raise exception 'Clear test entries and QC artifacts before switching to Live';
+  if confirm_cleanup is distinct from true then
+    raise exception 'Confirm permanent removal of test data and case-file assignments' using errcode = '22023';
   end if;
+
+  -- Claim the one-time transition before clearing tables, so a retry can never clear live data.
   update des_private.portal_phase
   set phase = 'live', activated_at = now(), activated_by = account.id
   where singleton and phase = 'testing';
   if not found then raise exception 'The portal is already Live' using errcode = '23505'; end if;
+
+  truncate table public.records, public.nsmhp_records,
+    public.qc_corrections, public.nsmhp_corrections,
+    public.deo_errors, public.nsmhp_deo_errors, public.des_case_files
+    continue identity restrict;
 end
 $$;
 
 revoke all on function public.des_portal_phase(), public.des_admin_phase_status(),
-  public.des_admin_go_live() from public, anon, authenticated;
+  public.des_admin_go_live(boolean) from public, anon, authenticated;
 grant execute on function public.des_portal_phase(), public.des_admin_phase_status(),
-  public.des_admin_go_live() to anon;
+  public.des_admin_go_live(boolean) to anon;
 
 notify pgrst, 'reload schema';
 commit;
