@@ -1,3 +1,4 @@
+-- Apply supabase_nsmhp_verified_export.sql after this migration and supabase_super_user.sql.
 begin;
 
 alter table public.users add column if not exists can_export boolean not null default false;

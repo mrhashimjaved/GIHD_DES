@@ -21,7 +21,7 @@
     <form class="panel export-panel" id="exportForm" hidden>
       <fieldset>
         <legend>Assessment waves</legend>
-        <p class="case-meta">Select both Pre and Post to export.</p>
+        <p class="case-meta">Select Pre or Post to export that wave only. Leave both clear or select both to export both waves.</p>
         <label><input type="checkbox" name="pre"> Pre</label>
         <label><input type="checkbox" name="post"> Post</label>
       </fieldset>
@@ -40,9 +40,9 @@
         <label><input type="checkbox" name="csv" checked> CSV</label>
         <label><input type="checkbox" name="xlsx"> Excel (.xlsx)</label>
         <label><input type="checkbox" name="spss"> SPSS (.sav)</label>
-        <p class="case-meta">SPSS files are separated by assessment wave, programme and stream. APQ uses codes 1–5.</p>
+        <p class="case-meta">SPSS files are separated by assessment wave and programme. APQ uses codes 1–5.</p>
       </fieldset>
-      <p class="case-meta">Each saved Stream A or Stream B entry appears on its own row.</p>
+      <p class="case-meta">Each validated case has one row per assessment wave and route. The export uses Stream A with saved QC corrections. Cases with a missing stream or unresolved discrepancies are excluded.</p>
       <button class="btn primary" type="submit" disabled>Prepare export</button>
     </form>
     <section class="panel" id="exportResults" aria-labelledby="exportResultsTitle" hidden>
@@ -51,7 +51,7 @@
     </section>
   </main>
   <script defer src="vendor/sheetjs/xlsx.mini.min.js"></script>
-  <script type="module" src="js/export.js?v=super-user"></script>
+  <script type="module" src="js/export.js?v=verified-cases"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

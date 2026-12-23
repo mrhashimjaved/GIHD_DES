@@ -69,26 +69,22 @@ export async function buildSpssFiles(records) {
   const groups = new Map();
   for (const record of records) {
     const key = `${record.wave}-${record.route}`;
-    if (!waves[record.wave] || !routes[record.route] || !["A", "B"].includes(record.stream) || !layouts[key]) {
-      throw new Error("An entry has an unsupported SPSS route, wave or stream.");
+    if (!waves[record.wave] || !routes[record.route] || !layouts[key]) {
+      throw new Error("A case has an unsupported SPSS route or wave.");
     }
-    const group = `${key}-${record.stream}`;
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(record);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(record);
   }
   const output = [];
-  for (const [group, rows] of groups) {
-    const [wave, ...rest] = group.split("-");
-    const stream = rest.pop();
-    const route = rest.join("-");
-    const key = `${wave}-${route}`;
+  for (const [key, rows] of groups) {
+    const { wave, route } = rows[0];
     if (!dictionaries.has(key)) {
       dictionaries.set(key, fetch(new URL(`../spss-templates/${key}.sav`, import.meta.url))
         .then((response) => { if (!response.ok) throw new Error(`SPSS template ${key} could not be loaded.`); return response.arrayBuffer(); }));
     }
     const dictionary = await dictionaries.get(key);
-    output.push([`SPSS · ${waves[wave]} ${routes[route]} · Stream ${stream}`,
-      `nsmhp_${waves[wave]}_${route}_stream_${stream.toLowerCase()}.sav`, writeSpss(dictionary, layouts[key], rows)]);
+    output.push([`SPSS · ${waves[wave]} ${routes[route]} · Verified`,
+      `nsmhp_${waves[wave]}_${route}_verified.sav`, writeSpss(dictionary, layouts[key], rows)]);
   }
   return output;
 }
