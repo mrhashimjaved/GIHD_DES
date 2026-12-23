@@ -137,7 +137,7 @@ Every signed-in user can open **Change password** from the project page. The for
 
 The Admin panel also shows the portal phase. Apply [supabase_live_phase.sql](supabase_live_phase.sql) to initialize it as **Testing**. After the planned test-data cleanup, Admin can use the one-time **Switch portal to Live** button. The database refuses the switch while GIHD or NSMHP records, QC corrections, or DEO error rows remain. The transition records when and which Admin activated Live, and the button disappears afterward. It does not delete data, change access controls, or harden the test-phase authentication model; those production-readiness tasks remain separate.
 
-**Data entry progress** is available to Admin and QC for their assigned projects. It shows submissions by stream, paired entries and missing streams. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP.
+**Data entry progress** is available to Admin, Super User and QC for their assigned projects. Each project or wave shows the total received, the share paired, a stacked breakdown of paired entries and missing streams, and separate Stream A and B bars. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP. Pairing means both streams have submitted an entry. QC review may still be pending.
 
 ## Data export
 

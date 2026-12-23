@@ -1,0 +1,66 @@
+.progress-card {
+  --progress-paired: var(--teal);
+  --progress-missing-b: light-dark(#b87915, #f2b75b);
+  --progress-missing-a: light-dark(#7556b1, #b69be9);
+}
+
+.progress-card .panel-head { align-items: baseline; }
+.progress-total, .progress-metrics { font-variant-numeric: tabular-nums; }
+.progress-total strong, .progress-pairing strong { font-size: 1.65rem; line-height: 1.2; }
+.progress-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 16px 24px;
+  margin-block: 12px 16px;
+}
+.progress-metrics[hidden] { display: none; }
+.progress-row, .progress-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.progress-track {
+  display: flex;
+  overflow: hidden;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  box-shadow: inset 0 2px 4px rgba(8, 23, 41, .16);
+}
+.progress-track > span {
+  flex: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .18), transparent 55%, rgba(0, 0, 0, .16)),
+    var(--progress-fill, var(--accent));
+}
+.progress-composition { height: 18px; }
+.progress-streams { align-self: center; }
+.progress-streams .progress-track + .progress-row { margin-top: 10px; }
+.progress-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.progress-key li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 5px;
+  border-radius: 2px;
+  background: var(--progress-fill);
+}
+.progress-paired, [data-bar="paired"] { --progress-fill: var(--progress-paired); }
+.progress-missing-b, [data-bar="missing_b"] { --progress-fill: var(--progress-missing-b); }
+.progress-missing-a, [data-bar="missing_a"] { --progress-fill: var(--progress-missing-a); }
+.progress-footer { align-items: center; }
+
+@media (max-width: 700px) {
+  .progress-metrics { grid-template-columns: 1fr; }
+}

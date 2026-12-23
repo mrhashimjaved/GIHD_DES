@@ -1,6 +1,9 @@
 import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
-import { createQcView, statCard } from "./qc-view.js";
+import { createQcView } from "./qc-view.js";
 
+const count = new Intl.NumberFormat("en-US");
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const cardTemplate = document.getElementById("progressCard");
 const view = createQcView();
 const session = await requireSession({ roles: ["Admin", "Super User", "QC"] });
 
@@ -22,7 +25,7 @@ async function load() {
       rows = await callPortal("des_entry_progress");
     }
     document.getElementById("answer").textContent = rows.length
-      ? "Counts are based on entries received. A paired entry has both streams and may still need QC review."
+      ? "Bars show the share of records received for each project and wave. Paired entries have both streams and may still need QC review."
       : "No data entry progress is available for your assigned projects.";
     document.getElementById("projects").replaceChildren(...rows.map(renderProject));
     view.success();
@@ -39,40 +42,36 @@ function renderProject(row) {
   const title = PROJECTS[row.project];
   const wave = row.assessment_wave;
   const isGihd = row.project === "gihd";
-  const unit = isGihd ? "serials" : "assessments";
-  const group = isGihd ? "serial" : "serial, route and wave";
-  const source = `${title} Stream A and Stream B records`;
-  const section = document.createElement("section");
-  section.className = "panel";
-  section.setAttribute("aria-labelledby", `project-${row.project}-${wave || "overall"}`);
-  const head = document.createElement("div");
-  head.className = "panel-head";
-  const heading = document.createElement("h2");
+  const total = Number(row.total);
+  const unit = isGihd ? "serial" : "assessment";
+  const section = cardTemplate.content.firstElementChild.cloneNode(true);
+  const heading = section.querySelector("h2");
   heading.id = `project-${row.project}-${wave || "overall"}`;
-  heading.textContent = wave ? `${title} · ${wave}` : `${title} · Overall`;
-  const link = document.createElement("a");
-  link.className = "btn";
+  heading.textContent = `${title} · ${wave || "Overall"}`;
+  section.setAttribute("aria-labelledby", heading.id);
+  section.querySelector(".progress-total span").textContent = `${unit}${total === 1 ? "" : "s"} received`;
+  const link = section.querySelector(".progress-footer a");
   link.href = isGihd ? "qc.html" : "nsmhp-qc.html";
   link.textContent = `Open ${title} QC`;
-  head.append(heading, link);
 
-  const summary = document.createElement("p");
-  summary.className = "case-meta";
-  summary.textContent = row.total
-    ? `${Number(row.total).toLocaleString("en-US")} ${unit} received, grouped by ${group}.`
-    : `No ${unit} have been submitted.`;
-  if (isGihd) summary.textContent += " This project does not record assessment waves.";
-  else if (!wave) summary.textContent += " Apply the progress-by-wave migration to see Pre and Post separately.";
-  const cards = document.createElement("div");
-  cards.className = "stats-grid";
-  const metrics = [
-    ["Stream A received", row.stream_a, `A record is present in Stream A for this ${group}.`],
-    ["Stream B received", row.stream_b, `A record is present in Stream B for this ${group}.`],
-    ["Both streams received", row.paired, `Both streams have a record for the same ${group}.`],
-    ["Missing Stream A", row.missing_a, "Only Stream B has a record."],
-    ["Missing Stream B", row.missing_b, "Only Stream A has a record."],
-  ];
-  cards.append(...metrics.map(([label, value, definition]) => statCard({ label, value, definition, source }, row.total)));
-  section.append(head, summary, cards);
+  const summary = section.querySelector(".progress-footer p");
+  summary.textContent = total
+    ? (isGihd ? "Counted by serial." : "Counted by serial, route and wave.")
+    : `No ${unit}s received. Pairing rate is unavailable until the first submission.`;
+  if (!isGihd && !wave) summary.textContent += " Apply the progress-by-wave migration to see Pre and Post separately.";
+  section.querySelector('[data-count="total"]').textContent = count.format(total);
+  if (!total) {
+    section.querySelector(".progress-metrics").hidden = true;
+    return section;
+  }
+
+  const ofTotal = (value) => `${count.format(value)} of ${count.format(total)}`;
+  section.querySelector("[data-paired]").textContent = `${ofTotal(row.paired)} paired`;
+  section.querySelector("[data-rate]").textContent = percent.format(row.paired / total);
+  for (const key of ["paired", "missing_b", "missing_a", "stream_a", "stream_b"]) {
+    const value = row[key];
+    section.querySelector(`[data-count="${key}"]`).textContent = key.startsWith("stream_") ? ofTotal(value) : count.format(value);
+    section.querySelector(`[data-bar="${key}"]`).style.width = `${value / total * 100}%`;
+  }
   return section;
 }

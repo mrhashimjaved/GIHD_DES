@@ -8,6 +8,7 @@
   <title>Data entry progress | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+  <link rel="stylesheet" href="progress.css?v=overview-bars">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to progress</a>
@@ -29,7 +30,41 @@
     <p class="answer" id="answer" role="status">Loading data entry counts.</p>
     <div class="dashboard progress-projects" id="projects"></div>
   </main>
-  <script type="module" src="js/progress.js?v=assessment-wave"></script>
+  <template id="progressCard">
+    <section class="panel progress-card">
+      <div class="panel-head">
+        <h2></h2>
+        <div class="progress-total"><strong data-count="total"></strong> <span class="case-meta"></span></div>
+      </div>
+      <div class="progress-metrics">
+        <div>
+          <div class="progress-row progress-pairing">
+            <b data-paired></b>
+            <strong data-rate></strong>
+          </div>
+          <div class="progress-track progress-composition" aria-hidden="true">
+            <span data-bar="paired"></span><span data-bar="missing_b"></span><span data-bar="missing_a"></span>
+          </div>
+          <ul class="progress-key" aria-label="Pairing breakdown">
+            <li class="progress-paired">Both streams <b data-count="paired"></b></li>
+            <li class="progress-missing-b">Missing Stream B <b data-count="missing_b"></b></li>
+            <li class="progress-missing-a">Missing Stream A <b data-count="missing_a"></b></li>
+          </ul>
+        </div>
+        <div class="progress-streams">
+          <div class="progress-row">Stream A received <b data-count="stream_a"></b></div>
+          <div class="progress-track" aria-hidden="true"><span data-bar="stream_a"></span></div>
+          <div class="progress-row">Stream B received <b data-count="stream_b"></b></div>
+          <div class="progress-track" aria-hidden="true"><span data-bar="stream_b"></span></div>
+        </div>
+      </div>
+      <div class="progress-footer">
+        <p class="case-meta"></p>
+        <a class="btn"></a>
+      </div>
+    </section>
+  </template>
+  <script type="module" src="js/progress.js?v=overview-bars"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>
