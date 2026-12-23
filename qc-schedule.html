@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>My QC Schedule | GIHD-DES</title>
+  <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
+  <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+  <link rel="stylesheet" href="qc-readiness.css?v=qc-schedule">
+</head>
+<body>
+  <a class="skip" href="#qcSchedule">Skip to my QC schedule</a>
+  <header class="page-heading"><div class="wrap top-row">
+    <div class="brand"><h1>My QC Schedule</h1></div>
+  </div></header>
+  <main class="wrap dashboard" id="qcSchedule" hidden>
+    <section class="panel">
+      <div class="readiness-controls">
+        <label>Review date <input id="qcScheduleDate" type="date"></label>
+        <button class="btn" type="button" id="qcScheduleRefresh">Refresh</button>
+      </div>
+      <p class="case-meta">Leave the date blank to see all assignments. Mark a case reviewed after checking both streams and saving any corrections.</p>
+      <p class="case-meta" id="qcScheduleStatus" role="status"></p>
+    </section>
+    <div class="dashboard progress-projects" id="qcScheduleBatches"></div>
+  </main>
+  <template id="qcScheduleBatch">
+    <section class="panel">
+      <div class="panel-head">
+        <h2></h2>
+        <a class="btn primary" data-open-review>Open batch review</a>
+      </div>
+      <p class="case-meta" data-completed></p>
+      <div class="scroll" role="region" aria-label="Cases in this QC batch" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">Review status</th><th scope="col">Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </template>
+  <script type="module" src="js/qc-schedule.js"></script>
+  <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
+</body>
+</html>

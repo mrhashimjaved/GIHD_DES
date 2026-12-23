@@ -6,6 +6,7 @@ import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=s
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=cases-per-row";
+import { batchId, getBatchScope } from "./qc-batch-review.js";
 
 const state = {
   corrections: [],
@@ -67,6 +68,7 @@ async function loadDashboard() {
   if (!view.start()) return;
   setBusy(true);
   try {
+    const inScope = await getBatchScope("gihd");
     state.rosterUnavailable = false;
     state.assignmentsUnavailable = false;
     const [records, corrections, errors, assignedDeos, assignments] = await Promise.all([
@@ -83,11 +85,11 @@ async function loadDashboard() {
       }),
     ]);
 
-    state.corrections = corrections;
-    state.errors = errors;
+    state.corrections = corrections.filter(inScope);
+    state.errors = errors.filter(inScope);
     state.assignedDeos = Array.isArray(assignedDeos) ? assignedDeos : [];
     state.assignments = assignments;
-    filters.load(compareStreams(records, corrections));
+    filters.load(compareStreams(records.filter(inScope), state.corrections));
     view.success();
   } catch (error) {
     view.fail(error);
@@ -215,9 +217,10 @@ function renderMismatches() {
     els.mismatchList.replaceChildren();
     return;
   }
-  if (!discrepancyCases.some((item) => item.serialNo === selectedCaseSerial)) selectedCaseSerial = null;
-  selector.innerHTML = discrepancyCases.length
-    ? discrepancyCases.map((item) => `<button class="btn" type="button" data-case-serial="${escapeAttr(item.serialNo)}" aria-pressed="${item.serialNo === selectedCaseSerial}">Serial ${escapeHtml(item.serialNo)} <small>${item.isResolved ? "Resolved" : "To review"}</small></button>`).join("")
+  const selectable = batchId ? filters.selected.filter((item) => item.streamA && item.streamB) : discrepancyCases;
+  if (!selectable.some((item) => item.serialNo === selectedCaseSerial)) selectedCaseSerial = null;
+  selector.innerHTML = selectable.length
+    ? selectable.map((item) => `<button class="btn" type="button" data-case-serial="${escapeAttr(item.serialNo)}" aria-pressed="${item.serialNo === selectedCaseSerial}">Serial ${escapeHtml(item.serialNo)} <small>${item.isPerfect ? "Streams agree" : item.isResolved ? "Resolved" : "To review"}</small></button>`).join("")
     : '<p class="empty">No discrepant cases match these filters.</p>';
   selector.querySelectorAll("[data-case-serial]").forEach((button) => button.addEventListener("click", () => {
     selectedCaseSerial = button.dataset.caseSerial;
@@ -225,8 +228,9 @@ function renderMismatches() {
     renderMismatches();
     els.mismatchList.querySelector(".field-actions select")?.focus({ preventScroll: true });
   }));
-  const selected = discrepancyCases.find((item) => item.serialNo === selectedCaseSerial);
-  els.mismatchList.innerHTML = selected ? renderCaseCard(selected) : '<p class="empty">Select a case from the panel to review its differences.</p>';
+  const selected = selectable.find((item) => item.serialNo === selectedCaseSerial);
+  els.mismatchList.innerHTML = selected?.isPerfect ? '<p class="empty">Streams A and B agree on all numeric fields.</p>'
+    : selected ? renderCaseCard(selected) : '<p class="empty">Select a case from the panel to review its differences.</p>';
   els.mismatchList.querySelectorAll(".field-actions").forEach((controls) => {
     wireQcChoice(controls.querySelector("select"), controls.querySelector(".manual-input"));
   });

@@ -8,6 +8,7 @@ import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=cases-per-row";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
+import { batchId, getBatchScope } from "./qc-batch-review.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
@@ -47,6 +48,7 @@ if (session) {
 async function load() {
   if (!view.start()) return;
   try {
+    const inScope = await getBatchScope("nsmhp");
     rosterUnavailable = false;
     assignmentsUnavailable = false;
     countsUnavailable = false;
@@ -64,13 +66,13 @@ async function load() {
       }),
       loadAssignmentCounts("nsmhp").catch(() => { countsUnavailable = true; return null; }),
     ]);
-    corrections = savedCorrections;
-    deoErrors = errors;
+    corrections = savedCorrections.filter(inScope);
+    deoErrors = errors.filter(inScope);
     assignedDeos = Array.isArray(roster) ? roster : [];
     assignments = files;
     expectedCounts = counts;
     const byKey = new Map();
-    records.forEach((row) => {
+    records.filter(inScope).forEach((row) => {
       const key = keyOf(row);
       if (!byKey.has(key)) byKey.set(key, { key, serial_no: row.serial_no, route: row.route, wave: row.wave });
       byKey.get(key)[row.stream] = row;
@@ -123,7 +125,7 @@ function render() {
   document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
   document.getElementById("pendingCaseCount").textContent = `${open.toLocaleString("en-US")} ${open === 1 ? "case" : "cases"} still need review`;
   const selectable = filters.schoolSelected
-    ? pairs.filter((p) => !p.A || !p.B || differences(p).length > 0)
+    ? pairs.filter((p) => batchId || !p.A || !p.B || differences(p).length > 0)
     : [];
   if (!filters.schoolSelected) editingCaseKey = null;
   if (!selectable.some((p) => p.key === selectedCaseKey)) selectedCaseKey = null;
@@ -137,7 +139,8 @@ function render() {
     button.textContent = `${pair.serial_no} · ${NSMHP_ROUTES[pair.route]} · ${pair.wave === "t0" ? "Pre" : "Post"}`;
     const state = document.createElement("small");
     state.textContent = !pair.A || !pair.B ? "Missing stream"
-      : differences(pair).every((diff) => diff.corrected) ? "Resolved" : "To review";
+      : !differences(pair).length ? "Streams agree"
+        : differences(pair).every((diff) => diff.corrected) ? "Resolved" : "To review";
     button.append(state);
     button.addEventListener("click", () => {
       selectedCaseKey = pair.key;
@@ -169,6 +172,11 @@ function render() {
     if (!pair.A || !pair.B) {
       const note = document.createElement("span"); note.className = "pending"; note.textContent = `Missing Stream ${pair.A ? "B" : "A"}.`;
       head.append(note);
+    } else if (!allDifferences.length) {
+      const note = document.createElement("p");
+      note.className = "case-meta";
+      note.textContent = "Streams A and B agree on all numeric fields.";
+      article.append(note);
     } else {
       const actions = document.createElement("div");
       actions.className = "case-review-actions";

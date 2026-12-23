@@ -17,7 +17,7 @@ function currentItem() {
   if (page === "qc.html" || page === "nsmhp-qc.html") return "verification";
   if (page === "export.html") return "export";
   if (page === "progress.html" || page === "my-progress.html") return "overview";
-  if (page === "my-schedule.html") return "schedule";
+  if (page === "my-schedule.html" || page === "qc-schedule.html") return "schedule";
   if (page === "select.html") return location.search.includes("view=overview") ? "overview" : location.search.includes("view=verification") ? "verification" : "entry";
   return "entry";
 }
@@ -26,7 +26,7 @@ function canSee(item, session) {
   const admin = ["Admin", "Super User"].includes(session.role);
   if (["assignments", "export", "users"].includes(item)) return admin;
   if (item === "verification") return admin || session.role === "QC";
-  if (item === "schedule") return session.role === "DEO";
+  if (item === "schedule") return ["DEO", "QC"].includes(session.role);
   return true;
 }
 
@@ -73,7 +73,9 @@ async function init() {
     link.href = href;
     const personalProgress = id === "overview" && session.role === "DEO";
     if (personalProgress) link.href = "my-progress.html";
-    const label = personalProgress ? "My Progress" : defaultLabel;
+    const qcSchedule = id === "schedule" && session.role === "QC";
+    if (qcSchedule) link.href = "qc-schedule.html";
+    const label = personalProgress ? "My Progress" : qcSchedule ? "My QC Schedule" : defaultLabel;
     if (id === "verification" && session.projects.length === 1) {
       const [project] = session.projects;
       if (project === "gihd") link.href = "qc.html#review";
