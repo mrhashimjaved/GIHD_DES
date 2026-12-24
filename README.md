@@ -91,7 +91,7 @@ QC users also see a Quality Control Dashboard option on `select.html`.
 
 Select NSMHP first, choose the Pre or Post button, then choose a Stream A or Stream B button. The form uses a light blue tint for Pre and a light teal tint for Post. The questionnaire shows the assessment wave and a prominent stream heading. Stream A uses a blue accent and Stream B uses violet on both entry forms. To change the wave, return to project selection.
 
-The NSMHP form lists each question beside its response control in a single table. In a focused response dropdown, a digit selects the matching one-digit code. Enter all three digits quickly for a three-digit code such as `222`.
+The NSMHP form lists each question beside its response control in a single table. The operator name comes from the signed-in account, and selecting a School ID fills the school name. Observations appears last, and the serial-number instructions identify 999 as Missing. Class 8 APQ and PSYCHLOPS labels show item numbers. In a focused response dropdown, a digit selects the matching one-digit code. Enter all three digits quickly for a three-digit code such as `222`.
 
 After login, `select.html` offers GIHD and NSMHP project choices. NSMHP has three routes:
 

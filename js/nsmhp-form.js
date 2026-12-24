@@ -1,3 +1,4 @@
+import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { bindGrowingText } from "./growing-text.js";
 import { logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
@@ -8,6 +9,7 @@ const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
 const wave = sessionStorage.getItem("nsmhp_wave");
 const stream = sessionStorage.getItem("nsmhp_stream");
+const schools = new Map(ASSIGNMENT_SCHOOLS.map((label) => [label.slice(0, label.indexOf(".")), label.slice(label.indexOf(".") + 1).trim()]));
 if (session) {
   if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
     window.location.replace("select.html?view=back");
@@ -32,9 +34,11 @@ function init() {
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
   const form = document.getElementById("entryForm");
   const clearButton = document.getElementById("clearBtn");
+  const hasResponses = () => [...form.querySelectorAll("input, select, textarea")]
+    .some((control) => !control.disabled && control.value !== "");
   document.getElementById("logoutBtn").addEventListener("click", () => {
     if (document.getElementById("submitBtn").disabled) return;
-    if ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "") &&
+    if (hasResponses() &&
         !confirm("Logout and discard the unsaved responses?")) return;
     void logout();
   });
@@ -44,12 +48,12 @@ function init() {
       event.preventDefault();
       return;
     }
-    if ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "")
+    if (hasResponses()
       && !confirm("Return to projects and discard the unsaved responses?")) event.preventDefault();
   });
   document.querySelector('a[href="change-password.html"]').addEventListener("click", (event) => {
     if (document.getElementById("submitBtn").disabled ||
-        ([...form.querySelectorAll("input, select, textarea")].some((control) => control.value !== "") &&
+        (hasResponses() &&
          !confirm("Change password and discard the unsaved responses?"))) event.preventDefault();
   });
   clearButton.addEventListener("click", () => {
@@ -72,7 +76,9 @@ function resetEntry(form) {
 function renderQuestions() {
   const questions = getNsmhpSections(route, wave).flatMap((section) => section.fields);
   const body = document.getElementById("questions");
-  body.replaceChildren(...questions.map(renderQuestion));
+  const observationId = `${wave}_Observations`;
+  const ordered = [...questions.filter((item) => item.id !== observationId), ...questions.filter((item) => item.id === observationId)];
+  body.replaceChildren(...ordered.map(renderQuestion));
 }
 
 function renderQuestion(item) {
@@ -81,12 +87,27 @@ function renderQuestion(item) {
   question.scope = "row";
   const label = document.createElement("label");
   label.htmlFor = item.id;
-  label.textContent = item.label;
+  const number = item.id.match(/_APQ_0?(\d+a?)$/)?.[1] || item.id.match(/_Psy_Q(\d+[a-z]?)$/)?.[1];
+  label.textContent = item.id === `${wave}_DOE` ? "Data Entry Operator"
+    : number ? `${number}. ${item.label}` : item.label;
   question.append(label);
   row.append(question);
 
   let control;
-  if (item.type === "select") {
+  if (item.id === `${wave}_DOE`) {
+    control = document.createElement("input");
+    control.value = session.name;
+    control.disabled = true;
+  } else if (item.id === `${wave}_School_ID`) {
+    control = document.createElement("select");
+    control.append(new Option("Select School ID", ""), ...[...schools.keys()].map((code) => new Option(code, code)));
+    control.addEventListener("change", () => {
+      document.getElementById(`${wave}_School_Name`).value = schools.get(control.value) || "";
+    });
+  } else if (item.id === `${wave}_School_Name`) {
+    control = document.createElement("input");
+    control.readOnly = true;
+  } else if (item.type === "select") {
     control = document.createElement("select");
     control.appendChild(new Option("Select response", ""));
     item.options.forEach(([value, text]) => control.appendChild(new Option(`${value} - ${text}`, value)));
@@ -152,7 +173,7 @@ async function submitRecord(event) {
   const payload = { Serial_No: serialNo, project: "nsmhp", route, wave, stream, deo: session.name, deo_id: session.id };
   const numericData = {};
   sections.flatMap((section) => section.fields).forEach((item) => {
-    const value = form.elements.namedItem(item.id).value.trim();
+    const value = item.id === `${wave}_DOE` ? session.name : form.elements.namedItem(item.id).value.trim();
     payload[item.id] = value;
     // Post class is new metadata. Older Post entries have no comparable numeric field.
     if (item.id !== "t1_Class_Num" && (item.type === "number" || item.type === "select") && value !== "") {
