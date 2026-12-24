@@ -1,3 +1,5 @@
+import { nsmhpComparison, demographicLabel } from "./nsmhp-demographics.js";
+import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { callPortal, logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
@@ -179,8 +181,8 @@ function renderVerificationCards() {
 }
 function differences(pair) {
   if (!pair.A || !pair.B) return [];
-  const a = pair.A.numeric_data || {};
-  const b = pair.B.numeric_data || {};
+  const a = nsmhpComparison(pair.A);
+  const b = nsmhpComparison(pair.B);
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter((field) => String(a[field] ?? "") !== String(b[field] ?? ""))
     .map((field) => ({ field, a: a[field], b: b[field], corrected: corrections.some((row) => correctionKey(row) === `${pair.key}|${field}`) }));
@@ -292,7 +294,7 @@ function render() {
       const choices = [];
       allDifferences.forEach((diff) => {
         const row = document.createElement("tr");
-        const name = document.createElement("td"); name.textContent = diff.field;
+        const name = document.createElement("td"); name.textContent = demographicLabel(diff.field);
         const aValue = document.createElement("td"); aValue.textContent = diff.a ?? "–";
         const bValue = document.createElement("td"); bValue.textContent = diff.b ?? "–";
         const action = document.createElement("td");
@@ -376,6 +378,24 @@ async function saveCase(pair, choices, button) {
     (invalid.source === "manual" ? invalid.manual : invalid.select).focus();
     return;
   }
+  const prefix = pair.wave + "_";
+  for (const decision of decisions) {
+    const field = decision.diff.field;
+    if ([prefix + "School_ID", prefix + "Section"].includes(field)) {
+      decision.value = String(decision.value).trim().toUpperCase();
+    }
+    if (field === prefix + "School_ID" &&
+        !ASSIGNMENT_SCHOOLS.some((label) => label.startsWith(decision.value + "."))) {
+      showQcMessage("Enter a School ID from the NSMHP school list.", "warning");
+      decision.select.focus();
+      return;
+    }
+    if (field === prefix + "Class_Num" && !(pair.route === "ease" ? ["8"] : ["6", "7"]).includes(String(decision.value))) {
+      showQcMessage("Select a valid class for this programme.", "warning");
+      decision.select.focus();
+      return;
+    }
+  }
   button.disabled = true;
   button.textContent = "Saving…";
   try {
@@ -399,7 +419,7 @@ async function persistCorrection(pair, diff, source, value) {
   if (error) throw error;
   for (const stream of ["A", "B"]) {
     const record = pair[stream];
-    const wrongValue = record.numeric_data?.[diff.field];
+    const wrongValue = diff[stream.toLowerCase()];
     const existingError = deoErrors.find((item) => correctionKey(item) === `${pair.key}|${diff.field}` && item.stream === stream);
     if (String(wrongValue ?? "") !== String(value)) {
       const errorRow = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, stream, field_name: diff.field, wrong_value: String(wrongValue ?? ""), deo_id: record.deo_id, deo_name: record.deo_name };
@@ -415,7 +435,17 @@ async function persistCorrection(pair, diff, source, value) {
 function validatedDataset() {
   return filters.selected.filter((p) => p.A && p.B && differences(p).every((d) => d.corrected)).map((pair) => {
     const result = { ...pair.A.record_data, project: "nsmhp", route: pair.route, wave: pair.wave, Serial_No: pair.serial_no };
-    corrections.filter((row) => keyOf(row) === pair.key).forEach((row) => { result[row.field_name] = row.correct_value; });
+    const edits = corrections.filter((row) => keyOf(row) === pair.key);
+    edits.forEach((row) => { result[row.field_name] = row.correct_value; });
+    const prefix = pair.wave + "_";
+    if (edits.some((row) => row.field_name === prefix + "School_ID")) {
+      const code = String(result[prefix + "School_ID"]).trim().toUpperCase();
+      const school = ASSIGNMENT_SCHOOLS.find((label) => label.startsWith(code + "."));
+      if (school) result[prefix + "School_Name"] = school.slice(school.indexOf(".") + 1).trim();
+    }
+    if (edits.some((row) => [prefix + "Class_Num", prefix + "Section"].includes(row.field_name))) {
+      result[prefix + "Class_Section"] = [result[prefix + "Class_Num"], result[prefix + "Section"]].filter(Boolean).join("-");
+    }
     return result;
   });
 }
