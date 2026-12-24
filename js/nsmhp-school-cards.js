@@ -151,7 +151,7 @@ function statusCounts(item) {
   return stats;
 }
 
-export function renderSchoolCards(container, schools, { onSelect, active = [] } = {}) {
+export function renderSchoolCards(container, schools, { onSelect, active = [], status = "ready", openLabel = "Open for verification", empty = "No schools match this view." } = {}) {
   const qc = Boolean(onSelect);
   const focused = container.contains(document.activeElement) ? document.activeElement.dataset.scope : null;
   const grid = node("div", "sc-grid sc-compact");
@@ -199,21 +199,19 @@ export function renderSchoolCards(container, schools, { onSelect, active = [] } 
     }
     card.append(classes);
     if (qc) {
-      const open = node("button", "btn primary sc-open", "Open for verification");
+      const open = node("button", "btn primary sc-open", openLabel);
       open.type = "button";
       open.dataset.scope = JSON.stringify([school.key]);
       open.addEventListener("click", () => {
         const scopes = school.classes.flatMap((grade) => grade.sections.map((section) => ({ grade, section })));
-        const first = scopes.find(({ section }) => section.ready) ||
-          scopes.find(({ section }) => section.waiting) ||
-          scopes.find(({ section }) => section.integrity || (section.log != null && section.log !== section.count)) || scopes[0];
+        const first = scopes.find(({ section }) => section[status] > 0) || scopes[0];
         onSelect(first ? [school.key, first.grade.key, first.section.key] : [school.key, school.classes[0].key], true);
       });
       card.append(open);
     }
     grid.append(card);
   }
-  if (qc && !schools.length) grid.append(node("p", "case-meta", "No schools with cases available for verification in this view."));
+  if (qc && !schools.length) grid.append(node("p", "case-meta", empty));
   container.replaceChildren(grid);
   if (focused) [...grid.querySelectorAll("[data-scope]")].find((button) => button.dataset.scope === focused)?.focus({ preventScroll: true });
 }

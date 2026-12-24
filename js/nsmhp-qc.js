@@ -10,7 +10,7 @@ import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=entry-errors"
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
-import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
+import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=verification-status";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
@@ -27,6 +27,14 @@ let selectedCaseKey = null;
 let editingCaseKey = null;
 let casePairs = [];
 let schoolCards = [];
+let eligibleKeys = new Set();
+const statusViews = {
+  ready: { heading: "Cases to verify", caption: "Both streams are present and at least one difference needs a QC decision.", button: "Open for verification" },
+  verified: { heading: "Verified cases", caption: "Both streams agree or all differences have saved corrections. Open a case to review it or edit its saved corrections.", button: "Open verified cases" },
+  waiting: { heading: "Cases waiting for Stream B", caption: "Stream A is saved and Stream B is pending. This includes sections where some cases already have both streams.", button: "Open Stream A cases" },
+  assigned: { heading: "Assigned cases", caption: "Paired cases in this scheduled batch.", button: "Open assigned cases" },
+};
+const getStatus = () => document.querySelector('input[name="qcCardStatus"]:checked').value;
 const cardWave = document.getElementById("qcCardWave");
 const view = createQcView();
 function cardGroups(pair) {
@@ -51,11 +59,18 @@ const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
 if (session) {
   initQcReportTabs();
-  cardWave.addEventListener("change", () => {
+  if (batchId) {
+    const choice = document.getElementById("qcBatchStatusChoice");
+    choice.hidden = false;
+    choice.querySelector("input").checked = true;
+  }
+  function changeCardScope() {
     selectedCaseKey = null;
     editingCaseKey = null;
     loadCardScope();
-  });
+  }
+  cardWave.addEventListener("change", changeCardScope);
+  for (const input of document.querySelectorAll('input[name="qcCardStatus"]')) input.addEventListener("change", changeCardScope);
   document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("refreshBtn").addEventListener("click", load);
@@ -116,24 +131,27 @@ function loadCardScope() {
   const log = batchId ? null : expectedCounts;
   const locations = assessmentLocations(log).filter(matchesWave);
   const pairs = casePairs.filter(matchesWave);
-  const eligibleKeys = new Set();
+  eligibleKeys = new Set();
+  const status = getStatus();
   const counts = pairs.map((pair) => {
     const [school, grade, section] = cardGroups(pair);
-    const ready = Boolean(pair.A && pair.B && differences(pair).some((diff) => !diff.corrected));
-    const eligible = Boolean(pair.A && pair.B && (batchId || ready));
+    const paired = Boolean(pair.A && pair.B);
+    const ready = paired && differences(pair).some((diff) => !diff.corrected);
+    const verified = paired && !ready;
+    const waiting = Boolean(pair.A && !pair.B);
+    const eligible = { ready, verified, waiting, assigned: paired }[status];
     if (eligible) eligibleKeys.add(pair.key);
     return { eligible, wave: pair.wave, school: school.key, label: school.label, gender: school.gender, grade: grade.key, section: section.key,
-      count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(Boolean(pair.A && !pair.B)),
-      verified: Number(Boolean(pair.A && pair.B && !ready)), integrity: Number(Boolean(pair.B && !pair.A)) };
+      count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(waiting),
+      verified: Number(verified), integrity: Number(Boolean(pair.B && !pair.A)) };
   });
   schoolCards = buildSchoolCards(cardRowsForLocations(counts, locations, counts.filter((row) => row.eligible)), log);
   document.getElementById("qcSchoolPanel").hidden = document.getElementById("review").hidden;
   document.getElementById("qcSchoolPanel").dataset.loaded = "true";
-  document.getElementById("qcSchoolNote").textContent = batchId
-    ? "Scheduled batch counts only. Assessment Log totals cover the whole school."
-    : countsUnavailable
-      ? "Assessment Log unavailable. Stream and QC counts are shown."
-      : "Showing locations with paired cases that need verification. Flags show Stream A minus the Assessment Log for the locations shown.";
+  const note = batchId ? " Scheduled batch counts only."
+    : countsUnavailable ? " Assessment Log unavailable."
+      : " Flags show Stream A minus the Assessment Log for the locations shown.";
+  document.getElementById("qcSchoolNote").textContent = statusViews[status].caption + note;
   filters.load(pairs, [], (pair) => eligibleKeys.has(pair.key));
 }
 
@@ -141,6 +159,9 @@ function renderVerificationCards() {
   const [school] = filters.scope;
   renderSchoolCards(document.getElementById("qcSchoolCards"), school ? schoolCards.filter((card) => card.key === school) : schoolCards, {
     active: filters.scope,
+    status: getStatus(),
+    openLabel: statusViews[getStatus()].button,
+    empty: "No schools have cases in this status and wave.",
     onSelect(scope, open) {
       filters.select(scope);
       if (open) {
@@ -186,12 +207,14 @@ function render() {
       { label: "Missing a stream", value: missing, definition: "Assessments with only one stream for the same serial, route and wave.", source, link: { href: "#review", label: "See cases to review" } },
     ],
   });
-  document.getElementById("reviewCount").textContent = `${(open + missing).toLocaleString("en-US")} of ${pairs.length.toLocaleString("en-US")} assessments`;
-  document.getElementById("discrepancyCount").textContent = discrepancyPairs.length.toLocaleString("en-US");
+  const matchingCount = pairs.filter((pair) => eligibleKeys.has(pair.key)).length;
+  document.getElementById("reviewCount").textContent = `${matchingCount.toLocaleString("en-US")} matching ${matchingCount === 1 ? "case" : "cases"}`;
+  document.getElementById("reviewCaseListTitle").textContent = statusViews[getStatus()].heading;
+  document.getElementById("discrepancyCount").textContent = matchingCount.toLocaleString("en-US");
   document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
-  document.getElementById("pendingCaseCount").textContent = `${open.toLocaleString("en-US")} ${open === 1 ? "case" : "cases"} still need review`;
+  document.getElementById("pendingCaseCount").textContent = statusViews[getStatus()].caption;
   const selectable = filters.schoolSelected
-    ? pairs.filter((p) => batchId || !p.A || !p.B || differences(p).length > 0)
+    ? pairs.filter((pair) => eligibleKeys.has(pair.key))
     : [];
   if (!filters.schoolSelected) editingCaseKey = null;
   if (!selectable.some((p) => p.key === selectedCaseKey)) selectedCaseKey = null;
@@ -218,8 +241,8 @@ function render() {
   });
   if (!filters.schoolSelected) selector.innerHTML = schoolCards.length
     ? '<p class="empty">Select a school to see its cases.</p>'
-    : '<p class="empty">No paired cases are available for verification in this view.</p>';
-  else if (!selectable.length) selector.innerHTML = '<p class="empty">No discrepant or missing cases match these filters.</p>';
+    : '<p class="empty">No cases match this status and wave.</p>';
+  else if (!selectable.length) selector.innerHTML = '<p class="empty">No cases match these filters.</p>';
   const cases = document.getElementById("cases");
   cases.replaceChildren();
   const pair = selectable.find((item) => item.key === selectedCaseKey);
