@@ -107,6 +107,7 @@ function renderQuestion(item) {
   } else if (item.id === `${wave}_School_Name`) {
     control = document.createElement("input");
     control.readOnly = true;
+    control.tabIndex = -1;
   } else if (item.type === "select") {
     control = document.createElement("select");
     control.appendChild(new Option("Select response", ""));
