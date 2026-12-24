@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
   <link rel="stylesheet" href="progress.css?v=overview-kpis">
+  <link rel="stylesheet" href="date-shortcuts.css">
+  <link rel="stylesheet" href="entry-tracking.css">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to progress</a>
@@ -25,13 +27,40 @@
     </div>
   </header>
   <main class="wrap dashboard" id="overview">
-    <div class="page-tools">
+    <nav class="section-nav page-tabs" aria-label="Overview views">
+      <a href="#overview" id="overviewTab" aria-current="page">Overview</a>
+      <a href="#submission-activity" id="submissionActivityTab">Submission Activity</a>
+    </nav>
+    <div class="page-tools" id="overviewTools">
       <button class="btn" id="refreshBtn" type="button">Refresh</button>
       <a class="btn" href="qc-readiness.html">Case Count Verification</a>
     </div>
     <p class="banner" id="message" role="status" hidden></p>
     <p class="answer" id="answer" role="status">Loading data entry counts.</p>
     <div class="dashboard progress-projects" id="projects"></div>
+    <section class="panel tracking-panel" id="submission-activity" aria-labelledby="activityTitle" hidden>
+      <div class="panel-head"><h2 id="activityTitle">Submission Activity</h2><button class="btn" id="activityRefresh" type="button">Refresh activity</button></div>
+      <p class="case-meta">Grouped by school, class, section, wave, stream, and operator. Dates and times use Pakistan time. Each saved stream entry counts as one submission.</p>
+      <div class="tracking-filters">
+        <label>Submission date <input type="date" id="activityDate" required></label>
+        <div class="date-shortcuts" id="activityDateShortcuts" role="group" aria-label="Submission dates"></div>
+        <label>Project <select id="activityProject"><option value="">All projects</option></select></label>
+        <label>Wave <select id="activityWave" disabled><option value="">All waves</option></select></label>
+        <label>Stream <select id="activityStream" disabled><option value="">All streams</option></select></label>
+      </div>
+      <div class="tracking-totals" id="activityTotals" aria-live="polite" hidden>
+        <div class="tracking-tile"><strong id="activitySubmissions">0</strong><span>Submissions</span></div>
+        <div class="tracking-tile"><strong id="activitySchools">0</strong><span>Schools</span></div>
+        <div class="tracking-tile"><strong id="activityOperators">0</strong><span>Active operators</span></div>
+      </div>
+      <p class="case-meta" id="activityStatus" role="status"></p>
+      <div class="scroll" role="region" tabindex="0" aria-label="Submission activity by school and operator">
+        <table class="tracking-table activity-table" id="activityTable" hidden>
+          <thead><tr><th scope="col">School, class and section</th><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Entered by</th><th scope="col">Last entry</th><th scope="col">Submissions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
   </main>
   <template id="progressCard">
     <section class="panel progress-card">
@@ -70,7 +99,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=overview-kpis"></script>
+  <script type="module" src="js/progress.js?v=submission-activity"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

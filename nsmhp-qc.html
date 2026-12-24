@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="workspace-theme.css">
   <link rel="stylesheet" href="school-cards.css?v=compact-eligible">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+  <link rel="stylesheet" href="entry-tracking.css">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to dashboard</a>
@@ -33,8 +34,9 @@
     <nav class="section-nav page-tabs" aria-label="Verification tabs">
       <a href="#review">Case verification</a>
       <a href="#report">Data Entry Report</a>
+      <a href="#errors">Data Entry Errors</a>
     </nav>
-    <section class="panel qc-filters" aria-labelledby="filterTitle">
+    <section class="panel qc-filters" id="verificationFilters" aria-labelledby="filterTitle">
       <h2 class="section-title" id="filterTitle">Filter comparisons</h2>
       <p class="case-meta">Choose a school, then narrow by class and section.</p>
       <div class="actions">
@@ -78,15 +80,40 @@
       <p class="case-meta">The first DEO bar shows entered versus pending cases from assigned files, using a private sheet count or the Admin's manual file total. The second shows accuracy versus errors among resolved discrepant items; matching fields and unreviewed cases are excluded.</p>
       <div id="reportContent"></div>
     </section>
-    <section class="panel" id="errors" aria-labelledby="errorsTitle">
+    <section class="panel tracking-panel" id="errors" aria-labelledby="errorsTitle" hidden>
       <div class="panel-head">
-        <h2 id="errorsTitle">DEO error report</h2>
+        <h2 id="errorsTitle">Data Entry Errors</h2>
         <button class="btn" id="errorCsvBtn" hidden type="button">Download error CSV</button>
       </div>
-      <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
+      <p class="case-meta">Counts include answers QC flagged after comparing both streams. A case can contain several incorrect answers.</p>
+      <div class="tracking-filters">
+        <label>Data entry operator <select id="errorOperator"><option value="">All operators</option></select></label>
+        <label>Assessment wave <select id="errorWave"><option value="">Pre and Post</option><option value="t0">Pre</option><option value="t1">Post</option></select></label>
+      </div>
+      <div class="tracking-totals" aria-live="polite">
+        <div class="tracking-tile"><strong id="errorAffectedCount">0</strong><span>Affected cases</span></div>
+        <div class="tracking-tile"><strong id="errorAnswerCount">0</strong><span>Incorrect answers</span></div>
+      </div>
+      <h3>By operator</h3>
+      <div class="scroll" role="region" tabindex="0" aria-label="Errors by operator">
+        <table class="tracking-table"><thead><tr><th scope="col">Data entry operator</th><th scope="col">Affected cases</th><th scope="col">Incorrect answers</th></tr></thead><tbody id="errorOperatorRows"></tbody></table>
+      </div>
+      <div class="tracking-detail">
+        <section aria-labelledby="errorItemsTitle">
+          <h3 id="errorItemsTitle">Incorrect answers by item</h3>
+          <div class="scroll" role="region" tabindex="0" aria-label="Incorrect answers by item">
+            <table class="tracking-table"><thead><tr><th scope="col">Item</th><th scope="col">Incorrect answers</th></tr></thead><tbody id="errorItemRows"></tbody></table>
+          </div>
+        </section>
+        <section aria-labelledby="errorCasesTitle">
+          <h3 id="errorCasesTitle">Affected cases</h3>
+          <p class="case-meta">Open a case to see which answers QC flagged.</p>
+          <div id="errorCases"></div>
+        </section>
+      </div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js?v=compact-eligible"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=entry-errors"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

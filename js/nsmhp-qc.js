@@ -6,15 +6,17 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=verification-school-cards";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=entry-errors";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
+import { initEntryErrors } from "./entry-errors.js";
 import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
 let corrections = [];
 let deoErrors = [];
+const entryErrors = initEntryErrors(document.getElementById("errors"));
 let assignedDeos = [];
 let rosterUnavailable = false;
 let assignments = [];
@@ -89,6 +91,7 @@ async function load() {
     ]);
     corrections = savedCorrections.filter(inScope);
     deoErrors = errors.filter(inScope);
+    entryErrors.load(deoErrors);
     assignedDeos = Array.isArray(roster) ? roster : [];
     assignments = files;
     expectedCounts = counts;
@@ -310,7 +313,6 @@ function render() {
   if (filters.schoolSelected && !cases.childElementCount) {
     cases.innerHTML = '<p class="empty">Select a case from the panel to review its differences.</p>';
   }
-  renderErrorReport();
   renderDiscrepancyReport();
 }
 
@@ -332,37 +334,6 @@ function renderDiscrepancyReport() {
   const entries = filters.selected.flatMap((pair) => [pair.A, pair.B].filter(Boolean));
   renderQcReport(rows, filters.scopeLabel, assignedDeos, entries, rosterUnavailable,
     "nsmhp", assignments, assignmentsUnavailable, expectedCounts, countsUnavailable);
-}
-
-function visibleErrors() {
-  if (!filters.active) return deoErrors;
-  const keys = new Set(filters.selected.map((pair) => pair.key));
-  return deoErrors.filter((error) => keys.has(keyOf(error)));
-}
-
-function renderErrorReport() {
-  const report = document.getElementById("errorReport");
-  report.replaceChildren();
-  const errors = visibleErrors();
-  if (!errors.length) { report.innerHTML = '<p class="empty">No confirmed errors.</p>'; return; }
-  const grouped = new Map();
-  errors.forEach((error) => {
-    const name = error.deo_name || "Unknown DEO";
-    if (!grouped.has(name)) grouped.set(name, []);
-    grouped.get(name).push(error);
-  });
-  const table = document.createElement("table");
-  const header = table.createTHead().insertRow();
-  ["DEO", "Incorrect entries", "Fields"].forEach((label) => { const th = document.createElement("th"); th.textContent = label; header.appendChild(th); });
-  const body = table.createTBody();
-  grouped.forEach((items, name) => {
-    const row = document.createElement("tr");
-    [name, items.length, [...new Set(items.map((item) => item.field_name))].join(", ")].forEach((value) => {
-      const cell = document.createElement("td"); cell.textContent = value; row.appendChild(cell);
-    });
-    body.append(row);
-  });
-  report.appendChild(table);
 }
 
 async function saveCase(pair, choices, button) {
@@ -441,7 +412,7 @@ async function downloadErrorsCsv() {
     showQcMessage("Your account does not have export permission.", "warning");
     return;
   }
-  const errors = visibleErrors();
+  const errors = entryErrors.visible();
   if (!errors.length) { showQcMessage("No confirmed errors to download.", "warning"); return; }
   const keys = ["deo_name", "serial_no", "route", "wave", "stream", "field_name", "wrong_value"];
   const csv = [keys.map(quoteQcCsv).join(","), ...errors.map((row) => keys.map((key) => quoteQcCsv(row[key])).join(","))].join("\r\n");

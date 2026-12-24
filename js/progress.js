@@ -1,6 +1,7 @@
 import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { createQcView } from "./qc-view.js";
 import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js";
+import { initSubmissionActivity } from "./submission-activity.js";
 
 const count = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
@@ -12,7 +13,23 @@ if (session) {
   document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("refreshBtn").addEventListener("click", load);
-  load();
+  const activityPanel = document.getElementById("submission-activity");
+  const activity = initSubmissionActivity(activityPanel, session.projects);
+  let overviewOpened = false;
+  function showTab() {
+    const showingActivity = location.hash === "#submission-activity";
+    activityPanel.hidden = !showingActivity;
+    for (const id of ["overviewTools", "answer", "projects"]) document.getElementById(id).hidden = showingActivity;
+    document.getElementById("overviewTab").setAttribute("aria-current", showingActivity ? "false" : "page");
+    document.getElementById("submissionActivityTab").setAttribute("aria-current", showingActivity ? "page" : "false");
+    if (showingActivity) activity.open();
+    else if (!overviewOpened) {
+      overviewOpened = true;
+      load();
+    }
+  }
+  window.addEventListener("hashchange", showTab);
+  showTab();
 }
 
 async function load() {

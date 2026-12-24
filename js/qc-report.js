@@ -8,26 +8,32 @@ export function initQcReportTabs() {
   const missing = document.getElementById("missing");
   const reviewLink = document.querySelector('.section-nav a[href="#review"]');
   const reportLink = document.querySelector('.section-nav a[href="#report"]');
+  const errorsLink = document.querySelector('.section-nav a[href="#errors"]');
+  const filters = document.getElementById("verificationFilters");
   function show(which) {
-    review.hidden = which === "report";
+    const verifying = which === "review";
+    const showingErrors = which === "errors";
+    if (filters) filters.hidden = showingErrors;
+    review.hidden = !verifying;
     report.hidden = which !== "report";
-    if (overview) overview.hidden = which === "report";
+    if (overview) overview.hidden = !verifying;
     const schools = document.getElementById("qcSchoolPanel");
-    if (schools) schools.hidden = which === "report" || !schools.dataset.loaded;
-    errors.hidden = which === "report";
-    if (missing) missing.hidden = which === "report";
+    if (schools) schools.hidden = !verifying || !schools.dataset.loaded;
+    errors.hidden = errorsLink ? !showingErrors : !verifying;
+    if (missing) missing.hidden = !verifying;
     reviewLink.setAttribute("aria-current", which === "review" ? "page" : "false");
     reportLink.setAttribute("aria-current", which === "report" ? "page" : "false");
+    errorsLink?.setAttribute("aria-current", showingErrors ? "page" : "false");
   }
+  errorsLink?.addEventListener("click", () => show("errors"));
   reviewLink.addEventListener("click", () => show("review"));
   reportLink.addEventListener("click", () => show("report"));
-  document.querySelectorAll('.section-nav a[href="#errors"], .section-nav a[href="#missing"]').forEach((link) =>
-    link.addEventListener("click", () => show("review")));
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#review" || location.hash === "#report") show(location.hash.slice(1));
-    else if (location.hash === "#errors" || location.hash === "#missing") show("review");
-  });
-  show(location.hash === "#report" ? "report" : "review");
+  function fromHash() {
+    const hash = location.hash.slice(1);
+    show(hash === "report" || (hash === "errors" && errorsLink) ? hash : "review");
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
 }
 
 function table(headers, data) {
