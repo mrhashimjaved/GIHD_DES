@@ -95,13 +95,12 @@ function updateFilters() {
   const references = assessmentLocations(assessmentLog).filter((row) => inWave(row) &&
     (mmf ? ["6", "7"].includes(row.grade) : row.grade === "8") &&
     (!selectedGender || schoolGender(row.school) === selectedGender));
-  const groups = [...records, ...references];
-  fillSelect(school, groups, "school", "label", "All schools");
-  const schoolGroups = groups.filter((row) => row.school === school.value);
+  fillSelect(school, records, "school", "label", "All schools");
+  const schoolGroups = records.filter((row) => row.school === school.value);
   fillSelect(classField, schoolGroups, "grade", "grade", "All classes", Boolean(school.value));
-  const classGroups = schoolGroups.filter((row) => row.grade === classField.value && !row.combined);
+  const classGroups = schoolGroups.filter((row) => row.grade === classField.value);
   fillSelect(sectionField, classGroups, "section", "section", "All sections", Boolean(classField.value));
-  const scoped = groups.filter((row) => (!school.value || row.school === school.value) &&
+  const scoped = [...records, ...references].filter((row) => (!school.value || row.school === school.value) &&
     (!classField.value || row.grade === classField.value) &&
     (!sectionField.value || (!row.combined && row.section === sectionField.value)));
   expectedTotal = scoped.reduce((total, row) => total + (row.count || 0), 0);
