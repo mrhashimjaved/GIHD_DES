@@ -65,6 +65,9 @@ function init() {
   clearButton.disabled = false;
   renderQuestions();
   bindGrowingText(form);
+  const serialInput = document.getElementById("serialNo");
+  serialInput.focus({ preventScroll: true });
+  serialInput.select();
 }
 
 function resetEntry(form) {
