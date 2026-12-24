@@ -16,18 +16,28 @@
     </header>
     <section class="login-panel" aria-labelledby="signInTitle">
     <h2 id="signInTitle">Sign in</h2>
-    <p>Use your GIHD-DES name and password.</p>
+    <p>Use your GIHD-DES username and password. Existing accounts can also sign in with their full name.</p>
     <form id="loginForm">
-      <label for="name">Name</label>
+      <label for="name">Username</label>
       <input id="name" name="username" autocomplete="username" required>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
       <button type="submit">Sign in</button>
       <p id="message" role="status"></p>
     </form>
+    <details id="forgotPassword" hidden>
+      <summary>Forgot password?</summary>
+      <p>DEOs can ask an Admin to reset their password.</p>
+      <form id="passwordRequest">
+        <label for="recoveryName">Your GIHD-DES username</label>
+        <input id="recoveryName" name="recoveryName" autocomplete="username" maxlength="100" required>
+        <button type="submit">Request a reset</button>
+      </form>
+      <p id="passwordRequestStatus" role="status"></p>
+    </details>
     <p class="login-help">Need help signing in? Contact the GIHD IT team.</p>
     </section>
   </main>
-  <script type="module" src="js/login.js?v=back"></script>
+  <script type="module" src="js/login.js?v=username"></script>
 </body>
 </html>

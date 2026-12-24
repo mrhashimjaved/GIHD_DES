@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Set up your account | GIHD DES</title>
+  <link rel="icon" href="gihd-favicon-transparent.png">
+  <link rel="stylesheet" href="portal.css?v=des-sign-in">
+  <style>[hidden] { display:none !important; }</style>
+</head>
+<body class="sign-in-page">
+<main class="login">
+  <header class="login-brand">
+    <img src="gihd-favicon-transparent.png" alt="" width="72" height="72">
+    <h1>Set up your account</h1>
+  </header>
+  <section class="login-panel" aria-label="Account setup">
+    <div id="setupIdentity" hidden>
+      <h2>Is this your account?</h2>
+      <dl><dt>Full name</dt><dd id="setupName"></dd><dt>Username</dt><dd id="setupUsername"></dd></dl>
+      <div id="confirmIdentity">
+        <button id="confirmYes" type="button">Yes, this is my account</button>
+        <button id="confirmNo" type="button">This isn’t me</button>
+      </div>
+    </div>
+    <form id="setupForm" hidden>
+      <p>Choose a password with at least 12 characters.</p>
+      <label for="setupPassword">New password</label>
+      <input id="setupPassword" name="password" type="password" minlength="12" autocomplete="new-password" required>
+      <label for="setupRepeat">Confirm password</label>
+      <input id="setupRepeat" name="repeat" type="password" minlength="12" autocomplete="new-password" required>
+      <button type="submit">Set password</button>
+    </form>
+    <p id="setupStatus" role="status">Checking your setup link…</p>
+    <a href="index.html" id="setupSignIn" hidden>Go to sign in</a>
+  </section>
+</main>
+<script type="module" src="js/account-setup.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { loginUser } from "./auth.js";
+import { callPortal, loginUser } from "./auth.js";
 
 const form = document.getElementById("loginForm");
 const button = form.querySelector("button");
@@ -17,5 +17,33 @@ form.addEventListener("submit", async (event) => {
       : "Unable to sign in. Please try again.";
   } finally {
     button.disabled = false;
+  }
+});
+
+
+const recovery = document.getElementById("forgotPassword");
+const request = document.getElementById("passwordRequest");
+const recoveryStatus = document.getElementById("passwordRequestStatus");
+recovery.hidden = false;
+recovery.addEventListener("toggle", () => {
+  if (recovery.open && !request.elements.recoveryName.value) {
+    request.elements.recoveryName.value = form.elements.username.value.trim();
+  }
+});
+request.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const name = request.elements.recoveryName.value.trim();
+  if (!name) { recoveryStatus.textContent = "Enter your GIHD-DES username."; return; }
+  const submit = request.querySelector("button");
+  if (submit.disabled) return;
+  submit.disabled = true;
+  try {
+    await callPortal("des_request_deo_password_reset", { login_name: name });
+    request.reset();
+    recoveryStatus.textContent = "If the username matches an active DEO account, the request is in the Admin inbox. Contact your Admin for the temporary password.";
+  } catch {
+    recoveryStatus.textContent = "Password requests are unavailable. Contact your Admin for help.";
+  } finally {
+    submit.disabled = false;
   }
 });
