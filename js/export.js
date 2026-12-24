@@ -75,6 +75,15 @@ function fillSelect(control, groups, key, label, placeholder, enabled = true) {
 }
 
 function updateFilters() {
+  const waveSelected = pre.checked || post.checked;
+  document.getElementById("exportOptions").hidden = !waveSelected;
+  if (!waveSelected) {
+    expectedTotal = 0;
+    submit.disabled = true;
+    showStatus("");
+    clearResults();
+    return;
+  }
   const mmf = programme === "mmf";
   const selectedGender = mmf ? gender.value : "";
   document.getElementById("exportGenderField").hidden = !mmf;
@@ -85,8 +94,7 @@ function updateFilters() {
     button.classList.toggle("primary", selected);
     button.setAttribute("aria-pressed", String(selected));
   }
-  const inWave = ({ wave }) => (!pre.checked && !post.checked) ||
-    (pre.checked && wave === "t0") || (post.checked && wave === "t1");
+  const inWave = ({ wave }) => (pre.checked && wave === "t0") || (post.checked && wave === "t1");
   const records = rowsByGroup.filter((row) => row.programme === programme && inWave(row) &&
     (!selectedGender || row.school_gender === selectedGender)).map((row) => ({
     wave: row.wave, school: row.school_key, label: schoolTitle(row.school_key, row.school_label),
@@ -129,7 +137,7 @@ function clearResults() {
 
 async function prepareExport(event) {
   event.preventDefault();
-  if (submit.disabled) return;
+  if (submit.disabled || (!pre.checked && !post.checked)) return;
   const previewedTotal = expectedTotal;
   const scope = {
     selected_programme: programme,

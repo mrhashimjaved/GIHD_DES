@@ -3,3 +3,13 @@
 .export-panel legend { padding-inline: 4px; font-weight: 700; }
 .export-panel fieldset > label { display: inline-flex; align-items: center; gap: 4px; margin: 6px 16px 0 0; }
 .export-panel fieldset .actions { margin-top: 6px; }
+
+.export-options { display: grid; gap: 16px; justify-items: start; width: 100%; min-width: 0; }
+.export-waves .sc-tabs { margin-top: 8px; }
+.export-wave { position: relative; display: inline-flex; cursor: pointer; }
+.export-wave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.export-wave .btn { min-width: 84px; justify-content: center; text-align: center; }
+.export-wave input:checked + .btn { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--surface); }
+.export-wave input:focus-visible + .btn { outline: 2px solid currentColor; outline-offset: 3px; }
+.export-wave input:checked:focus-visible + .btn { outline-color: var(--accent-ink); }
+.export-wave input:disabled { cursor: default; }

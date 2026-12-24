@@ -8,7 +8,7 @@
   <title>Export NSMHP data</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="workspace-theme.css">
-  <link rel="stylesheet" href="export.css">
+  <link rel="stylesheet" href="export.css?v=wave-selector">
   <link rel="stylesheet" href="school-cards.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
@@ -21,42 +21,46 @@
   <main class="wrap dashboard">
     <p class="banner" id="exportStatus" role="status">Checking export access…</p>
     <form class="panel export-panel" id="exportForm" hidden>
-      <nav class="sc-tabs" aria-label="Export programme">
-        <button class="btn primary" type="button" data-programme="mmf" aria-pressed="true">MM&amp;F</button>
-        <button class="btn" type="button" data-programme="ease" aria-pressed="false">EASE</button>
-      </nav>
-      <fieldset>
+      <fieldset class="export-waves">
         <legend>Assessment waves</legend>
-        <p class="case-meta">Select Pre or Post to export that wave only. Leave both clear or select both to export both waves.</p>
-        <label><input type="checkbox" name="pre"> Pre</label>
-        <label><input type="checkbox" name="post"> Post</label>
-      </fieldset>
-      <fieldset class="qc-filters">
-        <legend>Filter records</legend>
-        <p class="case-meta" id="exportProgrammeNote">Classes 6 and 7</p>
-        <div class="actions">
-          <div class="filter-field" id="exportGenderField"><label for="exportGender">School gender</label><select id="exportGender" name="gender"><option value="">All schools</option><option value="b">Boys&rsquo; schools</option><option value="g">Girls&rsquo; schools</option></select></div>
-          <div class="filter-field"><label for="exportSchool">School</label><select id="exportSchool" name="school"></select></div>
-          <div class="filter-field"><label for="exportClass">Class</label><select id="exportClass" name="class"></select></div>
-          <div class="filter-field"><label for="exportSection">Section</label><select id="exportSection" name="section"></select></div>
-          <button class="btn" id="resetScope" type="button">Clear filters</button>
+        <p class="case-meta" id="exportWaveHint">Select one or both waves to continue.</p>
+        <div class="sc-tabs" aria-describedby="exportWaveHint">
+          <label class="export-wave"><input type="checkbox" name="pre"><span class="btn">Pre</span></label>
+          <label class="export-wave"><input type="checkbox" name="post"><span class="btn">Post</span></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend>File formats</legend>
-        <label><input type="checkbox" name="csv" checked> CSV</label>
-        <label><input type="checkbox" name="xlsx"> Excel (.xlsx)</label>
-        <label><input type="checkbox" name="spss"> SPSS (.sav)</label>
-        <p class="case-meta">SPSS files are separated by assessment wave and programme. APQ uses codes 1–5.</p>
-      </fieldset>
-      <p class="case-meta">Each validated case has one row per assessment wave and route. The export uses Stream A with saved QC corrections. Cases with a missing stream or unresolved discrepancies are excluded.</p>
-      <section class="sc-panel" aria-labelledby="exportSummaryTitle">
-        <h2 class="section-title" id="exportSummaryTitle">Export summary</h2>
-        <p class="case-meta" id="exportSummaryCount" aria-live="polite"></p>
-        <p class="case-meta" id="exportSummaryNote"></p>
-        <div id="exportSchoolCards"></div>
-      </section>
-      <button class="btn primary" type="submit" disabled>Prepare export</button>
+      <div class="export-options" id="exportOptions" hidden>
+        <nav class="sc-tabs" aria-label="Export programme">
+          <button class="btn primary" type="button" data-programme="mmf" aria-pressed="true">MM&amp;F</button>
+          <button class="btn" type="button" data-programme="ease" aria-pressed="false">EASE</button>
+        </nav>
+        <fieldset class="qc-filters">
+          <legend>Filter records</legend>
+          <p class="case-meta" id="exportProgrammeNote">Classes 6 and 7</p>
+          <div class="actions">
+            <div class="filter-field" id="exportGenderField"><label for="exportGender">School gender</label><select id="exportGender" name="gender"><option value="">All schools</option><option value="b">Boys&rsquo; schools</option><option value="g">Girls&rsquo; schools</option></select></div>
+            <div class="filter-field"><label for="exportSchool">School</label><select id="exportSchool" name="school"></select></div>
+            <div class="filter-field"><label for="exportClass">Class</label><select id="exportClass" name="class"></select></div>
+            <div class="filter-field"><label for="exportSection">Section</label><select id="exportSection" name="section"></select></div>
+            <button class="btn" id="resetScope" type="button">Clear filters</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>File formats</legend>
+          <label><input type="checkbox" name="csv" checked> CSV</label>
+          <label><input type="checkbox" name="xlsx"> Excel (.xlsx)</label>
+          <label><input type="checkbox" name="spss"> SPSS (.sav)</label>
+          <p class="case-meta">SPSS files are separated by assessment wave and programme. APQ uses codes 1–5.</p>
+        </fieldset>
+        <p class="case-meta">Each validated case has one row per assessment wave and route. The export uses Stream A with saved QC corrections. Cases with a missing stream or unresolved discrepancies are excluded.</p>
+        <section class="sc-panel" aria-labelledby="exportSummaryTitle">
+          <h2 class="section-title" id="exportSummaryTitle">Export summary</h2>
+          <p class="case-meta" id="exportSummaryCount" aria-live="polite"></p>
+          <p class="case-meta" id="exportSummaryNote"></p>
+          <div id="exportSchoolCards"></div>
+        </section>
+        <button class="btn primary" type="submit" disabled>Prepare export</button>
+      </div>
     </form>
     <section class="panel" id="exportResults" aria-labelledby="exportResultsTitle" hidden>
       <div class="panel-head"><h2 id="exportResultsTitle">Download files</h2></div>
@@ -64,7 +68,7 @@
     </section>
   </main>
   <script defer src="vendor/sheetjs/xlsx.mini.min.js"></script>
-  <script type="module" src="js/export.js?v=available-export-filters"></script>
+  <script type="module" src="js/export.js?v=wave-selector"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>
