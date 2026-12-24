@@ -2,6 +2,8 @@ import { callPortal, PROJECTS } from "./auth.js?v=usual-imp";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { assignmentRowTotal, assignmentSectionCounts, loadAssignmentCounts, sectionKey } from "./assignment-progress.js?v=cases-per-row";
 
+import { bindDateShortcuts, portalDate } from "./date-shortcuts.js";
+
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
   const view = document.getElementById("assignmentsView");
@@ -24,6 +26,12 @@ export function initAssignments(session) {
   const manualTotal = document.getElementById("assignmentManualTotal");
   const rowTotal = document.getElementById("assignmentRowTotal");
   const editor = document.getElementById("assignmentEditor");
+  const history = document.getElementById("assignmentHistory");
+  const historyDate = document.getElementById("assignmentHistoryDate");
+  const historyBasis = document.getElementById("assignmentHistoryBasis");
+  const save = form.querySelector("[type=submit]");
+  const cancel = document.getElementById("cancelAssignment");
+  const historyView = "#assignments-history";
   const schedule = document.getElementById("assignmentSchedule");
   const scheduleDate = document.getElementById("scheduleDate");
   const scheduleStatus = document.getElementById("scheduleStatus");
@@ -32,8 +40,9 @@ export function initAssignments(session) {
   const scheduleView = "#assignments-schedule";
   let scheduleRequest = 0;
   let assignmentRequest = 0;
-  scheduleDate.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
-  scheduleDate.addEventListener("change", loadSchedule);
+  bindDateShortcuts(scheduleDate, document.getElementById("adminScheduleShortcuts"), loadSchedule);
+  bindDateShortcuts(historyDate, document.getElementById("assignmentHistoryShortcuts"), renderList);
+  historyBasis.addEventListener("change", renderList);
   let accounts = [];
   let assignments = [];
   const schools = ASSIGNMENT_SCHOOLS;
@@ -129,7 +138,6 @@ export function initAssignments(session) {
     radio.type = "radio";
     radio.name = "assignmentProject";
     radio.value = key;
-    radio.checked = !getProject();
     const text = document.createElement("span");
     text.textContent = name;
     label.append(radio, text);
@@ -140,20 +148,27 @@ export function initAssignments(session) {
   }
 
   function show() {
-    const showingSchedule = location.hash === scheduleView;
-    const selected = location.hash === "#assignments" || showingSchedule;
+    const active = location.hash;
+    const showingSchedule = active === scheduleView;
+    const showingHistory = active === historyView;
+    const showingEditor = active === "#assignments";
+    const selected = showingEditor || showingHistory || showingSchedule;
     usersView.hidden = selected;
     view.hidden = !selected;
-    editor.hidden = showingSchedule;
+    editor.hidden = !showingEditor;
+    history.hidden = !showingHistory || !getProject();
     schedule.hidden = !showingSchedule;
-    document.getElementById("assignmentViewLink").setAttribute("aria-current", showingSchedule ? "false" : "page");
-    document.getElementById("scheduleViewLink").setAttribute("aria-current", showingSchedule ? "page" : "false");
+    status.hidden = showingSchedule;
+    document.getElementById("assignmentProjectToolbar").hidden = showingSchedule;
+    for (const [id, visible] of [
+      ["assignmentViewLink", showingEditor], ["historyViewLink", showingHistory], ["scheduleViewLink", showingSchedule],
+    ]) document.getElementById(id).setAttribute("aria-current", visible ? "page" : "false");
     usersTab?.setAttribute("aria-current", selected ? "false" : "page");
     assignmentsTab?.setAttribute("aria-current", selected ? "page" : "false");
     if (showingSchedule) loadSchedule();
     else if (selected && getProject()) load();
+    else if (selected) status.textContent = project.querySelector("input") ? "Select a project to continue." : "No project is assigned to this Admin account.";
   }
-
   async function loadSchedule() {
     const request = ++scheduleRequest;
     const day = scheduleDate.value;
@@ -199,6 +214,7 @@ export function initAssignments(session) {
     waveField.disabled = waveField.hidden;
     for (const option of wave) option.required = !waveField.hidden;
     if (waveField.hidden) wave.value = "";
+    document.getElementById("assignmentLogHelp").hidden = selectedProject !== "nsmhp";
   }
   projectChanged();
   window.addEventListener("hashchange", show);
@@ -220,8 +236,9 @@ export function initAssignments(session) {
       const selectedDeo = deo.value;
       deo.replaceChildren(new Option("Select DEO", ""), ...accounts.map((user) => new Option(user.name, user.id)));
       if (accounts.some((user) => user.id === selectedDeo)) deo.value = selectedDeo;
-      renderList();
-      status.textContent = `${files.filter((file) => file.active).length} active case files`;
+      renderSteps();
+      if (location.hash === historyView) renderList();
+      else status.textContent = accounts.length ? "" : "No active DEOs are available for this project.";
     } catch (error) {
       if (request !== assignmentRequest) return;
       status.textContent = error.code === "PGRST202" || error.code === "42P01"
@@ -230,6 +247,45 @@ export function initAssignments(session) {
     }
   }
 
+  function renderSteps() {
+    const selectedProject = getProject();
+    const needsWave = selectedProject === "nsmhp";
+    const streamOpen = Boolean(selectedProject && (!needsWave || wave.value));
+    const detailsOpen = streamOpen && Boolean(stream.value);
+    const deoOpen = detailsOpen && Boolean(date.value) && date.validity.valid;
+    const rowsOpen = deoOpen && Boolean(deo.value);
+    let complete = rowsOpen && count.validity.valid && rows.children.length === Number(count.value);
+    function showStep(id, visible) { document.getElementById(id).hidden = !visible; }
+    showStep("assignmentWaveStep", needsWave);
+    showStep("assignmentStreamStep", streamOpen);
+    showStep("assignmentDetailsStep", detailsOpen);
+    showStep("assignmentDeoField", deoOpen);
+    showStep("assignmentRowsStep", rowsOpen);
+    rows.hidden = !complete;
+    for (const row of rows.children) {
+      const school = row.querySelector(".assignment-school");
+      const grade = row.querySelector(".assignment-class");
+      row.hidden = !complete;
+      grade.parentElement.hidden = !school.value;
+      for (const selector of [".assignment-section", ".assignment-cases"]) {
+        row.querySelector(selector).parentElement.hidden = !school.value || !grade.value;
+      }
+      complete = complete && Boolean(school.value && grade.value);
+    }
+    showStep("assignmentTotalsStep", complete);
+    save.disabled = !complete || project.disabled;
+    return complete;
+  }
+
+  function resetEditor() {
+    editing = null;
+    form.reset();
+    date.value = portalDate();
+    document.getElementById("assignmentFormTitle").textContent = "Assign a case file";
+    feedback.textContent = "";
+    form.hidden = !getProject();
+    renderRows([]);
+  }
   function field(label, control) {
     const wrapper = document.createElement("label");
     wrapper.textContent = label;
@@ -266,7 +322,11 @@ export function initAssignments(session) {
       row.append(title, field("School", school), field("Class", classSelect), field("Section (optional)", section), caseField, notice);
       rows.append(row);
       for (const control of [school, classSelect]) {
-        control.addEventListener("change", () => showSheetSections(row, true));
+        control.addEventListener("change", () => {
+          if (control === school && !school.value) classSelect.value = "";
+          renderSteps();
+          showSheetSections(row, true);
+        });
       }
       section.addEventListener("change", () => showSheetSections(row, true));
       cases.addEventListener("input", () => {
@@ -278,6 +338,7 @@ export function initAssignments(session) {
       showSheetSections(row);
     }
     updateTotal();
+    renderSteps();
   }
   function readRow(row) {
     const cases = row.querySelector(".assignment-cases");
@@ -295,26 +356,27 @@ export function initAssignments(session) {
   waveField.addEventListener("change", () => {
     for (const row of rows.children) showSheetSections(row, true);
   });
-  count.addEventListener("change", () => renderRows());
-  project.addEventListener("click", (event) => {
-    if (!event.target.matches('input[name="assignmentProject"]')) return;
-    if (form.querySelector('[type="submit"]').disabled) {
-      event.preventDefault();
-      return;
-    }
+  form.addEventListener("change", renderSteps);
+  count.addEventListener("input", renderSteps);
+  count.addEventListener("change", () => {
+    if (count.validity.valid) renderRows();
+    else renderSteps();
+  });
+  project.addEventListener("change", () => {
     projectChanged();
-    feedback.textContent = "";
+    assignments = [];
     list.replaceChildren();
     deo.replaceChildren(new Option("Select DEO", ""));
-    editing = null; form.reset(); count.value = 1;
-    date.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
-    document.getElementById("assignmentFormTitle").textContent = "Assign a case file";
-    renderRows([]); form.hidden = false; form.scrollIntoView({ block: "nearest" });
-    load();
+    resetEditor();
+    show();
   });
-  document.getElementById("cancelAssignment").addEventListener("click", () => { form.hidden = true; feedback.textContent = ""; });
+  cancel.addEventListener("click", () => {
+    resetEditor();
+    project.querySelector("input:checked")?.focus();
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (project.disabled || !renderSteps() || !form.reportValidity()) return;
     const sections = readRows().map((row) => ({ ...row, cases_source: row.cases === null ? null : row.cases_source }));
     if (sections.some((item) => !item.school || !item.class)) {
       feedback.textContent = "Complete the school and class on each row."; return;
@@ -325,20 +387,38 @@ export function initAssignments(session) {
         : "Enter Cases on every row or provide a manual file total.";
       return;
     }
-    const button = form.querySelector('[type="submit"]'); button.disabled = true;
+    save.disabled = true;
+    project.disabled = true;
+    cancel.disabled = true;
     feedback.textContent = "Saving assignment…";
     try {
       await callPortal("des_case_file_save", { file_id: editing, selected_project: getProject(),
         assignment_date: date.value, assigned_deo: deo.value, assignment_sections: sections,
         selected_wave: wave.value || null, selected_stream: stream.value,
         total_override: manualTotal.value ? Number(manualTotal.value) : null });
-      feedback.textContent = "Assignment saved."; form.hidden = true; await load();
+      resetEditor();
+      if (location.hash === historyView) await load();
+      else location.hash = historyView;
     } catch (error) { feedback.textContent = error.message; }
-    finally { button.disabled = false; }
+    finally {
+      project.disabled = false;
+      cancel.disabled = false;
+      renderSteps();
+    }
   });
   function renderList() {
     list.replaceChildren();
-    for (const file of assignments) {
+    if (!getProject()) return;
+    const selectedDay = historyDate.value;
+    if (!selectedDay) {
+      status.textContent = "Choose a date to see assigned files.";
+      return;
+    }
+    const matching = assignments.filter((file) => historyBasis.value === "file"
+      ? file.assigned_date === selectedDay
+      : Boolean(file.created_at) && portalDate(new Date(file.created_at)) === selectedDay)
+      .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+    for (const file of matching) {
       const card = document.createElement("article"); card.className = "assignment-file";
       const head = document.createElement("div"); head.className = "assignment-file-head";
       const summary = document.createElement("strong");
@@ -352,7 +432,9 @@ export function initAssignments(session) {
           date.value = file.assigned_date; deo.value = file.deo_id;
           wave.value = file.assessment_wave || ""; stream.value = file.assigned_stream || ""; manualTotal.value = file.manual_total || "";
           count.value = file.sections.length; document.getElementById("assignmentFormTitle").textContent = "Edit case file";
-          renderRows(file.sections); form.hidden = false; form.scrollIntoView({ block: "nearest" });
+          renderRows(file.sections); form.hidden = false;
+          location.hash = "#assignments";
+          requestAnimationFrame(() => document.getElementById("assignmentFormTitle").scrollIntoView({ block: "nearest" }));
         });
         const archive = document.createElement("button"); archive.type = "button"; archive.className = "btn"; archive.textContent = "Archive";
         archive.addEventListener("click", async () => {
@@ -368,10 +450,13 @@ export function initAssignments(session) {
       const totalLabel = file.manual_total != null
         ? `Manual total: ${file.manual_total} cases${total != null && total !== file.manual_total ? ` (row sum: ${total})` : ""}`
         : total == null ? "No saved total" : `Row total: ${total} cases`;
+      if (file.created_at) summary.textContent += ` · Assigned ${portalDate(new Date(file.created_at))}`;
       details.textContent = file.sections.map((item) => `${item.school} · Class ${item.class}${item.section ? ` · Section ${item.section}` : ""}${item.cases != null ? ` · ${item.cases} cases` : ""}`).join("; ")
         + ` · ${totalLabel}`;
       card.append(head, details); list.append(card);
     }
-    if (!assignments.length) list.textContent = "No case files have been assigned for this project.";
+    status.textContent = matching.length
+      ? `${matching.length} ${matching.length === 1 ? "assignment" : "assignments"} for the selected date.`
+      : "No assignments for the selected project and date.";
   }
 }

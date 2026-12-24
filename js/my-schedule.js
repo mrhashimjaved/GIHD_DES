@@ -1,3 +1,4 @@
+import { bindDateShortcuts } from "./date-shortcuts.js";
 import { callPortal, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 
 const session = await requireSession({ roles: ["DEO"] });
@@ -9,8 +10,7 @@ let request = 0;
 
 if (session) {
   document.getElementById("scheduleUser").textContent = session.name;
-  date.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
-  date.addEventListener("change", load);
+  bindDateShortcuts(date, document.getElementById("scheduleShortcuts"), load);
   document.getElementById("mySchedule").hidden = false;
   load();
 }

@@ -8,6 +8,7 @@
   <title>My Schedule | GIHD-DES</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="admin.css?v=daily-schedule">
+  <link rel="stylesheet" href="date-shortcuts.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body>
@@ -19,6 +20,7 @@
       <div class="assignment-toolbar">
         <label for="scheduleDate">File date</label>
         <input type="date" id="scheduleDate" required>
+        <div id="scheduleShortcuts" class="date-shortcuts" role="group" aria-label="Schedule dates"></div>
       </div>
       <p class="case-meta" id="scheduleStatus" role="status"></p>
       <div class="scroll" role="region" aria-label="My assignments for the selected date" tabindex="0">
@@ -29,7 +31,7 @@
       </div>
     </section>
   </main>
-  <script type="module" src="js/my-schedule.js"></script>
+  <script type="module" src="js/my-schedule.js?v=date-shortcuts"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

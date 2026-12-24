@@ -1,3 +1,4 @@
+import { bindDateShortcuts } from "./date-shortcuts.js";
 import { callPortal, PROJECTS, requireSession } from "./auth.js";
 
 const get = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ const pending = new Set();
 const session = await requireSession({ roles: ["QC"] });
 if (session) {
   get("qcSchedule").hidden = false;
-  date.addEventListener("change", render);
+  bindDateShortcuts(date, document.getElementById("scheduleShortcuts"), render);
   refresh.addEventListener("click", load);
   load();
 }

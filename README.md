@@ -151,6 +151,8 @@ Use the Case Count Verification and QC Assignment tabs to switch between count r
 
 The **QC Assignment** button on the **Case-file assignments** page opens the ready queue for the selected project.
 
+Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** defaults to the date the assignment was created, in Asia/Karachi, with an option to filter by file date. Assignment history and the Admin, DEO, and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
+
 **My QC Schedule** shows each QC user their own dated batches and reviewed counts. Open batch review to limit the comparison page to that batch, then use Mark reviewed on the schedule. The database verifies batch ownership, project access, the presence of both streams, and that all numeric differences have saved corrections before recording completion. Apply `supabase_qc_schedule.sql` after the QC assignment migration.
 
 **My Progress** is the DEO view. It shows the signed-in operator's saved submissions by project, wave and stream. Assignment counts use active case files and match submissions by school, class and section. A stored manual total takes precedence. For NSMHP, a single unambiguous Students Present value per assigned section can supply the total. If a group has incomplete or overlapping assignments or lacks reliable counts, the personal submission total is still shown. Remaining is calculated for each file before summing, so extra submissions on one file do not reduce the balance on another.

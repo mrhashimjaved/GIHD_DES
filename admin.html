@@ -7,7 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="admin.css?v=cases-per-row">
+  <link rel="stylesheet" href="admin.css?v=case-file-steps">
+  <link rel="stylesheet" href="date-shortcuts.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body>
@@ -60,49 +61,78 @@
       </div>
       <nav class="section-nav page-tabs" aria-label="Case-file assignment views">
         <a href="#assignments" id="assignmentViewLink">Assignment</a>
+        <a href="#assignments-history" id="historyViewLink">Assigned files</a>
         <a href="#assignments-schedule" id="scheduleViewLink">Schedule</a>
       </nav>
-      <div id="assignmentEditor">
-      <p class="case-meta">Assign a dated file to a DEO. Add one row for each class and section.</p>
-      <div class="assignment-toolbar">
+      <div class="assignment-toolbar" id="assignmentProjectToolbar">
         <fieldset class="assignment-picker" id="assignmentProject">
           <legend>Project</legend>
         </fieldset>
       </div>
-      <form id="assignmentForm" hidden>
-        <h3 id="assignmentFormTitle">Assign a case file</h3>
-        <div class="assignment-fields">
-          <label>File date <input id="assignmentDate" type="date" required></label>
-          <label>DEO <select id="assignmentDeo" required></select></label>
-          <label>Number of class/section rows <input id="assignmentCount" type="number" min="1" max="20" value="1" required></label>
-          <fieldset class="assignment-picker" id="assignmentWaveField">
-            <legend>Assessment wave</legend>
-            <label><input type="radio" name="assignmentWave" value="Pre"><span>Pre</span></label>
-            <label><input type="radio" name="assignmentWave" value="Post"><span>Post</span></label>
-          </fieldset>
-          <fieldset class="assignment-picker">
-            <legend>Stream</legend>
-            <label><input type="radio" name="assignmentStream" value="A" required><span>Stream A</span></label>
-            <label><input type="radio" name="assignmentStream" value="B" required><span>Stream B</span></label>
-          </fieldset>
-          <label>Total cases <input id="assignmentRowTotal" type="text" readonly placeholder="Waiting for row counts">
-            <small id="assignmentTotalSource" aria-live="polite"></small>
-          </label>
-          <label>Manual file total (optional) <input id="assignmentManualTotal" type="number" min="1" max="100000" step="1" placeholder="Override the row total"></label>
-        </div>
-        <p class="case-meta">NSMHP row counts can fill from Students Present in the Assessment Log for the selected wave. Enter a row count manually when needed, or use the manual file total if you only know the combined count.</p>
-        <div id="assignmentRows"></div>
-        <div class="assignment-actions"><button class="btn primary" type="submit">Save assignment</button><button class="btn" id="cancelAssignment" type="button">Cancel</button></div>
-        <p id="assignmentMessage" role="status"></p>
-      </form>
-      <p id="assignmentsStatus" class="case-meta" role="status"></p>
-      <div id="assignmentList"></div>
+      <div id="assignmentEditor">
+        <form id="assignmentForm" novalidate hidden>
+          <h3 id="assignmentFormTitle">Assign a case file</h3>
+          <div class="assignment-step" id="assignmentWaveStep" hidden>
+            <fieldset class="assignment-picker" id="assignmentWaveField">
+              <legend>Assessment wave</legend>
+              <label><input type="radio" name="assignmentWave" value="Pre"><span>Pre</span></label>
+              <label><input type="radio" name="assignmentWave" value="Post"><span>Post</span></label>
+            </fieldset>
+          </div>
+          <div class="assignment-step" id="assignmentStreamStep" hidden>
+            <fieldset class="assignment-picker">
+              <legend>Stream</legend>
+              <label><input type="radio" name="assignmentStream" value="A" required><span>Stream A</span></label>
+              <label><input type="radio" name="assignmentStream" value="B" required><span>Stream B</span></label>
+            </fieldset>
+          </div>
+          <div class="assignment-step" id="assignmentDetailsStep" hidden>
+            <h4>File and assignee</h4>
+            <div class="assignment-fields">
+              <label>File date <input id="assignmentDate" type="date" required></label>
+              <label id="assignmentDeoField" hidden>DEO <select id="assignmentDeo" required></select></label>
+            </div>
+          </div>
+          <div class="assignment-step" id="assignmentRowsStep" hidden>
+            <h4>School, class and section</h4>
+            <div class="assignment-fields">
+              <label>Number of class/section rows <input id="assignmentCount" type="number" min="1" max="20" step="1" value="1" required></label>
+            </div>
+            <div id="assignmentRows"></div>
+          </div>
+          <div class="assignment-step" id="assignmentTotalsStep" hidden>
+            <h4>Review and save</h4>
+            <div class="assignment-fields">
+              <label>Total cases <input id="assignmentRowTotal" type="text" readonly placeholder="Waiting for row counts">
+                <small id="assignmentTotalSource" aria-live="polite"></small>
+              </label>
+              <label>Manual file total (optional) <input id="assignmentManualTotal" type="number" min="1" max="100000" step="1" placeholder="Override the row total"></label>
+            </div>
+            <p class="case-meta" id="assignmentLogHelp">NSMHP row counts can fill from Students Present in the Assessment Log. Enter a row count manually or provide a combined file total when needed.</p>
+            <button class="btn primary" type="submit" disabled>Save assignment</button>
+          </div>
+          <div class="assignment-actions"><button class="btn" id="cancelAssignment" type="button">Cancel</button></div>
+          <p id="assignmentMessage" role="status"></p>
+        </form>
       </div>
+      <section id="assignmentHistory" aria-labelledby="assignmentHistoryTitle" hidden>
+        <h3 id="assignmentHistoryTitle">Assigned files</h3>
+        <div class="assignment-toolbar">
+          <label for="assignmentHistoryBasis">Date type</label>
+          <select id="assignmentHistoryBasis"><option value="created">Date assigned</option><option value="file">File date</option></select>
+          <label for="assignmentHistoryDate">Date</label>
+          <input type="date" class="assignment-date" id="assignmentHistoryDate" required>
+          <div id="assignmentHistoryShortcuts" class="date-shortcuts" role="group" aria-label="Assignment dates"></div>
+        </div>
+        <div id="assignmentList"></div>
+      </section>
+      <p id="assignmentsStatus" class="case-meta" role="status"></p>
       <section id="assignmentSchedule" aria-labelledby="scheduleTitle" hidden>
         <div class="assignment-toolbar">
           <h3 id="scheduleTitle">Daily schedule</h3>
           <label for="scheduleDate">File date</label>
           <input type="date" id="scheduleDate" required>
+          <div id="adminScheduleShortcuts" class="date-shortcuts" role="group" aria-label="Schedule dates"></div>
         </div>
         <p class="case-meta" id="scheduleStatus" role="status"></p>
         <div class="scroll" role="region" aria-label="Daily assignments" tabindex="0">
@@ -114,7 +144,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=qc-assignment-shortcut"></script>
-  <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
+  <script type="module" src="js/admin.js?v=case-file-steps"></script>
+  <script type="module" src="js/portal-sidebar.js?v=assignment-history"></script>
 </body>
 </html>

@@ -1,0 +1,2 @@
+.date-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
+.date-shortcuts .btn { min-width: 90px; min-height: 40px; }

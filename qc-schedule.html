@@ -7,6 +7,7 @@
   <title>My QC Schedule | GIHD-DES</title>
   <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="date-shortcuts.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
   <link rel="stylesheet" href="qc-readiness.css?v=qc-schedule">
 </head>
@@ -19,6 +20,7 @@
     <section class="panel">
       <div class="readiness-controls">
         <label>Review date <input id="qcScheduleDate" type="date"></label>
+        <div id="scheduleShortcuts" class="date-shortcuts" role="group" aria-label="Schedule dates"></div>
         <button class="btn" type="button" id="qcScheduleRefresh">Refresh</button>
       </div>
       <p class="case-meta">Leave the date blank to see all assignments. Mark a case reviewed after checking both streams and saving any corrections.</p>
@@ -41,7 +43,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/qc-schedule.js"></script>
+  <script type="module" src="js/qc-schedule.js?v=date-shortcuts"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>
