@@ -1,7 +1,7 @@
 import { callPortal, logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
-import { createQcFilters, loadQcRows, qcCaseGroups, qcCaseLocation } from "./qc-filters.js?v=select-card-scope";
+import { createQcFilters, loadQcRows, qcCaseGroups, qcCaseLocation } from "./qc-filters.js?v=eligible-locations";
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
@@ -9,7 +9,7 @@ import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=verification-school-cards";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
-import { assessmentLocations, buildSchoolCards, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js";
+import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
@@ -113,30 +113,30 @@ function loadCardScope() {
   const log = batchId ? null : expectedCounts;
   const locations = assessmentLocations(log).filter(matchesWave);
   const pairs = casePairs.filter(matchesWave);
+  const eligibleKeys = new Set();
   const counts = pairs.map((pair) => {
     const [school, grade, section] = cardGroups(pair);
     const ready = Boolean(pair.A && pair.B && differences(pair).some((diff) => !diff.corrected));
-    return { wave: pair.wave, school: school.key, label: school.label, gender: school.gender, grade: grade.key, section: section.key,
+    const eligible = Boolean(pair.A && pair.B && (batchId || ready));
+    if (eligible) eligibleKeys.add(pair.key);
+    return { eligible, wave: pair.wave, school: school.key, label: school.label, gender: school.gender, grade: grade.key, section: section.key,
       count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(Boolean(pair.A && !pair.B)),
       verified: Number(Boolean(pair.A && pair.B && !ready)), integrity: Number(Boolean(pair.B && !pair.A)) };
   });
-  schoolCards = buildSchoolCards([...counts, ...locations], log);
+  schoolCards = buildSchoolCards(cardRowsForLocations(counts, locations, counts.filter((row) => row.eligible)), log);
   document.getElementById("qcSchoolPanel").hidden = document.getElementById("review").hidden;
   document.getElementById("qcSchoolPanel").dataset.loaded = "true";
   document.getElementById("qcSchoolNote").textContent = batchId
     ? "Scheduled batch counts only. Assessment Log totals cover the whole school."
     : countsUnavailable
       ? "Assessment Log unavailable. Stream and QC counts are shown."
-      : "Flags show Stream A minus Assessment Log (Students Present). A dash means no comparable count. Select a class or section to filter cases.";
-  filters.load(pairs, locations.map(({ school, grade, section }) => [
-    { key: school, label: schoolTitle(school) },
-    { key: grade, label: grade },
-    { key: section, label: section === "(not recorded)" ? "Section not recorded" : section.toUpperCase() },
-  ]));
+      : "Showing locations with paired cases that need verification. Flags show Stream A minus the Assessment Log for the locations shown.";
+  filters.load(pairs, [], (pair) => eligibleKeys.has(pair.key));
 }
 
 function renderVerificationCards() {
-  renderSchoolCards(document.getElementById("qcSchoolCards"), schoolCards, {
+  const [school] = filters.scope;
+  renderSchoolCards(document.getElementById("qcSchoolCards"), school ? schoolCards.filter((card) => card.key === school) : schoolCards, {
     active: filters.scope,
     onSelect(scope, open) {
       filters.select(scope);
@@ -213,7 +213,9 @@ function render() {
     });
     selector.append(button);
   });
-  if (!filters.schoolSelected) selector.innerHTML = '<p class="empty">Select a school to see its cases.</p>';
+  if (!filters.schoolSelected) selector.innerHTML = schoolCards.length
+    ? '<p class="empty">Select a school to see its cases.</p>'
+    : '<p class="empty">No paired cases are available for verification in this view.</p>';
   else if (!selectable.length) selector.innerHTML = '<p class="empty">No discrepant or missing cases match these filters.</p>';
   const cases = document.getElementById("cases");
   cases.replaceChildren();

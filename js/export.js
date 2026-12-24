@@ -4,7 +4,7 @@ import { quoteQcCsv } from "./qc-view.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
 
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
-import { assessmentLocations, buildSchoolCards, renderSchoolCards, schoolGender, schoolTitle } from "./nsmhp-school-cards.js";
+import { assessmentLocations, buildSchoolCards, cardRowsForLocations, renderSchoolCards, schoolGender, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const form = document.getElementById("exportForm");
 const status = document.getElementById("exportStatus");
@@ -112,7 +112,7 @@ function updateFilters() {
   fillSelect(classField, schoolGroups, "grade", "grade", "All classes", Boolean(school.value));
   const classGroups = schoolGroups.filter((row) => row.grade === classField.value);
   fillSelect(sectionField, classGroups, "section", "section", "All sections", Boolean(classField.value));
-  const scoped = [...records, ...references].filter((row) => (!school.value || row.school === school.value) &&
+  const scoped = cardRowsForLocations(records, references).filter((row) => (!school.value || row.school === school.value) &&
     (!classField.value || row.grade === classField.value) &&
     (!sectionField.value || (!row.combined && row.section === sectionField.value)));
   expectedTotal = scoped.reduce((total, row) => total + (row.count || 0), 0);

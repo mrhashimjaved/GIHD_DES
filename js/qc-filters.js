@@ -57,7 +57,8 @@ export function createQcFilters(onChange, groupEntry = qcCaseGroups) {
     controls.forEach((control, index) => {
       const previous = requestedScope ? requestedScope[index] || "" : control.value;
       const options = new Map();
-      for (const { groups } of scope) {
+      for (const { groups, selectable } of scope) {
+        if (!selectable) continue;
         const { key, label } = groups[index];
         if (!options.has(key) || (index === 0 && label.length > options.get(key).length)) {
           options.set(key, label);
@@ -84,9 +85,9 @@ export function createQcFilters(onChange, groupEntry = qcCaseGroups) {
   });
 
   return {
-    load(entries, referenceGroups = []) {
-      rows = entries.map((entry) => ({ entry, groups: groupEntry(entry) }));
-      rows.push(...referenceGroups.map((groups) => ({ groups })));
+    load(entries, referenceGroups = [], eligible = () => true) {
+      rows = entries.map((entry) => ({ entry, groups: groupEntry(entry), selectable: eligible(entry) }));
+      rows.push(...referenceGroups.map((groups) => ({ groups, selectable: true })));
       apply();
     },
     select(scope) { apply(true, scope); },

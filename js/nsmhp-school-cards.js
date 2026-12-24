@@ -59,6 +59,18 @@ const grouped = (rows, key) => {
   return [...groups].sort(([a], [b]) => compareLocations(a, b));
 };
 
+export function cardRowsForLocations(rows, references, eligible = rows) {
+  const classKey = ({ school, grade }) => JSON.stringify([school, grade]);
+  const locationKey = (row) => JSON.stringify([classKey(row), row.section]);
+  const locations = new Set(eligible.map(locationKey));
+  const classes = new Set(eligible.map(classKey));
+  const partialClasses = new Set([...rows, ...references]
+    .filter((row) => !row.combined && !locations.has(locationKey(row))).map(classKey));
+  return [
+    ...rows.filter((row) => locations.has(locationKey(row))),
+    ...references.filter((row) => row.combined ? classes.has(classKey(row)) : locations.has(locationKey(row))),
+  ].map((row) => partialClasses.has(classKey(row)) ? { ...row, partialClass: true } : row);
+}
 export function buildSchoolCards(rows, log, { sectionScoped = false } = {}) {
   const stats = (group) => Object.fromEntries(fields.map((field) => [field, sum(group, field)]));
   const references = (row) => {
@@ -83,7 +95,7 @@ export function buildSchoolCards(rows, log, { sectionScoped = false } = {}) {
     return sumKnown(grouped(group, "wave").map(([, items]) => {
       const refs = references(items[0]);
       const combined = refs.find((row) => !row.section);
-      if (!sectionScoped && combined) return refs.length === 1 ? combined.count : null;
+      if (!sectionScoped && combined) return refs.length === 1 && !items.some((row) => row.partialClass) ? combined.count : null;
       return sumKnown(grouped(items, "section").map(([key, bucket]) => sectionReference(bucket, key)));
     }));
   }
@@ -126,11 +138,12 @@ function numbers(item, { large = false, label } = {}) {
   return tile;
 }
 
-function statusCounts(item, section = false) {
-  const stats = node("div", section ? "sc-metrics sc-metrics-small" : "sc-metrics");
+function statusCounts(item) {
+  const stats = node("div", "sc-metrics");
   const states = [["ready", "Ready for QC"], ["waiting", "Waiting for B"], ["verified", "Validated"]];
   if (item.integrity) states.push(["integrity", "B without A"]);
   for (const [key, label] of states) {
+    if (!item[key]) continue;
     const metric = node("span", `sc-metric sc-${key}`);
     metric.append(node("strong", "", format(item[key])), node("span", "", label));
     stats.append(metric);
@@ -141,7 +154,7 @@ function statusCounts(item, section = false) {
 export function renderSchoolCards(container, schools, { onSelect, active = [] } = {}) {
   const qc = Boolean(onSelect);
   const focused = container.contains(document.activeElement) ? document.activeElement.dataset.scope : null;
-  const grid = node("div", "sc-grid");
+  const grid = node("div", "sc-grid sc-compact");
   for (const school of schools) {
     const card = node("article", `sc-card sc-gender-${school.gender || "unknown"}`);
     const header = node("div", "sc-header");
@@ -152,11 +165,13 @@ export function renderSchoolCards(container, schools, { onSelect, active = [] } 
     if (qc) card.append(statusCounts(school));
     const classes = node("div", "sc-classes");
     function action(label, item, path) {
-      const button = node("button", "sc-scope", label);
+      const button = node("button", "sc-scope");
+      button.append(node("span", "sc-location-name", label));
       button.type = "button";
       button.dataset.scope = JSON.stringify(path);
       button.setAttribute("aria-pressed", String(path.every((part, i) => part === active[i]) && path.length === active.length));
-      button.append(numbers(item), statusCounts(item, true));
+      button.append(numbers(item));
+      if (item.ready) button.append(node("small", "sc-ready-count", `${format(item.ready)} to review`));
       button.addEventListener("click", () => onSelect(path));
       return button;
     }
@@ -165,8 +180,8 @@ export function renderSchoolCards(container, schools, { onSelect, active = [] } 
       const classLabel = grade.key === missingLocation ? "Class not recorded" : `Class ${grade.key}`;
       if (qc) row.append(action(classLabel, grade, [school.key, grade.key]));
       else {
-        const total = node("div", "sc-class-total", classLabel);
-        total.append(numbers(grade));
+        const total = node("div", "sc-class-total");
+        total.append(node("span", "sc-location-name", classLabel), numbers(grade));
         row.append(total);
       }
       const sections = node("div", "sc-sections");
@@ -174,8 +189,8 @@ export function renderSchoolCards(container, schools, { onSelect, active = [] } 
         const label = section.key === missingLocation ? "Section not recorded" : `Section ${section.key.toUpperCase()}`;
         if (qc) sections.append(action(label, section, [school.key, grade.key, section.key]));
         else {
-          const cell = node("div", "sc-section", label);
-          cell.append(numbers(section));
+          const cell = node("div", "sc-section");
+          cell.append(node("span", "sc-location-name", label), numbers(section));
           sections.append(cell);
         }
       }
@@ -184,7 +199,7 @@ export function renderSchoolCards(container, schools, { onSelect, active = [] } 
     }
     card.append(classes);
     if (qc) {
-      const open = node("button", "btn primary", "Open for verification");
+      const open = node("button", "btn primary sc-open", "Open for verification");
       open.type = "button";
       open.dataset.scope = JSON.stringify([school.key]);
       open.addEventListener("click", () => {
@@ -198,6 +213,7 @@ export function renderSchoolCards(container, schools, { onSelect, active = [] } 
     }
     grid.append(card);
   }
+  if (qc && !schools.length) grid.append(node("p", "case-meta", "No schools with cases available for verification in this view."));
   container.replaceChildren(grid);
   if (focused) [...grid.querySelectorAll("[data-scope]")].find((button) => button.dataset.scope === focused)?.focus({ preventScroll: true });
 }
