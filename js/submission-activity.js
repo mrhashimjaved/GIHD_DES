@@ -1,6 +1,6 @@
 import { PROJECTS } from "./auth.js";
 import { supabase } from "./supabase-client.js";
-import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=last-week";
+import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=working-days";
 import { canonicalGrade, canonicalSchool, canonicalSection, missingLocation, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Karachi" });
@@ -88,7 +88,7 @@ export function initSubmissionActivity(root, projects) {
   let loadNote = "";
   get("activityTotals").hidden = true;
   project.append(...allowed.map((key) => new Option(PROJECTS[key], key)));
-  const selectedRange = bindDateShortcuts(date, get("activityDateShortcuts"), load, { includeLastWeek: true });
+  const selectedRange = bindDateShortcuts(date, get("activityDateShortcuts"), load, { includeWorkingDays: true });
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
   for (const control of [wave, stream]) control.addEventListener("change", render);
@@ -118,7 +118,8 @@ export function initSubmissionActivity(root, projects) {
       status.textContent = loadNote;
       return;
     }
-    data = summarizeSubmissions(available);
+    const workingDays = new Set(range.days);
+    data = summarizeSubmissions(available).filter((row) => !workingDays.size || workingDays.has(row.day));
     hasResults = true;
     for (const [control, key, label] of [[wave, "wave", "All waves"], [stream, "stream", "All streams"]]) {
       const old = control.value;

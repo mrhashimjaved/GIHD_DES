@@ -1,7 +1,7 @@
 import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { createQcView } from "./qc-view.js";
 import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js";
-import { initSubmissionActivity } from "./submission-activity.js?v=last-week";
+import { initSubmissionActivity } from "./submission-activity.js?v=working-days";
 
 const count = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });

@@ -9,16 +9,19 @@ export function shiftDate(day, offset) {
   return date.toISOString().slice(0, 10);
 }
 
-export function lastWeek(day) {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const monday = shiftDate(day, -((weekday + 6) % 7) - 7);
-  return { start: monday, end: shiftDate(monday, 6) };
+export function lastSevenWorkingDays(day) {
+  const days = [];
+  for (let offset = -1; days.length < 7; offset--) {
+    const date = shiftDate(day, offset);
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (weekday >= 1 && weekday <= 5) days.unshift(date);
+  }
+  return days;
 }
-
-export function bindDateShortcuts(input, container, onChange, { includeLastWeek = false } = {}) {
+export function bindDateShortcuts(input, container, onChange, { includeWorkingDays = false } = {}) {
   input.value = portalDate();
-  let end = "";
-  const range = () => ({ start: input.value, end: end || input.value });
+  let days = [];
+  const range = () => ({ start: input.value, end: days.at(-1) || input.value, days });
   const buttons = new Map();
   const offsets = { Yesterday: -1, Today: 0, Tomorrow: 1 };
   const note = document.createElement("small");
@@ -26,30 +29,29 @@ export function bindDateShortcuts(input, container, onChange, { includeLastWeek 
   note.setAttribute("role", "status");
   function update() {
     const today = portalDate();
-    const week = lastWeek(today);
+    const workingDays = lastSevenWorkingDays(today);
     for (const [label, button] of buttons) {
-      const active = label === "Last week" ? input.value === week.start && end === week.end :
-        !end && input.value === shiftDate(today, offsets[label]);
+      const active = label === "Last 7 working days" ? days[0] === workingDays[0] && days.at(-1) === workingDays.at(-1) :
+        !days.length && input.value === shiftDate(today, offsets[label]);
       button.classList.toggle("primary", active);
       button.setAttribute("aria-pressed", String(active));
     }
-    note.hidden = !end;
-    note.textContent = end ? `${formatDate(input.value)} to ${formatDate(end)}` : "";
+    note.hidden = !days.length;
+    note.textContent = days.length ? `${formatDate(days[0])} to ${formatDate(days.at(-1))} · weekdays only` : "";
   }
-  for (const label of includeLastWeek ? ["Last week", "Yesterday", "Today"] : ["Yesterday", "Today", "Tomorrow"]) {
+  for (const label of includeWorkingDays ? ["Last 7 working days", "Yesterday", "Today"] : ["Yesterday", "Today", "Tomorrow"]) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn";
     button.textContent = label;
     button.addEventListener("click", () => {
       const today = portalDate();
-      if (label === "Last week") {
-        const week = lastWeek(today);
-        input.value = week.start;
-        end = week.end;
+      if (label === "Last 7 working days") {
+        days = lastSevenWorkingDays(today);
+        input.value = days[0];
       } else {
         input.value = shiftDate(today, offsets[label]);
-        end = "";
+        days = [];
       }
       update();
       onChange();
@@ -58,7 +60,7 @@ export function bindDateShortcuts(input, container, onChange, { includeLastWeek 
   }
   container.replaceChildren(...buttons.values(), note);
   input.addEventListener("change", () => {
-    end = "";
+    days = [];
     update();
     onChange();
   });
