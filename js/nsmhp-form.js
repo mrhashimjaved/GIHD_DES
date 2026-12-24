@@ -1,6 +1,6 @@
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { bindGrowingText } from "./growing-text.js";
-import { logout, requireSession } from "./auth.js?v=voluntary";
+import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
@@ -43,6 +43,7 @@ function init() {
     void logout();
   });
   bindRequiredResponses(form);
+  if (stream === "B") bindSerialFlag();
   form.addEventListener("submit", submitRecord);
   document.getElementById("backToProjects").addEventListener("click", (event) => {
     if (document.getElementById("submitBtn").disabled) {
@@ -110,6 +111,11 @@ function validateRequiredResponses(form) {
   return false;
 }
 function resetEntry(form) {
+  document.getElementById("serialFlagPanel").hidden = true;
+  document.getElementById("serialFlagForm").hidden = true;
+  document.getElementById("serialFlagForm").reset();
+  document.getElementById("showSerialFlag").setAttribute("aria-expanded", "false");
+  document.getElementById("serialFlagStatus").textContent = "";
   form.reset();
   for (const control of form.querySelectorAll("[aria-invalid]")) markMissing(control, false);
   document.getElementById("entryValidation").textContent = "";
@@ -246,6 +252,7 @@ async function submitRecord(event) {
   } catch (error) {
     if (error.details === "DES_STREAM_A_REQUIRED") {
       status.textContent = streamARequiredMessage("nsmhp");
+      document.getElementById("serialFlagPanel").hidden = false;
     } else if (error.code === "23505") {
       status.textContent = "This serial number already exists for this route, wave, and stream.";
     } else {
@@ -256,4 +263,37 @@ async function submitRecord(event) {
     button.disabled = false;
     clearButton.disabled = false;
   }
+}
+
+function bindSerialFlag() {
+  const flag = document.getElementById("serialFlagForm");
+  const open = document.getElementById("showSerialFlag");
+  const correct = document.getElementById("flagCorrect");
+  const feedback = document.getElementById("serialFlagStatus");
+  open.addEventListener("click", () => {
+    flag.hidden = !flag.hidden;
+    open.setAttribute("aria-expanded", String(!flag.hidden));
+    if (!flag.hidden) {
+      correct.value = document.getElementById("serialNo").value.trim();
+      correct.focus();
+    }
+  });
+  flag.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = flag.querySelector("button");
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      await callPortal("des_nsmhp_flag_serial", {
+        selected_route:route, selected_wave:wave, correct:correct.value.trim(),
+        suspected:document.getElementById("flagSuspected").value.trim(),
+        explanation:document.getElementById("flagExplanation").value.trim(),
+      });
+      flag.hidden = true;
+      open.setAttribute("aria-expanded", "false");
+      feedback.textContent = "Request registered. Your responses remain on this form.";
+    } catch (error) {
+      feedback.textContent = error.code === "PGRST202" ? "Serial flags require the Supabase migration." : error.message;
+    } finally { button.disabled = false; }
+  });
 }

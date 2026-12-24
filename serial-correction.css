@@ -1,0 +1,8 @@
+.serial-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:9px; margin:8px 0; }
+#serialMain label, #serialFlagForm label { display:block; margin:7px 0; }
+#serialMain input:not([type=checkbox]), #serialMain select, #serialMain textarea, #serialFlagForm input, #serialFlagForm textarea { display:block; width:100%; min-height:38px; margin-top:4px; padding:6px 9px; border:1px solid var(--hair); border-radius:8px; color:var(--ink); background:var(--surface); }
+.serial-case { border:1px solid var(--hair); border-radius:9px; padding:10px; box-shadow:0 2px 4px #20375425; }
+.serial-case h3 { margin:0 0 5px; }
+.serial-case dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 8px; margin:0; }
+.serial-case dd { margin:0; font-weight:650; overflow-wrap:anywhere; }
+#holdSerial { margin-top:9px; }

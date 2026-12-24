@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="workspace-theme.css?v=required-responses">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+  <link rel="stylesheet" href="serial-correction.css">
 </head>
 <body class="nsmhp-entry">
   <header class="page-heading"><div class="wrap top-row">
@@ -42,8 +43,18 @@
       <p id="entryValidation" class="entry-validation" role="alert"></p>
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
+    <section class="panel" id="serialFlagPanel" hidden>
+      <button class="btn" type="button" id="showSerialFlag" aria-expanded="false">Flag wrong serial</button>
+      <form id="serialFlagForm" hidden>
+        <label>Correct serial from the case file <input id="flagCorrect" inputmode="numeric" pattern="[0-9]{1,40}" required></label>
+        <label>Suspected Stream A serial (optional) <input id="flagSuspected" inputmode="numeric" pattern="[0-9]{1,40}"></label>
+        <label>What did you check? <textarea id="flagExplanation" required maxlength="500" rows="2"></textarea></label>
+        <button class="btn primary" type="submit">Send to Admin</button>
+      </form>
+      <p id="serialFlagStatus" class="case-meta" role="status"></p>
+    </section>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=required-responses"></script>
+  <script type="module" src="js/nsmhp-form.js?v=serial-flag"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

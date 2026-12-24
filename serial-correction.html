@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Serial correction requests | GIHD DES</title>
+<link rel="stylesheet" href="qc-dashboard.css">
+<link rel="stylesheet" href="workspace-theme.css">
+<link rel="stylesheet" href="portal-sidebar.css">
+<link rel="stylesheet" href="serial-correction.css">
+</head>
+<body>
+<header class="page-heading"><div class="wrap top-row"><div class="brand"><h1>Serial correction requests</h1></div></div></header>
+<main class="wrap dashboard" id="serialMain" hidden>
+  <section class="panel">
+    <div class="panel-head"><h2>Requests from Stream B</h2><button class="btn" id="refreshSerial" type="button">Refresh</button></div>
+    <label>Request <select id="serialRequest"><option value="">Select a request</option></select></label>
+    <p id="serialStatus" class="case-meta" role="status"></p>
+    <p id="requestDetails" class="case-meta"></p>
+  </section>
+  <section class="panel" id="serialReview" hidden>
+    <h2>Check the case records</h2>
+    <form id="inspectSerial">
+      <div class="serial-grid">
+        <label>Current Stream A serial <input id="oldSerial" required inputmode="numeric" pattern="[0-9]{1,40}"></label>
+        <label>Correct serial from the case file <input id="newSerial" required inputmode="numeric" pattern="[0-9]{1,40}"></label>
+      </div>
+      <button class="btn" type="submit">Check serials</button>
+    </form>
+    <p id="serialDecision" class="case-meta" role="status"></p>
+    <div class="serial-grid" id="serialCases"></div>
+    <form id="applySerial" hidden>
+      <label id="otherSerialField" hidden>Correct serial for Case B <input id="otherSerial" inputmode="numeric" pattern="[0-9]{1,40}"></label>
+      <label><input type="checkbox" id="serialConfirm" required> I checked the original case file or files and confirmed the linked records belong to the right participant.</label>
+      <label>Correction reason <textarea id="serialReason" required maxlength="500" rows="2"></textarea></label>
+      <button class="btn primary" id="saveSerial" type="submit">Save correction</button>
+    </form>
+    <button class="btn" id="holdSerial" type="button">Mark Needs review</button>
+  </section>
+</main>
+<script type="module" src="js/serial-correction.js"></script>
+<script type="module" src="js/portal-sidebar.js?v=serial-correction"></script>
+</body>
+</html>

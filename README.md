@@ -45,6 +45,8 @@ The shared header shows the signed-in name and role. Use **Logout** to end your 
 
 Use **Back to projects** from an entry form, QC dashboard, progress page, or admin panel. The entry forms confirm before discarding responses. The NSMHP header has a **Clear form** button outside the entry Tab order. It resets the serial and responses for the current wave and stream.
 
+For NSMHP serial typos, a blocked Stream B operator can flag the correct serial without losing responses. Admins open **Serial correction requests** from **Case-file assignments** to compare participant, father, school, class and section, then correct one case or resolve a two-case conflict atomically. Linked Stream B records, QC decisions, error records and QC batch links move with their case. Apply [supabase_nsmhp_serial_correction.sql](supabase_nsmhp_serial_correction.sql) before publishing the workflow.
+
 Stream B submissions require an existing Stream A entry. GIHD matches by serial, and NSMHP matches by serial, route and assessment wave. A blocked submission keeps the current form values on screen for retry. Apply [supabase_stream_b_requires_stream_a.sql](supabase_stream_b_requires_stream_a.sql) after the portal access migration to enforce the check in Supabase too.
 
 ## Category Selection
