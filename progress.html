@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
   <link rel="stylesheet" href="progress.css?v=overview-kpis">
-  <link rel="stylesheet" href="date-shortcuts.css">
-  <link rel="stylesheet" href="entry-tracking.css">
+  <link rel="stylesheet" href="date-shortcuts.css?v=last-week">
+  <link rel="stylesheet" href="entry-tracking.css?v=activity-dates">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to progress</a>
@@ -56,7 +56,7 @@
       <p class="case-meta" id="activityStatus" role="status"></p>
       <div class="scroll" role="region" tabindex="0" aria-label="Submission activity by school and operator">
         <table class="tracking-table activity-table" id="activityTable" hidden>
-          <thead><tr><th scope="col">School, class and section</th><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Entered by</th><th scope="col">Last entry</th><th scope="col">Submissions</th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">School, class and section</th><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Entered by</th><th scope="col">Last entry</th><th scope="col">Submissions</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -99,7 +99,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=submission-activity"></script>
+  <script type="module" src="js/progress.js?v=last-week"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

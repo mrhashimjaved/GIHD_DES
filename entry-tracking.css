@@ -14,8 +14,8 @@
 .tracking-table th, .tracking-table td { overflow-wrap: normal; }
 .tracking-table td:last-child, .tracking-table thead th:last-child { text-align: end; font-variant-numeric: tabular-nums; }
 .activity-table { min-width: 690px; }
-.activity-table th:first-child { min-width: 170px; }
-.activity-table td:nth-child(5) { min-width: 120px; }
+.activity-table th:nth-child(2) { min-width: 170px; }
+.activity-table td:nth-child(6) { min-width: 120px; }
 .tracking-case { margin-top: 6px; padding: 7px 9px; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); box-shadow: 0 2px 4px #203a6810; }
 .tracking-case summary { cursor: pointer; font-weight: 650; }
 .tracking-case ul { margin: 7px 0 2px; padding-inline-start: 22px; }

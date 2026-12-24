@@ -1,6 +1,6 @@
 import { PROJECTS } from "./auth.js";
 import { supabase } from "./supabase-client.js";
-import { bindDateShortcuts } from "./date-shortcuts.js";
+import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=last-week";
 import { canonicalGrade, canonicalSchool, canonicalSection, missingLocation, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Karachi" });
@@ -11,12 +11,12 @@ const clean = (value) => {
 };
 const locations = { schoolId: "School_ID", schoolName: "School_Name", grade: "Class_Num", section: "Section", combined: "Class_Section" };
 
-export function submissionWindow(day) {
+export function submissionWindow(day, endDay = day) {
   const start = new Date(`${day}T00:00:00+05:00`);
-  return [start.toISOString(), new Date(start.getTime() + 86400000).toISOString()];
+  return [start.toISOString(), new Date(Date.parse(`${endDay}T00:00:00+05:00`) + 86400000).toISOString()];
 }
 
-async function readSubmissions(project, day) {
+async function readSubmissions(project, { start, end }) {
   const nsmhp = project === "nsmhp";
   const time = nsmhp ? "created_at" : "timestamp";
   const fields = ["id", "deo_id", "deo_name", "stream", `submitted:${time}`];
@@ -25,7 +25,7 @@ async function readSubmissions(project, day) {
     fields.push(`${alias}:record_data->>${key}`);
     if (nsmhp) for (const wave of ["t0", "t1"]) fields.push(`${wave}_${alias}:record_data->>${wave}_${key}`);
   }
-  const dates = submissionWindow(day).map((date) => nsmhp ? date : date.slice(0, -1));
+  const dates = submissionWindow(start, end).map((date) => nsmhp ? date : date.slice(0, -1));
   const results = [];
   const size = 500;
   for (let offset = 0; ; offset += size) {
@@ -53,10 +53,11 @@ export function summarizeSubmissions(records) {
     const section = canonicalSection(value("section") || combined?.[2]);
     const operator = row.deo_id || clean(row.deo_name) || missingLocation;
     const stream = clean(row.stream).toUpperCase();
-    const key = JSON.stringify([row.project, wave, stream, schoolKey, grade, section, operator]);
     const submitted = Date.parse(row.project === "gihd" && row.submitted && !/Z$|[+-]\d\d:\d\d$/.test(row.submitted)
       ? `${row.submitted}Z` : row.submitted);
-    if (!groups.has(key)) groups.set(key, { project: row.project, wave, stream, school, schoolKey, grade, section,
+    const day = Number.isFinite(submitted) ? portalDate(new Date(submitted)) : "";
+    const key = JSON.stringify([day, row.project, wave, stream, schoolKey, grade, section, operator]);
+    if (!groups.has(key)) groups.set(key, { day, project: row.project, wave, stream, school, schoolKey, grade, section,
       operator, name: clean(row.deo_name) || "Operator not recorded", count: 0, last: null });
     const item = groups.get(key);
     item.count++;
@@ -87,7 +88,7 @@ export function initSubmissionActivity(root, projects) {
   let loadNote = "";
   get("activityTotals").hidden = true;
   project.append(...allowed.map((key) => new Option(PROJECTS[key], key)));
-  bindDateShortcuts(date, get("activityDateShortcuts"), load);
+  const selectedRange = bindDateShortcuts(date, get("activityDateShortcuts"), load, { includeLastWeek: true });
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
   for (const control of [wave, stream]) control.addEventListener("change", render);
@@ -95,6 +96,7 @@ export function initSubmissionActivity(root, projects) {
   async function load() {
     const current = ++revision;
     const selectedProjects = project.value ? [project.value] : allowed;
+    const range = selectedRange();
     data = [];
     hasResults = false;
     get("activityTotals").hidden = true;
@@ -106,7 +108,7 @@ export function initSubmissionActivity(root, projects) {
     if (!date.value || !selectedProjects.length) return;
     loaded = true;
     refresh.disabled = true;
-    const jobs = await Promise.allSettled(selectedProjects.map((key) => readSubmissions(key, date.value)));
+    const jobs = await Promise.allSettled(selectedProjects.map((key) => readSubmissions(key, range)));
     if (current !== revision) return;
     refresh.disabled = false;
     const failed = selectedProjects.filter((_, i) => jobs[i].status === "rejected");
@@ -151,6 +153,7 @@ export function initSubmissionActivity(root, projects) {
         item.section === missingLocation ? "Section not recorded" : `Section ${item.section.toUpperCase()}`,
       ].join(" · ");
       place.append(meta);
+      row.insertCell().textContent = item.day ? formatDate(item.day) : "—";
       row.append(place);
       for (const value of [PROJECTS[item.project], item.wave, item.stream ? `Stream ${item.stream}` : "—", item.name,
         item.last == null ? "—" : dateTime.format(item.last), format(item.count)]) row.insertCell().textContent = value;
