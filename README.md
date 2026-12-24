@@ -101,6 +101,8 @@ After login, `select.html` offers GIHD and NSMHP project choices. NSMHP has thre
 - MM&F Class 6-7 Girls: SEAL without Domain 6.
 - EASE Class 8: APQ parental involvement subscale and PSYCHLOPS Teen.
 
+MM&F offers Classes 6 and 7. EASE automatically sets Class 8. NSMHP verification compares School ID, class, section, gender, age, roll number, and number of siblings where collected. Apply [supabase_nsmhp_demographic_qc.sql](supabase_nsmhp_demographic_qc.sql) before publishing the expanded verification screen so export, scheduled QC, and Overview use the same comparisons.
+
 Each route uses `nsmhp-form.html` for pre (`t0`) and post (`t1`) assessments. Field names and response codes are based on `Source Files/NSMHP_Batch_1_Assessment_Tools.md`. The form stores raw values and numeric responses; it does not calculate psychometric scores. Blank answers remain blank. Special codes are available where documented. These fields should be checked against the original paper forms and SPSS dictionaries before live collection, especially APQ parent applicability and exact item wording.
 
 Run `supabase_nsmhp.sql` in the Supabase SQL Editor before submitting NSMHP records. NSMHP uses separate `nsmhp_records` and `nsmhp_corrections` tables, so the existing GIHD `records` uniqueness rule and QC data are unchanged. NSMHP records are unique by participant serial number, route, wave, and stream. Duplicate submissions are rejected; they do not overwrite a previous assessment.

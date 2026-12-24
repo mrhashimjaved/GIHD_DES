@@ -148,6 +148,15 @@ function renderQuestion(item) {
     control = document.createElement("input");
     control.value = session.name;
     control.disabled = true;
+  } else if (item.id === `${wave}_Class_Num`) {
+    if (route === "ease") {
+      control = document.createElement("input");
+      control.value = "8";
+      control.disabled = true;
+    } else {
+      control = document.createElement("select");
+      control.append(new Option("Select class", ""), new Option("6", "6"), new Option("7", "7"));
+    }
   } else if (item.id === `${wave}_School_ID`) {
     control = document.createElement("select");
     control.append(new Option("Select School ID", ""), ...[...schools.keys()].map((code) => new Option(code, code)));
@@ -232,6 +241,11 @@ async function submitRecord(event) {
       numericData[item.id] = Number(value);
     }
   });
+  const validClasses = route === "ease" ? ["8"] : ["6", "7"];
+  if (!validClasses.includes(payload[`${wave}_Class_Num`])) {
+    status.textContent = "Select a class for this programme.";
+    return;
+  }
   payload[`${wave}_Class_Section`] = [payload[`${wave}_Class_Num`], payload[`${wave}_Section`]].filter(Boolean).join("-");
   const expectedGender = route === "mmf_boys" ? "1" : route === "mmf_girls" ? "2" : null;
   if (expectedGender && payload[`${wave}_Child_gender`] !== expectedGender) {
