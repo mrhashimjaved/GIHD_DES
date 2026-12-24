@@ -59,6 +59,10 @@ begin
   where singleton and phase = 'testing';
   if not found then raise exception 'The portal is already Live' using errcode = '23505'; end if;
 
+  -- QC batches, when installed, contain references to the same test submissions.
+  if to_regclass('des_private.qc_batches') is not null then
+    truncate table des_private.qc_batch_cases, des_private.qc_batches continue identity restrict;
+  end if;
   truncate table public.records, public.nsmhp_records,
     public.qc_corrections, public.nsmhp_corrections,
     public.deo_errors, public.nsmhp_deo_errors, public.des_case_files

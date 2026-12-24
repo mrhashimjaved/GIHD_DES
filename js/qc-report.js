@@ -12,6 +12,8 @@ export function initQcReportTabs() {
     review.hidden = which === "report";
     report.hidden = which !== "report";
     if (overview) overview.hidden = which === "report";
+    const schools = document.getElementById("qcSchoolPanel");
+    if (schools) schools.hidden = which === "report" || !schools.dataset.loaded;
     errors.hidden = which === "report";
     if (missing) missing.hidden = which === "report";
     reviewLink.setAttribute("aria-current", which === "review" ? "page" : "false");

@@ -1,14 +1,15 @@
 import { callPortal, logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
-import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=school-case-cards";
+import { createQcFilters, loadQcRows, qcCaseGroups, qcCaseLocation } from "./qc-filters.js?v=select-card-scope";
 import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=cases-per-row";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=verification-school-cards";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
+import { assessmentLocations, buildSchoolCards, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
@@ -22,17 +23,37 @@ let expectedCounts = null;
 let countsUnavailable = false;
 let selectedCaseKey = null;
 let editingCaseKey = null;
+let casePairs = [];
+let schoolCards = [];
+const cardWave = document.getElementById("qcCardWave");
 const view = createQcView();
+function cardGroups(pair) {
+  const [school, grade, section] = qcCaseGroups(pair);
+  const schoolKey = canonicalSchool(school.key);
+  const gradeKey = canonicalGrade(grade.key);
+  const sectionKey = canonicalSection(section.key);
+  return [
+    { key: schoolKey, label: schoolTitle(schoolKey, school.label), gender: genderFromSchoolCode(school.schoolId) },
+    { key: gradeKey, label: gradeKey === "(not recorded)" ? grade.label : gradeKey },
+    { key: sectionKey, label: sectionKey === "(not recorded)" ? "Section not recorded" : sectionKey.toUpperCase() },
+  ];
+}
 const filters = createQcFilters((filterChanged) => {
   if (filterChanged) selectedCaseKey = null;
   if (filterChanged) editingCaseKey = null;
   render();
-});
+  renderVerificationCards();
+}, cardGroups);
 const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
 if (session) {
   initQcReportTabs();
+  cardWave.addEventListener("change", () => {
+    selectedCaseKey = null;
+    editingCaseKey = null;
+    loadCardScope();
+  });
   document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("refreshBtn").addEventListener("click", load);
@@ -77,7 +98,8 @@ async function load() {
       if (!byKey.has(key)) byKey.set(key, { key, serial_no: row.serial_no, route: row.route, wave: row.wave });
       byKey.get(key)[row.stream] = row;
     });
-    filters.load([...byKey.values()]);
+    casePairs = [...byKey.values()];
+    loadCardScope();
     view.success();
   } catch (error) {
     view.fail(error);
@@ -86,6 +108,47 @@ async function load() {
   }
 }
 
+function loadCardScope() {
+  const matchesWave = (item) => !cardWave.value || item.wave === cardWave.value;
+  const log = batchId ? null : expectedCounts;
+  const locations = assessmentLocations(log).filter(matchesWave);
+  const pairs = casePairs.filter(matchesWave);
+  const counts = pairs.map((pair) => {
+    const [school, grade, section] = cardGroups(pair);
+    const ready = Boolean(pair.A && pair.B && differences(pair).some((diff) => !diff.corrected));
+    return { wave: pair.wave, school: school.key, label: school.label, gender: school.gender, grade: grade.key, section: section.key,
+      count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(Boolean(pair.A && !pair.B)),
+      verified: Number(Boolean(pair.A && pair.B && !ready)), integrity: Number(Boolean(pair.B && !pair.A)) };
+  });
+  schoolCards = buildSchoolCards([...counts, ...locations], log);
+  document.getElementById("qcSchoolPanel").hidden = document.getElementById("review").hidden;
+  document.getElementById("qcSchoolPanel").dataset.loaded = "true";
+  document.getElementById("qcSchoolNote").textContent = batchId
+    ? "Scheduled batch counts only. Assessment Log totals cover the whole school."
+    : countsUnavailable
+      ? "Assessment Log unavailable. Stream and QC counts are shown."
+      : "Flags show Stream A minus Assessment Log (Students Present). A dash means no comparable count. Select a class or section to filter cases.";
+  filters.load(pairs, locations.map(({ school, grade, section }) => [
+    { key: school, label: schoolTitle(school) },
+    { key: grade, label: grade },
+    { key: section, label: section === "(not recorded)" ? "Section not recorded" : section.toUpperCase() },
+  ]));
+}
+
+function renderVerificationCards() {
+  renderSchoolCards(document.getElementById("qcSchoolCards"), schoolCards, {
+    active: filters.scope,
+    onSelect(scope, open) {
+      filters.select(scope);
+      if (open) {
+        const heading = document.getElementById("reviewTitle");
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "start" });
+      }
+    },
+  });
+}
 function differences(pair) {
   if (!pair.A || !pair.B) return [];
   const a = pair.A.numeric_data || {};
@@ -138,7 +201,7 @@ function render() {
     button.setAttribute("aria-pressed", String(pair.key === selectedCaseKey));
     button.textContent = `${pair.serial_no} · ${NSMHP_ROUTES[pair.route]} · ${pair.wave === "t0" ? "Pre" : "Post"}`;
     const state = document.createElement("small");
-    state.textContent = !pair.A || !pair.B ? "Missing stream"
+    state.textContent = !pair.A ? "Data integrity: Stream B without A" : !pair.B ? "Waiting for Stream B"
       : !differences(pair).length ? "Streams agree"
         : differences(pair).every((diff) => diff.corrected) ? "Resolved" : "To review";
     button.append(state);

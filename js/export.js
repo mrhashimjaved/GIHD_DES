@@ -3,35 +3,49 @@ import { canExport } from "./export-access.js";
 import { quoteQcCsv } from "./qc-view.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
 
+import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
+import { assessmentLocations, buildSchoolCards, renderSchoolCards, schoolGender, schoolTitle } from "./nsmhp-school-cards.js";
+
 const form = document.getElementById("exportForm");
 const status = document.getElementById("exportStatus");
 const results = document.getElementById("exportResults");
 const files = document.getElementById("exportFiles");
 const submit = form.querySelector("[type=submit]");
-const { pre, post, school, csv, xlsx, spss } = form.elements;
+const { pre, post, school, csv, xlsx, spss, gender } = form.elements;
 const classField = form.elements.namedItem("class");
 const sectionField = form.elements.namedItem("section");
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const urls = [];
 let rowsByGroup = [];
 let running = false;
+let programme = "mmf";
+let assessmentLog = null;
+let expectedTotal = 0;
+const programmeButtons = [...form.querySelectorAll("[data-programme]")];
 
 if (await requireSession({ project: "nsmhp", roles: ["Admin", "Super User", "QC"] })) {
   try {
-    rowsByGroup = await callPortal("des_nsmhp_export_options");
-    if (rowsByGroup.some((row) => !["t0", "t1"].includes(row.wave))) {
-      throw new Error("Verified export needs the Supabase verified-export migration.");
-    }
+    [rowsByGroup, assessmentLog] = await Promise.all([
+      callPortal("des_nsmhp_school_export_counts"),
+      loadAssignmentCounts("nsmhp").catch(() => null),
+    ]);
     form.hidden = false;
+    for (const button of programmeButtons) button.addEventListener("click", () => {
+      if (programme === button.dataset.programme) return;
+      programme = button.dataset.programme;
+      school.value = "";
+      updateFilters();
+    });
     form.addEventListener("change", updateFilters);
     form.addEventListener("submit", prepareExport);
     document.getElementById("resetScope").addEventListener("click", () => {
+      gender.value = "";
       school.value = "";
       updateFilters();
     });
     updateFilters();
   } catch (error) {
-    showStatus(error.code === "PGRST202" ? "Export access needs the Supabase data export migration." : error.message, "error");
+    showStatus(error.code === "PGRST202" ? "Export summaries need the Supabase NSMHP school cards migration." : error.message, "error");
   }
 }
 
@@ -48,7 +62,8 @@ function fillSelect(control, groups, key, label, placeholder, enabled = true) {
     for (const group of groups) {
       const value = group[key];
       if (!value) continue;
-      const title = control === sectionField ? value.toUpperCase() : group[label] || value;
+      const title = value === "(not recorded)" ? (group[label] === value ? "Not recorded" : group[label])
+        : control === sectionField ? value.toUpperCase() : group[label] || value;
       if (!options.has(value) || title.length > options.get(value).length) options.set(value, title);
     }
   }
@@ -60,18 +75,53 @@ function fillSelect(control, groups, key, label, placeholder, enabled = true) {
 }
 
 function updateFilters() {
-  const groups = rowsByGroup.filter((row) => (!pre.checked && !post.checked)
-    || (pre.checked && row.wave === "t0") || (post.checked && row.wave === "t1"));
-  fillSelect(school, groups, "school_key", "school_label", "All schools");
-  const schoolGroups = groups.filter((row) => row.school_key === school.value);
-  fillSelect(classField, schoolGroups, "class_key", "class_key", "All classes", Boolean(school.value));
-  const classGroups = schoolGroups.filter((row) => row.class_key === classField.value);
-  fillSelect(sectionField, classGroups, "section_key", "section_key", "All sections", Boolean(classField.value));
-  submit.disabled = running || !groups.length || (!csv.checked && !xlsx.checked && !spss.checked);
-  showStatus(groups.length ? "" : "No validated cases are available for the selected waves.");
+  const mmf = programme === "mmf";
+  const selectedGender = mmf ? gender.value : "";
+  document.getElementById("exportGenderField").hidden = !mmf;
+  gender.disabled = !mmf;
+  document.getElementById("exportProgrammeNote").textContent = mmf ? "Classes 6 and 7" : "Class 8";
+  for (const button of programmeButtons) {
+    const selected = button.dataset.programme === programme;
+    button.classList.toggle("primary", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  }
+  const inWave = ({ wave }) => (!pre.checked && !post.checked) ||
+    (pre.checked && wave === "t0") || (post.checked && wave === "t1");
+  const records = rowsByGroup.filter((row) => row.programme === programme && inWave(row) &&
+    (!selectedGender || row.school_gender === selectedGender)).map((row) => ({
+    wave: row.wave, school: row.school_key, label: schoolTitle(row.school_key, row.school_label),
+    gender: row.school_gender, grade: row.class_key, section: row.section_key, count: Number(row.case_count),
+  }));
+  const references = assessmentLocations(assessmentLog).filter((row) => inWave(row) &&
+    (mmf ? ["6", "7"].includes(row.grade) : row.grade === "8") &&
+    (!selectedGender || schoolGender(row.school) === selectedGender));
+  const groups = [...records, ...references];
+  fillSelect(school, groups, "school", "label", "All schools");
+  const schoolGroups = groups.filter((row) => row.school === school.value);
+  fillSelect(classField, schoolGroups, "grade", "grade", "All classes", Boolean(school.value));
+  const classGroups = schoolGroups.filter((row) => row.grade === classField.value && !row.combined);
+  fillSelect(sectionField, classGroups, "section", "section", "All sections", Boolean(classField.value));
+  const scoped = groups.filter((row) => (!school.value || row.school === school.value) &&
+    (!classField.value || row.grade === classField.value) &&
+    (!sectionField.value || (!row.combined && row.section === sectionField.value)));
+  expectedTotal = scoped.reduce((total, row) => total + (row.count || 0), 0);
+  const cards = buildSchoolCards(scoped, assessmentLog, { sectionScoped: Boolean(sectionField.value) });
+  const classCounts = new Map();
+  for (const card of cards) for (const grade of card.classes) {
+    classCounts.set(grade.key, (classCounts.get(grade.key) || 0) + grade.count);
+  }
+  const classes = [...classCounts].sort().map(([key, value]) => `Class ${key}: ${value.toLocaleString("en-US")}`);
+  document.getElementById("exportSummaryCount").textContent =
+    [`${expectedTotal.toLocaleString("en-US")} export cases`, ...classes].join(" · ");
+  document.getElementById("exportSummaryNote").textContent = assessmentLog
+    ? "Flags show export minus Assessment Log (Students Present). A dash means no comparable count."
+    : "Assessment Log unavailable. Export counts are shown.";
+  renderSchoolCards(document.getElementById("exportSchoolCards"), cards);
+  submit.textContent = expectedTotal ? `Prepare export · ${expectedTotal.toLocaleString("en-US")} cases` : "Prepare export";
+  submit.disabled = running || !expectedTotal || (!csv.checked && !xlsx.checked && !spss.checked);
+  showStatus(expectedTotal ? "" : "No validated cases match the selected filters.");
   clearResults();
 }
-
 function clearResults() {
   urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
   files.replaceChildren();
@@ -81,7 +131,10 @@ function clearResults() {
 async function prepareExport(event) {
   event.preventDefault();
   if (submit.disabled) return;
+  const previewedTotal = expectedTotal;
   const scope = {
+    selected_programme: programme,
+    selected_gender: programme === "mmf" ? gender.value || null : null,
     include_pre: pre.checked,
     include_post: post.checked,
     school: school.value || null,
@@ -90,6 +143,7 @@ async function prepareExport(event) {
   };
   const formats = { csv: csv.checked, xlsx: xlsx.checked, spss: spss.checked };
   const editable = [...form.elements].filter((control) => !control.disabled);
+  let countsChanged = false;
   running = true;
   clearResults();
   editable.forEach((control) => { control.disabled = true; });
@@ -99,13 +153,14 @@ async function prepareExport(event) {
     const records = [];
     let cursor = "0";
     for (;;) {
-      const page = await callPortal("des_nsmhp_export_rows", { ...scope, after_id: cursor });
+      const page = await callPortal("des_nsmhp_school_export_rows", { ...scope, after_id: cursor });
       records.push(...page);
       if (page.length < 500) break;
       cursor = page[page.length - 1].cursor;
     }
-    if (!records.length) {
-      showStatus("No validated cases match the selected filters.", "warning");
+    if (records.length !== previewedTotal) {
+      rowsByGroup = await callPortal("des_nsmhp_school_export_counts");
+      countsChanged = true;
       return;
     }
 
@@ -141,6 +196,10 @@ async function prepareExport(event) {
   } finally {
     running = false;
     editable.forEach((control) => { control.disabled = false; });
+    if (countsChanged) {
+      updateFilters();
+      showStatus("Verified counts changed during export. Review the updated summary and prepare the export again.", "warning");
+    }
   }
 }
 

@@ -31,7 +31,7 @@ function describe(first, second, wave) {
   const schoolLabel = schoolId && schoolName && !schoolName.toLowerCase().startsWith(schoolId.toLowerCase() + ".")
     ? `${schoolName} (${schoolId})` : schoolName || schoolId;
   return [
-    { key: (schoolId || schoolName).toLowerCase() || missing, label: schoolLabel || "School not recorded" },
+    { key: (schoolId || schoolName).toLowerCase() || missing, label: schoolLabel || "School not recorded", schoolId },
     { key: (a.className || b.className).toLowerCase() || missing, label: a.className || b.className || "Class not recorded" },
     { key: (a.section || b.section).toLowerCase() || missing, label: a.section || b.section || "Section not recorded" },
   ];
@@ -42,16 +42,20 @@ export function qcCaseLocation(entry) {
   return { school: school.label, className: className.label, section: section.label };
 }
 
-export function createQcFilters(onChange) {
+export function qcCaseGroups(entry) {
+  return describe(entry.streamA || entry.A, entry.streamB || entry.B, entry.wave);
+}
+
+export function createQcFilters(onChange, groupEntry = qcCaseGroups) {
   const controls = ["schoolFilter", "classFilter", "sectionFilter"].map((id) => document.getElementById(id));
   const clear = document.getElementById("clearQcFilters");
   let rows = [];
   let selected = [];
 
-  function apply(filterChanged = false) {
+  function apply(filterChanged = false, requestedScope = null) {
     let scope = rows;
     controls.forEach((control, index) => {
-      const previous = control.value;
+      const previous = requestedScope ? requestedScope[index] || "" : control.value;
       const options = new Map();
       for (const { groups } of scope) {
         const { key, label } = groups[index];
@@ -68,7 +72,7 @@ export function createQcFilters(onChange) {
         scope = scope.filter(({ groups }) => groups[index].key === previous);
       }
     });
-    selected = scope.map(({ entry }) => entry);
+    selected = scope.flatMap(({ entry }) => entry ? [entry] : []);
     clear.disabled = !controls.some((control) => control.value);
     onChange(filterChanged);
   }
@@ -80,12 +84,13 @@ export function createQcFilters(onChange) {
   });
 
   return {
-    load(entries) {
-      rows = entries.map((entry) => ({
-        entry, groups: describe(entry.streamA || entry.A, entry.streamB || entry.B, entry.wave),
-      }));
+    load(entries, referenceGroups = []) {
+      rows = entries.map((entry) => ({ entry, groups: groupEntry(entry) }));
+      rows.push(...referenceGroups.map((groups) => ({ groups })));
       apply();
     },
+    select(scope) { apply(true, scope); },
+    get scope() { return controls.map((control) => control.value).filter(Boolean); },
     get selected() { return selected; },
     get schoolSelected() { return Boolean(controls[0].value); },
     get active() { return !clear.disabled; },

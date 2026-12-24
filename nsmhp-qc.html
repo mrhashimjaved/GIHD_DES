@@ -7,6 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>NSMHP quality control</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="workspace-theme.css">
+  <link rel="stylesheet" href="school-cards.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body>
@@ -36,11 +38,17 @@
       <h2 class="section-title" id="filterTitle">Filter comparisons</h2>
       <p class="case-meta">Choose a school, then narrow by class and section.</p>
       <div class="actions">
+        <div class="filter-field"><label for="qcCardWave">Assessment wave</label><select id="qcCardWave"><option value="">Pre and Post</option><option value="t0">Pre</option><option value="t1">Post</option></select></div>
         <div class="filter-field"><label for="schoolFilter">School</label><select id="schoolFilter" disabled><option value="">All schools</option></select></div>
         <div class="filter-field"><label for="classFilter">Class</label><select id="classFilter" disabled><option value="">All classes</option></select></div>
         <div class="filter-field"><label for="sectionFilter">Section</label><select id="sectionFilter" disabled><option value="">All sections</option></select></div>
         <button class="btn" id="clearQcFilters" type="button" disabled>Clear filters</button>
       </div>
+    </section>
+    <section class="panel sc-panel" id="qcSchoolPanel" aria-labelledby="qcSchoolTitle" hidden>
+      <h2 class="section-title" id="qcSchoolTitle">Schools and sections</h2>
+      <p class="case-meta" id="qcSchoolNote"></p>
+      <div id="qcSchoolCards"></div>
     </section>
     <section id="overview" aria-labelledby="overviewTitle">
       <h2 class="section-title" id="overviewTitle">Overview</h2>
@@ -78,7 +86,7 @@
       <div class="scroll" id="errorReport" role="region" tabindex="0" aria-label="DEO error report"></div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js?v=qc-schedule"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=verification-school-cards"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>
