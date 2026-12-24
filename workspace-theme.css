@@ -128,3 +128,13 @@
   font: inherit;
   line-height: 1.45;
 }
+
+.nsmhp-entry #entryForm [aria-invalid="true"] {
+  border-color: #a52d40;
+  background: #fff2f4;
+  color: #652030;
+  box-shadow: 0 0 0 2px #a52d4030;
+}
+.nsmhp-entry #entryForm tr:has([aria-invalid="true"]) > th { color: var(--ink); text-decoration: underline #a52d40; text-underline-offset: 3px; }
+.nsmhp-entry .entry-validation { color: var(--ink); font-weight: 650; border-inline-start: 3px solid #a52d40; padding-inline-start: 8px; }
+.nsmhp-entry .entry-validation:empty { display: none; }

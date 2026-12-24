@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="workspace-theme.css?v=shared-header">
+  <link rel="stylesheet" href="workspace-theme.css?v=required-responses">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body class="nsmhp-entry">
@@ -26,11 +26,11 @@
     <p id="operatorContext"></p>
     <div class="answer context" id="routeContext"></div>
     <div class="notice" id="schemaNotice" hidden>NSMHP storage is not ready. Run <code>supabase_nsmhp.sql</code> in the Supabase SQL Editor before submitting.</div>
-    <form id="entryForm">
+    <form id="entryForm" novalidate>
       <div class="toolbar">
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
       </div>
-      <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear). Use 999 for Missing.</p>
+      <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear). Use 999 for Missing where available. Complete each required field before pressing Tab. Observations is optional.</p>
       <div class="questionnaire">
         <table aria-label="Assessment questionnaire">
           <thead>
@@ -39,10 +39,11 @@
           <tbody id="questions"></tbody>
         </table>
       </div>
+      <p id="entryValidation" class="entry-validation" role="alert"></p>
       <div class="actions"><button type="submit" class="btn primary" id="submitBtn">Submit record</button><span id="status" role="status"></span></div>
     </form>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=serial-focus"></script>
+  <script type="module" src="js/nsmhp-form.js?v=required-responses"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

@@ -42,6 +42,7 @@ function init() {
         !confirm("Logout and discard the unsaved responses?")) return;
     void logout();
   });
+  bindRequiredResponses(form);
   form.addEventListener("submit", submitRecord);
   document.getElementById("backToProjects").addEventListener("click", (event) => {
     if (document.getElementById("submitBtn").disabled) {
@@ -70,8 +71,48 @@ function init() {
   serialInput.select();
 }
 
+function isBlankRequired(control) {
+  return control.required && !control.disabled && !control.readOnly && !control.value.trim();
+}
+
+function markMissing(control, missing) {
+  if (missing) control.setAttribute("aria-invalid", "true");
+  else control.removeAttribute("aria-invalid");
+}
+
+function bindRequiredResponses(form) {
+  const feedback = document.getElementById("entryValidation");
+  form.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ||
+        !isBlankRequired(event.target)) return;
+    event.preventDefault();
+    markMissing(event.target, true);
+    feedback.textContent = "Complete the highlighted field before moving on.";
+  });
+  function clearCompleted(event) {
+    if (!isBlankRequired(event.target)) markMissing(event.target, false);
+    if (!form.querySelector('[aria-invalid="true"]')) feedback.textContent = "";
+  }
+  form.addEventListener("input", clearCompleted);
+  form.addEventListener("change", clearCompleted);
+}
+
+function validateRequiredResponses(form) {
+  const required = [...form.querySelectorAll("[required]")];
+  const blanks = required.filter(isBlankRequired);
+  required.forEach((control) => markMissing(control, isBlankRequired(control)));
+  const feedback = document.getElementById("entryValidation");
+  feedback.textContent = blanks.length
+    ? `Complete ${blanks.length} highlighted ${blanks.length === 1 ? "field" : "fields"} before submitting.`
+    : "";
+  if (!blanks.length) return form.reportValidity();
+  blanks[0].focus();
+  return false;
+}
 function resetEntry(form) {
   form.reset();
+  for (const control of form.querySelectorAll("[aria-invalid]")) markMissing(control, false);
+  document.getElementById("entryValidation").textContent = "";
   renderQuestions();
 }
 
@@ -130,6 +171,7 @@ function renderQuestion(item) {
   }
   control.id = item.id;
   control.name = item.id;
+  control.required = !control.disabled && !control.readOnly && item.id !== `${wave}_Observations`;
   row.insertCell().append(control);
   return row;
 }
@@ -170,7 +212,7 @@ async function submitRecord(event) {
   const form = event.currentTarget;
   const button = document.getElementById("submitBtn");
   const clearButton = document.getElementById("clearBtn");
-  if (button.disabled) return;
+  if (button.disabled || !validateRequiredResponses(form)) return;
   const status = document.getElementById("status");
   const serialNo = document.getElementById("serialNo").value.trim();
   const sections = getNsmhpSections(route, wave);
