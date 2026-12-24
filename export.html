@@ -30,36 +30,41 @@
         </div>
       </fieldset>
       <div class="export-options" id="exportOptions" hidden>
-        <nav class="sc-tabs" aria-label="Export programme">
-          <button class="btn primary" type="button" data-programme="mmf" aria-pressed="true">MM&amp;F</button>
-          <button class="btn" type="button" data-programme="ease" aria-pressed="false">EASE</button>
-        </nav>
-        <fieldset class="qc-filters">
-          <legend>Filter records</legend>
-          <p class="case-meta" id="exportProgrammeNote">Classes 6 and 7</p>
-          <div class="actions">
-            <div class="filter-field" id="exportGenderField"><label for="exportGender">School gender</label><select id="exportGender" name="gender"><option value="">All schools</option><option value="b">Boys&rsquo; schools</option><option value="g">Girls&rsquo; schools</option></select></div>
-            <div class="filter-field"><label for="exportSchool">School</label><select id="exportSchool" name="school"></select></div>
-            <div class="filter-field"><label for="exportClass">Class</label><select id="exportClass" name="class"></select></div>
-            <div class="filter-field"><label for="exportSection">Section</label><select id="exportSection" name="section"></select></div>
-            <button class="btn" id="resetScope" type="button">Clear filters</button>
+        <fieldset>
+          <legend>Programme</legend>
+          <div class="sc-tabs">
+            <button class="btn" type="button" data-programme="mmf" aria-pressed="false">MM&amp;F</button>
+            <button class="btn" type="button" data-programme="ease" aria-pressed="false">EASE</button>
           </div>
         </fieldset>
-        <fieldset>
-          <legend>File formats</legend>
-          <label><input type="checkbox" name="csv" checked> CSV</label>
-          <label><input type="checkbox" name="xlsx"> Excel (.xlsx)</label>
-          <label><input type="checkbox" name="spss"> SPSS (.sav)</label>
-          <p class="case-meta">SPSS files are separated by assessment wave and programme. APQ uses codes 1–5.</p>
-        </fieldset>
-        <p class="case-meta">Each validated case has one row per assessment wave and route. The export uses Stream A with saved QC corrections. Cases with a missing stream or unresolved discrepancies are excluded.</p>
-        <section class="sc-panel" aria-labelledby="exportSummaryTitle">
-          <h2 class="section-title" id="exportSummaryTitle">Export summary</h2>
-          <p class="case-meta" id="exportSummaryCount" aria-live="polite"></p>
-          <p class="case-meta" id="exportSummaryNote"></p>
-          <div id="exportSchoolCards"></div>
-        </section>
-        <button class="btn primary" type="submit" disabled>Prepare export</button>
+        <div class="export-options" id="exportProgrammeOptions" hidden>
+          <fieldset class="qc-filters">
+            <legend>Filter records</legend>
+            <p class="case-meta" id="exportProgrammeNote">Classes 6 and 7</p>
+            <div class="actions">
+              <div class="filter-field" id="exportGenderField"><label for="exportGender">School gender</label><select id="exportGender" name="gender"><option value="">All schools</option><option value="b">Boys&rsquo; schools</option><option value="g">Girls&rsquo; schools</option></select></div>
+              <div class="filter-field"><label for="exportSchool">School</label><select id="exportSchool" name="school"></select></div>
+              <div class="filter-field"><label for="exportClass">Class</label><select id="exportClass" name="class"></select></div>
+              <div class="filter-field"><label for="exportSection">Section</label><select id="exportSection" name="section"></select></div>
+              <button class="btn" id="resetScope" type="button">Clear filters</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>File formats</legend>
+            <label><input type="checkbox" name="csv" checked> CSV</label>
+            <label><input type="checkbox" name="xlsx"> Excel (.xlsx)</label>
+            <label><input type="checkbox" name="spss"> SPSS (.sav)</label>
+            <p class="case-meta">SPSS files are separated by assessment wave and programme. APQ uses codes 1–5.</p>
+          </fieldset>
+          <p class="case-meta">Each validated case has one row per assessment wave and route. The export uses Stream A with saved QC corrections. Cases with a missing stream or unresolved discrepancies are excluded.</p>
+          <section class="sc-panel" aria-labelledby="exportSummaryTitle">
+            <h2 class="section-title" id="exportSummaryTitle">Export summary</h2>
+            <p class="case-meta" id="exportSummaryCount" aria-live="polite"></p>
+            <p class="case-meta" id="exportSummaryNote"></p>
+            <div id="exportSchoolCards"></div>
+          </section>
+          <button class="btn primary" type="submit" disabled>Prepare export</button>
+        </div>
       </div>
     </form>
     <section class="panel" id="exportResults" aria-labelledby="exportResultsTitle" hidden>
@@ -68,7 +73,7 @@
     </section>
   </main>
   <script defer src="vendor/sheetjs/xlsx.mini.min.js"></script>
-  <script type="module" src="js/export.js?v=clear-wave-filters"></script>
+  <script type="module" src="js/export.js?v=choose-programme"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

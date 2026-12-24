@@ -18,7 +18,7 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 const urls = [];
 let rowsByGroup = [];
 let running = false;
-let programme = "mmf";
+let programme = "";
 let assessmentLog = null;
 let expectedTotal = 0;
 const programmeButtons = [...form.querySelectorAll("[data-programme]")];
@@ -79,7 +79,14 @@ function fillSelect(control, groups, key, label, placeholder, enabled = true) {
 function updateFilters() {
   const waveSelected = pre.checked || post.checked;
   document.getElementById("exportOptions").hidden = !waveSelected;
-  if (!waveSelected) {
+  if (!waveSelected) programme = "";
+  document.getElementById("exportProgrammeOptions").hidden = !programme;
+  for (const button of programmeButtons) {
+    const selected = button.dataset.programme === programme;
+    button.classList.toggle("primary", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  }
+  if (!programme) {
     expectedTotal = 0;
     submit.disabled = true;
     showStatus("");
@@ -91,11 +98,6 @@ function updateFilters() {
   document.getElementById("exportGenderField").hidden = !mmf;
   gender.disabled = !mmf;
   document.getElementById("exportProgrammeNote").textContent = mmf ? "Classes 6 and 7" : "Class 8";
-  for (const button of programmeButtons) {
-    const selected = button.dataset.programme === programme;
-    button.classList.toggle("primary", selected);
-    button.setAttribute("aria-pressed", String(selected));
-  }
   const inWave = ({ wave }) => (pre.checked && wave === "t0") || (post.checked && wave === "t1");
   const records = rowsByGroup.filter((row) => row.programme === programme && inWave(row) &&
     (!selectedGender || row.school_gender === selectedGender)).map((row) => ({
@@ -139,7 +141,7 @@ function clearResults() {
 
 async function prepareExport(event) {
   event.preventDefault();
-  if (submit.disabled || (!pre.checked && !post.checked)) return;
+  if (submit.disabled || !programme || (!pre.checked && !post.checked)) return;
   const previewedTotal = expectedTotal;
   const scope = {
     selected_programme: programme,
