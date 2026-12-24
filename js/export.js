@@ -39,9 +39,11 @@ if (await requireSession({ project: "nsmhp", roles: ["Admin", "Super User", "QC"
     form.addEventListener("change", updateFilters);
     form.addEventListener("submit", prepareExport);
     document.getElementById("resetScope").addEventListener("click", () => {
-      gender.value = "";
-      school.value = "";
+      pre.checked = false;
+      post.checked = false;
+      for (const filter of [gender, school, classField, sectionField]) filter.value = "";
       updateFilters();
+      pre.focus();
     });
     updateFilters();
   } catch (error) {
