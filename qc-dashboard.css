@@ -223,3 +223,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .qc-filters .actions { align-items: end; }
 .qc-filters select { min-height: 40px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); }
 .page-tools { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-bottom:12px; }
+
+.deo-submission-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 7px; margin: 6px 0 8px; }
+.deo-submission-metrics div { padding: 6px 8px; border: 1px solid var(--hair); border-inline-start: 3px solid #507eac; border-radius: 7px; background: var(--surface); box-shadow: 0 2px 4px #213a6014; }
+.deo-submission-metrics div:nth-child(2) { border-inline-start-color: #398276; }
+.deo-submission-metrics div:nth-child(3) { border-inline-start-color: #b87b29; }
+.deo-submission-metrics dt { font-size: .78rem; }
+.deo-submission-metrics dd { margin: 1px 0 0; font-size: 1.1rem; font-weight: 750; font-variant-numeric: tabular-nums; }

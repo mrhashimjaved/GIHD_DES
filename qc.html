@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Usual Imp. quality control</title>
-  <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="qc-dashboard.css?v=assignment-reconciliation">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body>
@@ -67,7 +67,7 @@
     <section class="panel" id="report" aria-labelledby="reportTitle" hidden>
       <div class="panel-head"><h2 id="reportTitle">Data Entry Report</h2></div>
       <p class="case-meta" id="reportScope"></p>
-      <p class="case-meta">The first DEO bar shows entered versus pending cases from assigned files, using a private sheet count or the Admin's manual file total. The second shows accuracy versus errors among resolved discrepant items; matching fields and unreviewed cases are excluded.</p>
+      <p class="case-meta">Total entered counts saved stream submissions. Matched to assignment counts submissions that match an active file. Pending is calculated from the assigned targets. Accuracy covers resolved discrepant items.</p>
       <div id="reportContent"></div>
     </section>
     <div class="report-grid">
@@ -85,7 +85,7 @@
     </div>
   </main>
   <div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
-  <script type="module" src="js/qc.js?v=qc-schedule"></script>
+  <script type="module" src="js/qc.js?v=assignment-reconciliation"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

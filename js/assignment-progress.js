@@ -42,15 +42,16 @@ function schoolMatches(recordSchools, assignedSchool) {
     || (match && (recordSchools.includes(clean(match[1])) || recordSchools.includes(clean(match[2]))));
 }
 
-function recordLocation(record, project) {
+export function recordLocation(record, project) {
   const data = record.record_data || {};
   const prefix = project === "nsmhp" ? `${record.wave}_` : "";
-  const get = (key) => data[`${prefix}${key}`] ?? data[key];
+  const get = (key) => clean(data[`${prefix}${key}`]) || data[key];
   const school = [get("School_Name"), get("School_ID")].map(clean).filter(Boolean);
   const combined = String(get("Class_Section") || "").trim();
-  const parsed = combined.match(/^(?:class\s*)?(\d{1,2})(?:[\s/–-]*(?:section\s*)?([a-z]))?$/i);
+  const parsed = combined.match(/^(?:class\s*)?(\d{1,2})(?:[\s/–-]*(?:section\s*)?([a-z][a-z0-9 ]*))?$/i);
   return {
     school,
+    schoolLabel: [get("School_ID"), get("School_Name")].filter(Boolean).map(String).join(" · "),
     className: clean(get("Class_Num") || parsed?.[1]).replace(/^class\s*/, ""),
     section: sectionKey(get("Section") || parsed?.[2]),
   };
@@ -58,22 +59,27 @@ function recordLocation(record, project) {
 
 export function assignmentProgress(project, files, entries, expectedCounts = null) {
   const byDeo = new Map();
+  const locations = new Map(entries.map((record) => [record, recordLocation(record, project)]));
   for (const file of files.filter((item) => item.active)) {
-    const result = byDeo.get(file.deo_id) || { expected: 0, entered: 0, pending: 0, files: 0 };
+    const result = byDeo.get(file.deo_id) || { expected: 0, entered: 0, pending: 0, files: 0, matchedEntries: new Set(), overlappingMatches: false };
     result.files++;
     const fileSerials = new Set();
+    const fileEntries = new Set();
     let fileExpected = file.manual_total == null ? 0 : file.partial ? null : Number(file.manual_total);
     for (const row of file.sections) {
-      const serials = new Set(entries.filter((record) => {
+      const matched = entries.filter((record) => {
         if (record.deo_id !== file.deo_id) return false;
         if (file.assigned_stream && record.stream !== file.assigned_stream) return false;
         if (project === "nsmhp" && file.assessment_wave && record.wave !== (file.assessment_wave === "Pre" ? "t0" : "t1")) return false;
-        const location = recordLocation(record, project);
+        const location = locations.get(record);
         return schoolMatches(location.school, row.school)
           && location.className === clean(row.class)
           && location.section === sectionKey(row.section);
-      }).map((record) => clean(record.serial_no)));
-      serials.forEach((serial) => fileSerials.add(serial));
+      });
+      for (const record of matched) {
+        fileSerials.add(clean(record.serial_no));
+        fileEntries.add(record);
+      }
       if (file.manual_total == null && Object.hasOwn(row, "cases")) {
         if (!Number.isSafeInteger(row.cases)) fileExpected = null;
         else if (fileExpected != null) fileExpected += row.cases;
@@ -86,9 +92,14 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
         fileExpected = null;
       }
     }
-    result.entered += fileSerials.size;
-    if (fileExpected == null || result.expected == null) { result.expected = null; result.pending = null; }
-    else { result.expected += fileExpected; result.pending += Math.max(0, fileExpected - fileSerials.size); }
+    for (const record of fileEntries) {
+      if (result.matchedEntries.has(record)) result.overlappingMatches = true;
+      result.matchedEntries.add(record);
+    }
+    result.entered = result.matchedEntries.size;
+    result.expected = fileExpected == null || result.expected == null ? null : result.expected + fileExpected;
+    result.pending = fileExpected == null || result.pending == null || result.overlappingMatches
+      ? null : result.pending + Math.max(0, fileExpected - fileSerials.size);
     byDeo.set(file.deo_id, result);
   }
   return byDeo;
@@ -123,13 +134,17 @@ export async function loadAssignmentCounts(project, { ownProgress = false } = {}
 }
 
 export function scopedAssignments(files) {
-  const school = document.getElementById("schoolFilter")?.value;
+  const schoolControl = document.getElementById("schoolFilter");
+  const school = schoolControl?.value;
+  const schoolLabel = schoolControl?.selectedOptions[0]?.textContent;
   const className = document.getElementById("classFilter")?.value;
   const section = document.getElementById("sectionFilter")?.value;
-  if (!school && !className && !section) return files;
-  return files.map((file) => { const sections = file.sections.filter((row) =>
-    (!school || clean(row.school) === clean(school) || clean(document.getElementById("schoolFilter")?.selectedOptions[0]?.textContent).includes(clean(row.school)))
-    && (!className || clean(row.class) === clean(className))
-    && (!section || clean(row.section) === clean(section))
-  ); return { ...file, sections, partial: sections.length !== file.sections.length }; }).filter((file) => file.sections.length);
+  const wave = ({ t0: "Pre", t1: "Post" })[document.getElementById("qcCardWave")?.value];
+  return files.filter((file) => !wave || file.assessment_wave === wave).map((file) => {
+    const sections = file.sections.filter((row) =>
+      (!school || schoolMatches([clean(school), clean(schoolLabel)], row.school))
+      && (!className || clean(row.class) === clean(className))
+      && (!section || sectionKey(row.section) === sectionKey(section)));
+    return { ...file, sections, partial: sections.length !== file.sections.length };
+  }).filter((file) => file.sections.length);
 }

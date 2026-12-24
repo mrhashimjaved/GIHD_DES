@@ -5,7 +5,7 @@ import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=school-case-cards";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=cases-per-row";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignment-reconciliation";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 
 const state = {
