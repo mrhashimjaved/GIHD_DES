@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=my-progress">
   <link rel="stylesheet" href="workspace-theme.css?v=shared-header">
-  <link rel="stylesheet" href="qc-readiness.css?v=verification-tabs">
+  <link rel="stylesheet" href="qc-readiness.css?v=qc-assignment-cards">
+  <link rel="stylesheet" href="school-cards.css">
 </head>
 <body>
   <a class="skip" href="#readinessMain">Skip to case counts</a>
   <header class="page-heading"><div class="wrap top-row">
-    <div class="brand"><h1>Case Count Verification</h1></div>
+    <div class="brand"><h1 id="readinessTitle">Case Count Verification</h1></div>
   </div></header>
   <main class="wrap dashboard" id="readinessMain" hidden>
     <nav class="section-nav page-tabs readiness-tabs" aria-label="QC workflow">
@@ -24,7 +25,7 @@
     <section class="panel">
       <div class="readiness-controls">
         <label>Project <select id="readinessProject"></select></label>
-        <label>Wave <select id="readinessWave"><option value="">All waves</option><option>Pre</option><option>Post</option></select></label>
+        <label id="readinessWaveField">Wave <select id="readinessWave"><option value="">All waves</option><option>Pre</option><option>Post</option></select></label>
         <label>School <select id="readinessSchool"><option value="">All schools</option></select></label>
         <button class="btn" type="button" id="readinessRefresh">Refresh</button>
       </div>
@@ -59,15 +60,37 @@
       <div class="panel-head"><h2 id="readyHeading">Ready for QC</h2><span class="case-meta" id="readyTotal"></span></div>
       <p class="case-meta">Both streams are present and their school, class and section agree.</p>
       <form id="qcBatchForm" hidden>
+        <h3>Set up a batch</h3>
         <div class="readiness-controls">
-          <label>QC user <select id="batchReviewer" required></select></label>
-          <label>Review date <input id="batchDate" type="date" required></label>
-          <button class="btn primary" type="submit" id="batchSave" disabled>Assign selected cases</button>
+          <fieldset class="qc-batch-wave" id="batchWave">
+            <legend>Assessment wave</legend>
+            <div>
+              <label><input type="radio" name="batchWave" value="Pre"><span class="btn">Pre</span></label>
+              <label><input type="radio" name="batchWave" value="Post"><span class="btn">Post</span></label>
+            </div>
+          </fieldset>
+          <label id="batchReviewerField" hidden>QC reviewer <select id="batchReviewer" required></select></label>
+          <label id="batchDateField" hidden>Review date <input id="batchDate" type="date" required></label>
+        </div>
+        <div class="qc-batch-queue" id="batchQueue" hidden>
+          <h3>Choose cases by school</h3>
+          <p class="case-meta">Select a section to choose serials, or select all available cases in a school. Flags show Stream A minus the Assessment Log.</p>
+          <div id="batchSchoolCards"></div>
+          <section class="qc-batch-detail" id="batchSectionCases" aria-label="Cases in the selected section" hidden></section>
+          <section class="qc-batch-detail" aria-labelledby="batchSummaryTitle">
+            <h3 id="batchSummaryTitle">Review batch</h3>
+            <p id="batchSummary" class="case-meta" aria-live="polite"></p>
+            <ul id="batchSummaryRows" hidden></ul>
+            <div class="actions">
+              <button class="btn primary" type="submit" id="batchSave" disabled>Assign selected cases</button>
+              <button class="btn" type="button" id="batchClear" disabled>Clear selection</button>
+            </div>
+          </section>
         </div>
         <p class="case-meta" id="batchStatus" role="status"></p>
       </form>
-      <div class="scroll" role="region" aria-label="Ready cases" tabindex="0">
-        <table><thead><tr><th scope="col" id="batchSelectHeader" hidden>Select</th><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">School</th><th scope="col">Class</th><th scope="col">Section</th></tr></thead><tbody id="readyCases"></tbody></table>
+      <div class="scroll" id="readyList" role="region" aria-label="Ready cases" tabindex="0">
+        <table><thead><tr><th scope="col">Serial</th><th scope="col">Route</th><th scope="col">Wave</th><th scope="col">School</th><th scope="col">Class</th><th scope="col">Section</th></tr></thead><tbody id="readyCases"></tbody></table>
       </div>
       <button class="btn" type="button" id="readyMore" hidden>Show more cases</button>
     </section>
@@ -79,7 +102,7 @@
     </section>
     </div>
   </main>
-  <script type="module" src="js/qc-readiness.js?v=verification-tabs"></script>
+  <script type="module" src="js/qc-readiness.js?v=qc-assignment-cards"></script>
   <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
 </body>
 </html>

@@ -153,6 +153,13 @@ export function initAssignments(session) {
     const showingHistory = active === historyView;
     const showingEditor = active === "#assignments";
     const selected = showingEditor || showingHistory || showingSchedule;
+    const [title, context] = showingSchedule ? ["Case-file schedule", "Daily DEO assignments"]
+      : showingHistory ? ["Assigned case files", "Assignment history by project and date"]
+        : showingEditor ? ["Case-file assignments", "Assign assessment files to DEOs"]
+          : ["Manage users", "Portal accounts and access"];
+    document.getElementById("adminPageTitle").textContent = title;
+    document.getElementById("adminPageContext").textContent = context;
+    document.title = `${title} | GIHD Data Entry`;
     usersView.hidden = selected;
     view.hidden = !selected;
     editor.hidden = !showingEditor;

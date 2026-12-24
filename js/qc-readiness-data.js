@@ -40,7 +40,7 @@ export function buildQcReadiness(entries, files, log) {
   const entriesByFile = new Map();
   function group(item) {
     const key = locationKey(item);
-    if (!groups.has(key)) groups.set(key, { ...item, A: 0, B: 0, ready: 0, assigned: { A: [], B: [] } });
+    if (!groups.has(key)) groups.set(key, { ...item, A: 0, B: 0, ready: 0, waiting: 0, assigned: { A: [], B: [] } });
     return groups.get(key);
   }
   for (const entry of entries) {
@@ -95,6 +95,7 @@ export function buildQcReadiness(entries, files, log) {
   const ready = [];
   const held = [];
   for (const pair of pairs.values()) {
+    if (pair.A && !pair.B) group(pair.A).waiting++;
     if (!pair.A || !pair.B) continue;
     const a = pair.A;
     const b = pair.B;
@@ -120,9 +121,9 @@ export function buildQcReadiness(entries, files, log) {
     const combined = matches.find((row) => !row.section);
     if (namedClasses.has(key) && combined && matches.every((row) => !row.section)) {
       if (!classTotals.has(key)) classTotals.set(key, { ...item, section: "", combined: true,
-        A: 0, B: 0, ready: 0, assigned: { A: [], B: [] }, logCount: combined.count, logConflict: Boolean(combined.totals) });
+        A: 0, B: 0, ready: 0, waiting: 0, assigned: { A: [], B: [] }, logCount: combined.count, logConflict: Boolean(combined.totals) });
       const total = classTotals.get(key);
-      for (const field of ["A", "B", "ready"]) total[field] += item[field];
+      for (const field of ["A", "B", "ready", "waiting"]) total[field] += item[field];
       for (const stream of ["A", "B"]) total.assigned[stream].push(...item.assigned[stream]);
     }
   }

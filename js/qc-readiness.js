@@ -1,6 +1,7 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=cases-per-row";
-import { buildQcReadiness, savedStreamTotal } from "./qc-readiness-data.js";
+import { buildQcReadiness, savedStreamTotal } from "./qc-readiness-data.js?v=assignment-availability";
+import { assignmentSchools, renderAssignmentCards } from "./qc-assignment-cards.js";
 import { readReadinessEntries } from "./qc-readiness-rows.js";
 
 const get = (id) => document.getElementById(id);
@@ -14,16 +15,21 @@ const count = new Intl.NumberFormat("en-US");
 const number = (value) => value == null ? "—" : count.format(value);
 const routes = { mmf_boys: "MM&F boys", mmf_girls: "MM&F girls", ease: "EASE" };
 const batchForm = get("qcBatchForm");
+const batchWave = get("batchWave");
+const selectedBatchWave = () => batchWave.querySelector("input:checked")?.value || "";
+const batchQueue = get("batchQueue");
+const batchClear = get("batchClear");
 const reviewer = get("batchReviewer");
 const reviewDate = get("batchDate");
 const batchSave = get("batchSave");
 const batchStatus = get("batchStatus");
 const batchSelection = new Map();
-const caseId = ({ serial, route, wave }) => JSON.stringify([serial, route, wave]);
+const caseId = ({ serial, route, wave }) => JSON.stringify([String(serial), route || "", wave || ""]);
 const batchCase = ({ serial, route, wave }) => ({ serial, route, wave: { Pre: "t0", Post: "t1" }[wave] || "" });
 let assignedCases = new Set();
 let batchSaving = false;
 let batchReady = false;
+let openSection = null;
 let result;
 let request = 0;
 let shown = 100;
@@ -42,14 +48,21 @@ if (session) {
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
   for (const picker of [wave, school]) picker.addEventListener("change", () => {
-    batchSelection.clear();
+    if (picker === school) {
+      batchSelection.clear();
+      openSection = null;
+    }
     shown = 100;
     render();
   });
   more.addEventListener("click", () => { shown += 100; render(); });
   if (canAssign) {
     batchForm.hidden = false;
-    get("batchSelectHeader").hidden = false;
+    get("readyList").hidden = true;
+    batchWave.addEventListener("change", resetBatchSelection);
+    reviewer.addEventListener("change", renderAssignment);
+    reviewDate.addEventListener("change", renderAssignment);
+    batchClear.addEventListener("click", resetBatchSelection);
     reviewDate.value = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Karachi" }).format(new Date());
     batchForm.addEventListener("submit", saveBatch);
   }
@@ -58,8 +71,12 @@ if (session) {
 
 function showWorkflowTab() {
   const assignment = location.hash === "#qc-assignment";
+  const title = assignment ? (canAssign ? "QC Assignment" : "Ready for QC") : "Case Count Verification";
+  get("readinessTitle").textContent = title;
+  document.title = `${title} | GIHD-DES`;
   get("case-counts").hidden = assignment;
   get("qc-assignment").hidden = !assignment;
+  get("readinessWaveField").hidden = assignment && canAssign;
   get("caseCountsTab").setAttribute("aria-current", assignment ? "false" : "page");
   get("qcAssignmentTab").setAttribute("aria-current", assignment ? "page" : "false");
 }
@@ -68,9 +85,13 @@ async function load() {
   const revision = ++request;
   const key = project.value;
   wave.disabled = key !== "nsmhp";
+  if (wave.disabled) for (const radio of batchWave.querySelectorAll("input")) radio.checked = false;
+  openSection = null;
   if (wave.disabled) wave.value = "";
   refresh.disabled = true;
   batchReady = false;
+  batchStatus.textContent = "";
+  reviewer.disabled = true;
   batchSelection.clear();
   assignedCases = new Set();
   get("batchHistory").hidden = true;
@@ -152,11 +173,15 @@ async function loadBatches(key, revision) {
       callPortal("des_qc_batch_list", { selected_project: key }),
     ]);
     if (revision !== request) return;
-    reviewer.replaceChildren(new Option("Choose a QC user", ""), ...accounts
-      .filter((user) => user.active && user.role === "QC" && user.projects.includes(key))
-      .map((user) => new Option(user.name, user.id)));
+    const priorReviewer = reviewer.value;
+    const reviewers = accounts.filter((user) => user.active && user.role === "QC" && user.projects.includes(key))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    reviewer.replaceChildren(new Option(reviewers.length ? "Choose a QC reviewer" : "No eligible QC reviewers", ""),
+      ...reviewers.map((user) => new Option(user.name, user.id)));
+    if (reviewers.some((user) => String(user.id) === priorReviewer)) reviewer.value = priorReviewer;
     assignedCases = new Set(batches.flatMap((batch) => batch.cases.map(caseId)));
     batchReady = true;
+    reviewer.disabled = batchSaving;
     setRows("batchRows", batches.map((batch) => [batch.scheduled_date, batch.reviewer_name, number(batch.cases.length)]),
       3, "No QC batches assigned for this project.");
     get("batchHistory").hidden = false;
@@ -167,35 +192,93 @@ async function loadBatches(key, revision) {
   }
 }
 
-function updateBatchControls() {
-  batchSave.disabled = !batchReady || batchSaving || !batchSelection.size;
-  if (batchReady && !batchSaving) batchStatus.textContent = `${number(batchSelection.size)} selected`;
+function resetBatchSelection() {
+  batchSelection.clear();
+  openSection = null;
+  renderAssignment();
+}
+
+function isSelected(item) {
+  return batchSelection.has(caseId(batchCase(item)));
+}
+
+function setBatchItems(items, select) {
+  const entries = items.map(batchCase);
+  const next = new Map(batchSelection);
+  for (const entry of entries) {
+    const key = caseId(entry);
+    if (select) next.set(key, entry);
+    else next.delete(key);
+  }
+  if (next.size > 500) {
+    renderAssignment();
+    batchStatus.textContent = "Select up to 500 cases per batch. Choose individual sections or cases.";
+    return;
+  }
+  batchSelection.clear();
+  for (const [key, entry] of next) batchSelection.set(key, entry);
+  renderAssignment();
 }
 
 function batchCheckbox(item) {
-  const entry = batchCase(item);
-  const key = caseId(entry);
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
-  checkbox.checked = batchSelection.has(key);
+  checkbox.checked = isSelected(item);
   checkbox.disabled = !batchReady || batchSaving;
-  checkbox.setAttribute("aria-label", `Select ${item.serial} ${routes[item.route] || ""} ${item.wave}`.replace(/\s+/g, " "));
-  checkbox.addEventListener("change", () => {
-    if (checkbox.checked && batchSelection.size >= 500) {
-      checkbox.checked = false;
-      batchStatus.textContent = "Select up to 500 cases per batch.";
-      return;
-    }
-    if (checkbox.checked) batchSelection.set(key, entry);
-    else batchSelection.delete(key);
-    updateBatchControls();
-  });
+  checkbox.dataset.batchFocus = `case:${caseId(batchCase(item))}`;
+  checkbox.addEventListener("change", () => setBatchItems([item], checkbox.checked));
   return checkbox;
 }
 
+function renderAssignment() {
+  if (!canAssign) return;
+  const nsmhp = project.value === "nsmhp";
+  const chosenWave = nsmhp ? selectedBatchWave() : "";
+  const waveReady = !nsmhp || Boolean(chosenWave);
+  batchWave.hidden = !nsmhp;
+  batchWave.disabled = batchSaving;
+  get("batchReviewerField").hidden = !waveReady;
+  get("batchDateField").hidden = !waveReady || !reviewer.value;
+  const queueReady = batchReady && waveReady && Boolean(reviewer.value && reviewDate.value && reviewDate.validity.valid);
+  batchQueue.hidden = !queueReady;
+  batchSave.disabled = !queueReady || batchSaving || !batchSelection.size;
+  batchClear.disabled = batchSave.disabled;
+  if (batchReady && !batchSaving) batchStatus.textContent = "";
+  if (!queueReady) {
+    get("readyTotal").textContent = "";
+    return;
+  }
+  const matches = (item) => (!chosenWave || item.wave === chosenWave) && (!school.value || item.school === school.value);
+  const pairs = result.ready.filter((pair) => matches(pair.A)).map((pair) => ({ ...pair, routeLabel: routes[pair.route] }));
+  const locations = result.groups.filter(matches);
+  const cards = assignmentSchools(locations, pairs, (item) => assignedCases.has(caseId(batchCase(item))));
+  get("readyTotal").textContent = `${number(cards.reduce((total, card) => total + card.available.length, 0))} available`;
+  renderAssignmentCards({
+    container: get("batchSchoolCards"), detail: get("batchSectionCases"), schools: cards, active: openSection,
+    isSelected, disabled: batchSaving, nsmhp, checkbox: batchCheckbox,
+    onOpen(key) {
+      openSection = key;
+      renderAssignment();
+      get("batchSectionCases").scrollIntoView({ block: "nearest" });
+    },
+    onToggle(items) { setBatchItems(items, !items.every(isSelected)); },
+  });
+  const reviewerName = reviewer.selectedOptions[0]?.textContent || "";
+  get("batchSummary").textContent = `${number(batchSelection.size)} selected · ${reviewerName} · ${reviewDate.value}${chosenWave ? ` · ${chosenWave}` : ""}`;
+  const summaryRows = [];
+  for (const card of cards) for (const section of card.sections) {
+    const selected = section.available.filter(isSelected).length;
+    if (!selected) continue;
+    const row = document.createElement("li");
+    row.textContent = `${card.school || "School not recorded"} · Class ${section.grade || "—"}${section.section ? ` · Section ${section.section.toUpperCase()}` : ""} · ${selected} ${selected === 1 ? "case" : "cases"}`;
+    summaryRows.push(row);
+  }
+  get("batchSummaryRows").replaceChildren(...summaryRows);
+  get("batchSummaryRows").hidden = !summaryRows.length;
+}
 async function saveBatch(event) {
   event.preventDefault();
-  if (!batchReady || batchSaving || !batchSelection.size) return;
+  if (batchSave.disabled || !batchForm.reportValidity()) return;
   batchSaving = project.disabled = reviewer.disabled = reviewDate.disabled = refresh.disabled = true;
   render();
   batchStatus.textContent = "Saving QC assignment…";
@@ -212,7 +295,8 @@ async function saveBatch(event) {
     batchStatus.textContent = error.message;
   } finally {
     const feedback = batchStatus.textContent;
-    batchSaving = project.disabled = reviewer.disabled = reviewDate.disabled = refresh.disabled = false;
+    batchSaving = project.disabled = reviewDate.disabled = refresh.disabled = false;
+    reviewer.disabled = !batchReady;
     render();
     batchStatus.textContent = feedback;
   }
@@ -226,13 +310,16 @@ function render() {
     item.combined ? "Class total" : item.section.toUpperCase() || "—", item.wave, number(item.logCount),
     `${number(savedStreamTotal(item.assigned.A))} / ${number(savedStreamTotal(item.assigned.B))}`,
     `${number(item.A)} / ${number(item.B)}`, number(item.ready), logCheck(item)]), 9, "No counts to display.");
-  const ready = (result?.ready || []).filter((item) => matches(item.A) && !assignedCases.has(caseId(batchCase(item))));
-  get("readyTotal").textContent = `${number(ready.length)} ${ready.length === 1 ? "case" : "cases"}`;
-  setRows("readyCases", ready.slice(0, shown).map((item) => [
-    ...(canAssign ? [batchCheckbox(item)] : []), item.serial, routes[item.route] || "—", item.wave,
-    item.A.school, item.A.className, item.A.section.toUpperCase() || "—"]), canAssign ? 7 : 6, "No cases are ready for QC in this view.");
-  if (canAssign) updateBatchControls();
-  more.hidden = ready.length <= shown;
+  if (canAssign) {
+    renderAssignment();
+    more.hidden = true;
+  } else {
+    const ready = (result?.ready || []).filter((item) => matches(item.A));
+    get("readyTotal").textContent = `${number(ready.length)} ${ready.length === 1 ? "case" : "cases"}`;
+    setRows("readyCases", ready.slice(0, shown).map((item) => [item.serial, routes[item.route] || "—", item.wave,
+      item.A.school, item.A.className, item.A.section.toUpperCase() || "—"]), 6, "No cases are ready for QC in this view.");
+    more.hidden = ready.length <= shown;
+  }
   const held = (result?.held || []).filter((item) => matches(item.A) || matches(item.B));
   get("heldPanel").hidden = !held.length;
   get("heldTotal").textContent = `${number(held.length)} ${held.length === 1 ? "pair" : "pairs"}`;

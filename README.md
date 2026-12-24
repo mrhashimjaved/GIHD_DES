@@ -147,7 +147,7 @@ The Overview KPIs show validated cases out of received, paired cases with unreso
 
 Use the Case Count Verification and QC Assignment tabs to switch between count reconciliation and the ready queue. The tabs share project, wave, and school filters.
 
-**QC Assignment** lets an Admin select ready cases, an active QC user assigned to the project, and a review date. The database rechecks submitted pairs and saves a fixed case list. A conflicting case stops the whole batch from saving. Apply `supabase_qc_assignments.sql` after the QC readiness migration. Reapply the updated `supabase_live_phase.sql` to include test QC batches in the eventual Live cleanup.
+**QC Assignment** shows school cards after the Admin selects the NSMHP wave, an eligible QC reviewer by name, and a review date. Assign available pairs by school, section, or serial, and review the batch before saving. The database rechecks submitted pairs and saves a fixed case list. A conflicting case stops the whole batch from saving. Apply `supabase_qc_assignments.sql` after the QC readiness migration. Reapply the updated `supabase_live_phase.sql` to include test QC batches in the eventual Live cleanup.
 
 The **QC Assignment** button on the **Case-file assignments** page opens the ready queue for the selected project.
 

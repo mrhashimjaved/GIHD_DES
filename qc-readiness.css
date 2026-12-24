@@ -16,3 +16,24 @@
 #readinessMain [hidden] { display: none; }
 .readiness-tabs { margin-block: 0; }
 .readiness-tabs a[aria-current="page"] { background: var(--tint); font-weight: 700; }
+
+.qc-batch-wave { border: 0; margin: 0; padding: 0; }
+.qc-batch-wave legend { padding: 0; margin-bottom: 4px; }
+.qc-batch-wave > div { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface-2); }
+.qc-batch-wave label { position: relative; }
+.qc-batch-wave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.qc-batch-wave .btn { min-width: 76px; min-height: 36px; }
+.qc-batch-wave input:checked + .btn { background: var(--accent-ink); color: var(--surface); }
+.qc-batch-wave input:focus-visible + .btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qc-batch-wave input:disabled { cursor: default; }
+.qc-batch-queue, .qc-batch-detail { margin-top: 14px; }
+.qc-batch-detail { border: 1px solid var(--hair); border-radius: 10px; padding: 12px; background: var(--surface-2); }
+.qc-batch-detail h3, .qc-batch-queue h3 { margin: 0 0 7px; }
+.qc-school-card { display: grid; align-content: start; gap: 8px; }
+.qc-school-card .btn { justify-self: start; }
+.qc-school-card .sc-sections { margin-top: 3px; }
+.qc-assignment-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.qc-assignment-counts .sc-large { min-width: 0; }
+.qc-section-counts { display: block; font-size: .73rem; margin-top: 2px; }
+.qc-serials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 6px; margin-top: 10px; }
+.qc-serials label { display: flex; gap: 6px; align-items: center; border: 1px solid var(--hair); border-radius: 7px; padding: 6px 8px; background: var(--surface); }
