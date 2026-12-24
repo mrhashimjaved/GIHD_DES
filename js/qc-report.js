@@ -1,6 +1,6 @@
 import { assignmentProgress, recordLocation, scopedAssignments } from "./assignment-progress.js?v=matched-entries";
 
-export function initQcReportTabs() {
+export function initQcReportTabs(onChange) {
   const review = document.getElementById("review");
   const report = document.getElementById("report");
   const overview = document.getElementById("overview");
@@ -10,7 +10,10 @@ export function initQcReportTabs() {
   const reportLink = document.querySelector('.section-nav a[href="#report"]');
   const errorsLink = document.querySelector('.section-nav a[href="#errors"]');
   const filters = document.getElementById("verificationFilters");
+  let activeTab;
   function show(which) {
+    if (which === activeTab) return;
+    activeTab = which;
     const verifying = which === "review";
     const showingErrors = which === "errors";
     if (filters) filters.hidden = showingErrors;
@@ -24,6 +27,7 @@ export function initQcReportTabs() {
     reviewLink.setAttribute("aria-current", which === "review" ? "page" : "false");
     reportLink.setAttribute("aria-current", which === "report" ? "page" : "false");
     errorsLink?.setAttribute("aria-current", showingErrors ? "page" : "false");
+    onChange?.(which);
   }
   errorsLink?.addEventListener("click", () => show("errors"));
   reviewLink.addEventListener("click", () => show("review"));

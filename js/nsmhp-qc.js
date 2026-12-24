@@ -6,7 +6,7 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignment-reconciliation";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=report-locations";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
@@ -58,7 +58,10 @@ const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
 if (session) {
-  initQcReportTabs();
+  initQcReportTabs((tab) => {
+    document.getElementById("qcStatusFilter").hidden = tab !== "review";
+    if (tab !== "errors" && document.getElementById("qcSchoolPanel").dataset.loaded) loadCardScope();
+  });
   if (batchId) {
     const choice = document.getElementById("qcBatchStatusChoice");
     choice.hidden = false;
@@ -152,7 +155,8 @@ function loadCardScope() {
     : countsUnavailable ? " Assessment Log unavailable."
       : " Flags show Stream A minus the Assessment Log for the locations shown.";
   document.getElementById("qcSchoolNote").textContent = statusViews[status].caption + note;
-  filters.load(pairs, [], (pair) => eligibleKeys.has(pair.key));
+  const showingReport = !document.getElementById("report").hidden;
+  filters.load(pairs, [], (pair) => showingReport || eligibleKeys.has(pair.key));
 }
 
 function renderVerificationCards() {

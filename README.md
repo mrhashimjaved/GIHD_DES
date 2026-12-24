@@ -145,6 +145,8 @@ On Overview, **Submission Activity** shows saved stream entries by submission da
 
 On NSMHP quality control, **Data Entry Errors** counts affected cases by serial, route and wave and shows how many incorrect answers QC flagged for each named item. Filter the tab by operator or wave, or expand a case for details.
 
+In the NSMHP Data Entry Report, school, class and section options come from all saved submissions for the selected wave. Case status applies only to the Case verification tab.
+
 The QC Data Entry Report separates total saved stream submissions, submissions matched to active files, and pending assigned cases. Expand unmatched submissions to compare their saved locations, wave, and stream with the active assignment details.
 
 The Overview KPIs show validated cases out of received, paired cases with unresolved numeric differences, submitted versus expected from reliably counted active files by stream, and cases missing a stream for more than three days after first submission. Coverage uses a confirmed manual file override first, otherwise an unambiguous Assessment Log count or saved row counts. Files without a reliable target or with overlapping locations are excluded and counted separately. Apply `supabase_overview_qc_kpis.sql` before publishing the KPI cards.
