@@ -1,5 +1,6 @@
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { renderPortalHeader } from "./portal-header.js";
+import { openPortalAfterSignIn } from "./username-notice-route.js";
 
 const form = document.getElementById("passwordForm");
 const message = document.getElementById("message");
@@ -45,7 +46,7 @@ if (session) {
         await logout();
       } else {
         await callPortal("des_set_initial_password", { new_password: password });
-        window.location.replace("select.html?view=back");
+        await openPortalAfterSignIn();
       }
     } catch (error) {
       message.textContent = error.code === "PGRST202"

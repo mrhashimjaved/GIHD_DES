@@ -267,7 +267,9 @@ function renderUser(user) {
   row.dataset.userId = user.id;
   const name = document.createElement("th");
   name.scope = "row";
-  name.textContent = user.name;
+  const displayName = document.createElement("span");
+  displayName.textContent = user.name;
+  name.append(displayName);
   if (user.username) {
     const username = document.createElement("small");
     username.className = "user-meta";
@@ -303,7 +305,12 @@ function renderUser(user) {
   role.append(new Option(roleNames.DEO, "DEO"), new Option(roleNames.QC, "QC"));
   if (session.role === "Super User") role.append(new Option("Admin", "Admin"));
   role.value = user.role;
-  roleCell.append(role);
+  const roleSummary = document.createElement("span");
+  roleSummary.textContent = roleNames[user.role] || user.role;
+  roleCell.append(roleSummary, role);
+  const projectSummary = document.createElement("span");
+  projectSummary.textContent = user.projects.map((key) => PROJECTS[key] || key).join(", ") || "No project access";
+  projectsCell.append(projectSummary);
   const projects = Object.entries(PROJECTS).map(([key, name]) => {
     const label = document.createElement("label");
     const checkbox = document.createElement("input");
@@ -334,7 +341,18 @@ function renderUser(user) {
   discard.className = "btn";
   discard.textContent = "Discard edits";
   discard.setAttribute("aria-label", `Discard access edits for ${user.name}`);
-  actions.append(save, discard, menu);
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "btn";
+  edit.textContent = "Edit account";
+  edit.setAttribute("aria-label", `Edit account for ${user.name}`);
+  const editName = document.createElement("input");
+  editName.value = user.name;
+  editName.maxLength = 100;
+  editName.setAttribute("aria-label", `Display name for ${user.name}`);
+  name.append(editName);
+  let editing = false;
+  actions.append(edit, save, discard, menu);
   toggle.textContent = user.active ? "Archive account" : "Restore account";
   resetPassword.textContent = "Reset password";
   resetPassword.hidden = user.role === "Admin" || user.setup_pending;
@@ -384,19 +402,31 @@ function renderUser(user) {
   const assignedProjects = () => projects.filter((input) => input.checked).map((input) => input.value);
   function syncDraft() {
     const assigned = assignedProjects();
-    const changed = role.value !== user.role || assigned.length !== user.projects.length ||
+    const changed = editName.value.trim() !== user.name || role.value !== user.role || assigned.length !== user.projects.length ||
       assigned.some((key) => !user.projects.includes(key));
-    save.disabled = !changed;
-    discard.hidden = !changed;
+    save.disabled = !changed || !editName.value.trim();
+    save.hidden = discard.hidden = !editing;
+    edit.hidden = menu.hidden = editing;
+    editName.hidden = role.hidden = !editing;
+    displayName.hidden = roleSummary.hidden = projectSummary.hidden = editing;
+    projects.forEach((control) => { control.parentElement.hidden = !editing; });
     toggle.disabled = changed;
     row.toggleAttribute("data-dirty", changed);
   }
+  edit.addEventListener("click", () => {
+    editing = true;
+    syncDraft();
+    editName.focus();
+  });
   discard.addEventListener("click", () => {
+    editing = false;
+    editName.value = user.name;
     role.value = user.role;
     projects.forEach((control) => { control.checked = user.projects.includes(control.value); });
     syncDraft();
-    role.focus();
+    edit.focus();
   });
+  editName.addEventListener("input", syncDraft);
   [role, ...projects].forEach((control) => control.addEventListener("change", syncDraft));
   syncDraft();
 
@@ -406,7 +436,7 @@ function renderUser(user) {
   }
 
   exportPermission.addEventListener("click", async () => {
-    const controls = [save, discard, toggle, resetPassword, exportPermission, role, ...projects];
+    const controls = [save, discard, toggle, resetPassword, exportPermission, editName, role, ...projects];
     controls.forEach((control) => { control.disabled = true; });
     const permitted = !user.can_export;
     try {
@@ -424,7 +454,7 @@ function renderUser(user) {
 
   resetPassword.addEventListener("click", async () => {
     if (!confirm(`Reset ${user.name}'s password to gihd? They will have to set a new password at their next login, and current sessions will end.`)) return;
-    const controls = [save, discard, toggle, resetPassword, exportPermission, role, ...projects];
+    const controls = [save, discard, toggle, resetPassword, exportPermission, editName, role, ...projects];
     controls.forEach((control) => { control.disabled = true; });
     message.textContent = "Resetting password…";
     try {
@@ -453,28 +483,41 @@ function renderUser(user) {
   });
 
   async function update(active, saveDraft = false) {
-    const controls = [save, discard, toggle, resetPassword, exportPermission, role, ...projects];
+    const controls = [save, discard, toggle, resetPassword, exportPermission, editName, role, ...projects];
     controls.forEach((control) => { control.disabled = true; });
     const assigned = saveDraft ? assignedProjects() : user.projects;
     const newRole = saveDraft ? role.value : user.role;
+    const revisedName = saveDraft ? editName.value.trim() : user.name;
     message.textContent = "Saving…";
     try {
-      await callPortal(session.role === "Super User" ? "des_super_user_update" : "des_admin_update", {
-        user_id: user.id, new_role: newRole, new_projects: assigned, enabled: active,
-      });
+      if (revisedName !== user.name) {
+        await callPortal("des_admin_edit_account", {
+          target_id: user.id, revised_name: revisedName, revised_role: newRole, revised_projects: assigned,
+        });
+      } else {
+        await callPortal(session.role === "Super User" ? "des_super_user_update" : "des_admin_update", {
+          user_id: user.id, new_role: newRole, new_projects: assigned, enabled: active,
+        });
+      }
       const canExport = Boolean(active && user.role === "QC" && newRole === "QC" && user.can_export);
-      const updated = { ...user, can_export: canExport, role: newRole, projects: assigned, active };
+      const updated = { ...user, name: revisedName, can_export: canExport, role: newRole, projects: assigned, active };
       accounts.set(user.id, updated);
       if (!active && shownInviteFor === user.id) hideInvite();
       const replacement = renderUser(updated);
-      row.replaceWith(replacement);
+      if (revisedName !== user.name) {
+        row.remove();
+        const before = [...body.rows].find((item) => nameOrder.compare(accounts.get(item.dataset.userId).name, revisedName) > 0);
+        body.insertBefore(replacement, before || null);
+      } else row.replaceWith(replacement);
       updateDirectory();
-      if (!replacement.hidden) replacement.querySelector("summary")?.focus({ preventScroll: true });
+      if (!replacement.hidden) replacement.querySelector("button")?.focus({ preventScroll: true });
       else accountViews.find((button) => button.dataset.accountView === accountView)?.focus({ preventScroll: true });
       message.textContent = saveDraft ? `Saved access for ${user.name}.`
         : active ? `Restored ${user.name} to Active accounts.` : `Moved ${user.name} to Archived accounts.`;
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = error.code === "PGRST202" && revisedName !== user.name
+        ? "Display-name changes require the account edit migration. Role and project access can still be edited."
+        : error.message;
     } finally {
       controls.forEach((control) => { control.disabled = false; });
       syncDraft();

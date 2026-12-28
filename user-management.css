@@ -70,3 +70,5 @@
 .invite-result { border-inline-start: 4px solid var(--accent); }
 .invite-result h2 { margin: 0; }
 .invite-result input { width: 100%; min-width: 0; min-height: 38px; padding: 6px 9px; margin: 4px 0 8px; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); color: var(--ink); }
+
+#userTable input[aria-label^="Display name"] { display: block; width: 100%; padding: 6px 8px; margin-top: 4px; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); color: var(--ink); }

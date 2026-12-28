@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Your sign-in username | GIHD DES</title>
+  <link rel="icon" href="gihd-favicon-transparent.png">
+  <link rel="stylesheet" href="qc-dashboard.css">
+  <link rel="stylesheet" href="workspace-theme.css">
+  <style>
+    .username-page { max-width:680px; margin:24px auto; }
+    .username-value { display:block; margin:10px 0; padding:10px 12px; border:1px solid var(--hair); border-inline-start:4px solid var(--accent); border-radius:8px; background:var(--surface); color:var(--ink); font-size:1.3rem; font-weight:700; overflow-wrap:anywhere; }
+    .username-dialog { max-width:min(440px,calc(100% - 24px)); border:1px solid var(--hair); border-radius:12px; padding:16px; background:var(--surface); color:var(--ink); box-shadow:0 10px 30px #203a6860; }
+    .username-dialog::backdrop { background:#10223873; }
+  </style>
+</head>
+<body>
+<main class="wrap dashboard username-page">
+  <section class="panel" aria-labelledby="noticeTitle">
+    <h1 id="noticeTitle">Your sign-in username</h1>
+    <div id="noticeContent" hidden>
+      <p>Use this username the next time you sign in. Your password stays the same.</p>
+      <strong class="username-value" id="noticeUsername"></strong>
+      <div class="actions">
+        <button class="btn" type="button" id="copyUsername">Copy username</button>
+        <button class="btn primary" type="button" id="acknowledge">Acknowledge</button>
+      </div>
+    </div>
+    <p class="case-meta" id="noticeStatus" role="status">Loading your username…</p>
+  </section>
+</main>
+<dialog class="username-dialog" id="confirmUsername" aria-labelledby="confirmTitle">
+  <h2 id="confirmTitle">Have you noted your username?</h2>
+  <p>Use this username at your next sign-in.</p>
+  <strong class="username-value" id="confirmValue"></strong>
+  <p class="case-meta" id="confirmStatus" role="status"></p>
+  <div class="actions">
+    <button class="btn" type="button" id="backToUsername">Go back</button>
+    <button class="btn primary" type="button" id="confirmContinue">Yes, I’ve noted it</button>
+  </div>
+</dialog>
+<script type="module" src="js/username-notice.js"></script>
+</body>
+</html>
