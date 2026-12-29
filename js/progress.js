@@ -15,15 +15,23 @@ if (session) {
   document.getElementById("refreshBtn").addEventListener("click", load);
   const activityPanel = document.getElementById("submission-activity");
   const activity = initSubmissionActivity(activityPanel, session.projects);
+  const workflowPanel = document.getElementById("qcWorkflowTemplate").content.firstElementChild.cloneNode(true);
+  activityPanel.after(workflowPanel);
+  const workflowTab = document.getElementById("qcWorkflowTab");
+  workflowTab.hidden = false;
   let overviewOpened = false;
   function showTab() {
     const showingActivity = location.hash === "#submission-activity";
+    const showingWorkflow = location.hash === "#qc-workflow";
+    const showingOverview = !showingActivity && !showingWorkflow;
     activityPanel.hidden = !showingActivity;
-    for (const id of ["overviewTools", "answer", "projects"]) document.getElementById(id).hidden = showingActivity;
-    document.getElementById("overviewTab").setAttribute("aria-current", showingActivity ? "false" : "page");
+    workflowPanel.hidden = !showingWorkflow;
+    for (const id of ["overviewTools", "answer", "projects"]) document.getElementById(id).hidden = !showingOverview;
+    document.getElementById("overviewTab").setAttribute("aria-current", showingOverview ? "page" : "false");
     document.getElementById("submissionActivityTab").setAttribute("aria-current", showingActivity ? "page" : "false");
+    workflowTab.setAttribute("aria-current", showingWorkflow ? "page" : "false");
     if (showingActivity) activity.open();
-    else if (!overviewOpened) {
+    else if (showingOverview && !overviewOpened) {
       overviewOpened = true;
       load();
     }

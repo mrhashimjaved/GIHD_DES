@@ -151,6 +151,8 @@ The Admin panel shows the portal phase. Apply [supabase_live_phase.sql](supabase
 
 Admins and Super Users open Overview after sign-in and any required account steps. On Overview, **Submission Activity** shows saved stream entries by submission date in Asia/Karachi, operator, project, wave, school, class and section. The start and end dates are both inclusive and can be the same day. Custom ranges include weekends, and the **Last 7 working days** shortcut shows weekdays only. Activity uses the existing project access rules and counts each saved stream entry once.
 
+The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy checks, QC correction, and verified export fit together. The tab is available to Admins, Super Users, and QC accounts.
+
 On NSMHP quality control, **Data Entry Errors** counts affected cases by serial, route and wave and shows how many incorrect answers QC flagged for each named item. Filter the tab by operator or wave, or expand a case for details.
 
 In the NSMHP Data Entry Report, school, class and section options come from all saved submissions for the selected wave. Case status applies only to the Case verification tab.

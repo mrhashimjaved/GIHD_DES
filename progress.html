@@ -8,7 +8,7 @@
   <title>Data entry progress | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
-  <link rel="stylesheet" href="progress.css?v=overview-kpis">
+  <link rel="stylesheet" href="progress.css?v=qc-workflow">
   <link rel="stylesheet" href="date-shortcuts.css?v=last-week">
   <link rel="stylesheet" href="entry-tracking.css?v=activity-dates">
 </head>
@@ -30,6 +30,7 @@
     <nav class="section-nav page-tabs" aria-label="Overview views">
       <a href="#overview" id="overviewTab" aria-current="page">Overview</a>
       <a href="#submission-activity" id="submissionActivityTab">Submission Activity</a>
+      <a href="#qc-workflow" id="qcWorkflowTab" hidden>QC Workflow</a>
     </nav>
     <div class="page-tools" id="overviewTools">
       <button class="btn" id="refreshBtn" type="button">Refresh</button>
@@ -63,6 +64,35 @@
       </div>
     </section>
   </main>
+  <template id="qcWorkflowTemplate">
+    <section class="panel" id="qc-workflow" aria-labelledby="qcWorkflowTitle" hidden>
+      <div class="panel-head"><h2 id="qcWorkflowTitle">Data entry, verification and export</h2></div>
+      <ol class="qc-workflow-steps" role="list">
+        <li>
+          <h3>Data entry</h3>
+          <p>Save Stream A before Stream B. Usual Imp. pairs by serial. NSMHP pairs by serial, programme route and wave. Each case accepts one entry per stream.</p>
+          <p class="case-meta"><strong>Waiting for Stream B.</strong> The case stays pending until both streams are saved.</p>
+        </li>
+        <li>
+          <h3>Discrepancy checks</h3>
+          <p>Compare numeric values across both streams. NSMHP also compares selected demographics for the assessment wave.</p>
+          <p class="case-meta"><strong>Values agree.</strong> The pair is validated. Any difference sends the case to QC review.</p>
+        </li>
+        <li>
+          <h3>QC verification</h3>
+          <p>Check the source form, choose Stream A or B, or enter the verified value. Save the corrections for the case.</p>
+          <p class="case-meta"><strong>Differences remain.</strong> The case stays in review until every difference has a saved correction.</p>
+        </li>
+        <li>
+          <h3>Verified export</h3>
+          <p>Build one row per eligible pair from Stream A and apply saved corrections. Original submissions are retained.</p>
+          <p class="case-meta">NSMHP Export Data supports CSV, Excel and SPSS.</p>
+        </li>
+      </ol>
+      <p class="case-meta">NSMHP also compares Stream A counts with the Assessment Log where comparable counts are available.</p>
+      <p class="case-meta">The A/B comparison can miss errors entered the same way in both streams.</p>
+    </section>
+  </template>
   <template id="progressCard">
     <section class="panel progress-card">
       <div class="panel-head">
@@ -100,7 +130,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=activity-range"></script>
+  <script type="module" src="js/progress.js?v=qc-workflow"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

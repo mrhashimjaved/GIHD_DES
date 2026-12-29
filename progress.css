@@ -81,6 +81,44 @@
 .overview-kpi-meter { margin-top: 9px; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .overview-kpi > .case-meta + .case-meta { margin-top: 6px; }
 
+.qc-workflow-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.qc-workflow-steps li {
+  position: relative;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.qc-workflow-steps h3 { margin: 0 0 6px; color: var(--accent-ink); font-size: 1rem; }
+.qc-workflow-steps p { margin: 0; }
+.qc-workflow-steps p + p, #qc-workflow > p + p { margin-top: 8px; }
+.qc-workflow-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  width: 8px;
+  height: 8px;
+  border: solid var(--accent-ink);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+@media (max-width: 1000px) {
+  .qc-workflow-steps { grid-template-columns: 1fr; }
+  .qc-workflow-steps li:not(:last-child)::after {
+    top: calc(100% + 5px);
+    left: 50%;
+    transform: translateX(-50%) rotate(135deg);
+  }
+}
+
 @media (max-width: 700px) {
   .progress-metrics { grid-template-columns: 1fr; }
   .overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
