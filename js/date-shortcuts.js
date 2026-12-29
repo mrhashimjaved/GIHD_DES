@@ -18,10 +18,11 @@ export function lastSevenWorkingDays(day) {
   }
   return days;
 }
-export function bindDateShortcuts(input, container, onChange, { includeWorkingDays = false } = {}) {
+export function bindDateShortcuts(input, container, onChange, { includeWorkingDays = false, endInput } = {}) {
   input.value = portalDate();
+  if (endInput) endInput.value = input.value;
   let days = [];
-  const range = () => ({ start: input.value, end: days.at(-1) || input.value, days });
+  const range = () => ({ start: input.value, end: endInput ? endInput.value : days.at(-1) || input.value, days });
   const buttons = new Map();
   const offsets = { Yesterday: -1, Today: 0, Tomorrow: 1 };
   const note = document.createElement("small");
@@ -32,7 +33,7 @@ export function bindDateShortcuts(input, container, onChange, { includeWorkingDa
     const workingDays = lastSevenWorkingDays(today);
     for (const [label, button] of buttons) {
       const active = label === "Last 7 working days" ? days[0] === workingDays[0] && days.at(-1) === workingDays.at(-1) :
-        !days.length && input.value === shiftDate(today, offsets[label]);
+        !days.length && range().start === range().end && input.value === shiftDate(today, offsets[label]);
       button.classList.toggle("primary", active);
       button.setAttribute("aria-pressed", String(active));
     }
@@ -53,17 +54,20 @@ export function bindDateShortcuts(input, container, onChange, { includeWorkingDa
         input.value = shiftDate(today, offsets[label]);
         days = [];
       }
+      if (endInput) endInput.value = days.at(-1) || input.value;
       update();
       onChange();
     });
     buttons.set(label, button);
   }
   container.replaceChildren(...buttons.values(), note);
-  input.addEventListener("change", () => {
+  function dateChanged() {
     days = [];
     update();
     onChange();
-  });
+  }
+  input.addEventListener("change", dateChanged);
+  endInput?.addEventListener("change", dateChanged);
   update();
   return range;
 }

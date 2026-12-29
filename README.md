@@ -149,7 +149,7 @@ The Admin panel shows the portal phase. Apply [supabase_live_phase.sql](supabase
 
 **Data entry progress** is available to Admin, Super User and QC for their assigned projects. Each project or wave shows the total received, the share paired, a stacked breakdown of paired entries and missing streams, and separate Stream A and B bars. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP. Pairing means both streams have submitted an entry. QC review may still be pending.
 
-On Overview, **Submission Activity** shows saved stream entries by submission date in Asia/Karachi, operator, project, wave, school, class and section. It uses the existing project access rules and counts each saved stream entry once.
+Admins and Super Users open Overview after sign-in and any required account steps. On Overview, **Submission Activity** shows saved stream entries by submission date in Asia/Karachi, operator, project, wave, school, class and section. The start and end dates are both inclusive and can be the same day. Custom ranges include weekends, and the **Last 7 working days** shortcut shows weekdays only. Activity uses the existing project access rules and counts each saved stream entry once.
 
 On NSMHP quality control, **Data Entry Errors** counts affected cases by serial, route and wave and shows how many incorrect answers QC flagged for each named item. Filter the tab by operator or wave, or expand a case for details.
 
@@ -161,13 +161,11 @@ The Overview KPIs show validated cases out of received, paired cases with unreso
 
 **Case Count Verification** compares the NSMHP Assessment Log (Students Present), saved assignment-row counts, and submitted A/B records by location and wave. A combined class count is shown at class level when the log has no separate section counts. Whole-file manual overrides are shown separately. **Ready for QC** requires both project-specific streams and a consistent location. Pairs with missing or conflicting locations are shown for review separately. Apply `supabase_qc_readiness.sql` before publishing this view. The RPC returns serials, pairing fields, operator IDs for file reconciliation, and location fields only.
 
-Use the Case Count Verification and QC Assignment tabs to switch between count reconciliation and the ready queue. The tabs share project, wave, and school filters.
-
 **QC Assignment** shows school cards after the Admin selects the NSMHP wave, an eligible QC reviewer by name, and a review date. Assign available pairs by school, section, or serial, and review the batch before saving. The database rechecks submitted pairs and saves a fixed case list. A conflicting case stops the whole batch from saving. Apply `supabase_qc_assignments.sql` after the QC readiness migration. Reapply the updated `supabase_live_phase.sql` to include test QC batches in the eventual Live cleanup.
 
 The **QC Assignment** button on the **Case-file assignments** page opens the ready queue for the selected project.
 
-Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** defaults to the date the assignment was created, in Asia/Karachi, with an option to filter by file date. Assignment history and the Admin, DEO, and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
+Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** defaults to the date the assignment was created, in Asia/Karachi, with an option to filter by file date. **Assigned files** and the Admin **Case-file schedule** accept inclusive start and end dates, including the same date. Assignment history and the Admin, DEO, and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
 
 **My QC Schedule** shows each QC user their own dated batches and reviewed counts. Open batch review to limit the comparison page to that batch, then use Mark reviewed on the schedule. The database verifies batch ownership, project access, the presence of both streams, and that all numeric differences have saved corrections before recording completion. Apply `supabase_qc_schedule.sql` after the QC assignment migration.
 

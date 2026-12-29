@@ -1,5 +1,5 @@
 import { callPortal, loginUser } from "./auth.js";
-import { openPortalAfterSignIn } from "./username-notice-route.js";
+import { openPortalAfterSignIn } from "./username-notice-route.js?v=overview-home";
 
 const form = document.getElementById("loginForm");
 const button = form.querySelector("button");
@@ -12,7 +12,7 @@ form.addEventListener("submit", async (event) => {
   try {
     const session = await loginUser(form.elements.username.value.trim(), form.elements.password.value);
     if (session.must_change_password) window.location.replace("change-password.html");
-    else await openPortalAfterSignIn();
+    else await openPortalAfterSignIn(session.role);
   } catch (error) {
     message.textContent = error.message === "Invalid name or password"
       ? error.message

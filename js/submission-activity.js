@@ -1,6 +1,6 @@
 import { PROJECTS } from "./auth.js";
 import { supabase } from "./supabase-client.js";
-import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=working-days";
+import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
 import { canonicalGrade, canonicalSchool, canonicalSection, missingLocation, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Karachi" });
@@ -88,7 +88,10 @@ export function initSubmissionActivity(root, projects) {
   let loadNote = "";
   get("activityTotals").hidden = true;
   project.append(...allowed.map((key) => new Option(PROJECTS[key], key)));
-  const selectedRange = bindDateShortcuts(date, get("activityDateShortcuts"), load, { includeWorkingDays: true });
+  const selectedRange = bindDateShortcuts(date, get("activityDateShortcuts"), load, {
+    includeWorkingDays: true,
+    endInput: get("activityEndDate"),
+  });
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
   for (const control of [wave, stream]) control.addEventListener("change", render);
@@ -102,10 +105,20 @@ export function initSubmissionActivity(root, projects) {
     get("activityTotals").hidden = true;
     table.hidden = true;
     body.replaceChildren();
-    status.textContent = !date.value ? "Choose a submission date." :
-      !selectedProjects.length ? "No projects are assigned to this account." : "Loading submissions…";
     refresh.disabled = false;
-    if (!date.value || !selectedProjects.length) return;
+    if (!range.start || !range.end) {
+      status.textContent = "Choose a start date and an end date.";
+      return;
+    }
+    if (range.end < range.start) {
+      status.textContent = "End date must be on or after the start date.";
+      return;
+    }
+    if (!selectedProjects.length) {
+      status.textContent = "No projects are assigned to this account.";
+      return;
+    }
+    status.textContent = "Loading submissions…";
     loaded = true;
     refresh.disabled = true;
     const jobs = await Promise.allSettled(selectedProjects.map((key) => readSubmissions(key, range)));

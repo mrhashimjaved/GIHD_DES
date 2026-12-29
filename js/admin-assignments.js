@@ -2,7 +2,12 @@ import { callPortal, PROJECTS } from "./auth.js?v=usual-imp";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { assignmentRowTotal, assignmentSectionCounts, loadAssignmentCounts, sectionKey } from "./assignment-progress.js?v=cases-per-row";
 
-import { bindDateShortcuts, portalDate } from "./date-shortcuts.js";
+import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
+
+function rangeError({ start, end }) {
+  if (!start || !end) return "Choose a start date and an end date.";
+  return end < start ? "End date must be on or after the start date." : "";
+}
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -40,8 +45,12 @@ export function initAssignments(session) {
   const scheduleView = "#assignments-schedule";
   let scheduleRequest = 0;
   let assignmentRequest = 0;
-  bindDateShortcuts(scheduleDate, document.getElementById("adminScheduleShortcuts"), loadSchedule);
-  bindDateShortcuts(historyDate, document.getElementById("assignmentHistoryShortcuts"), renderList);
+  const scheduleRange = bindDateShortcuts(scheduleDate, document.getElementById("adminScheduleShortcuts"), loadSchedule, {
+    endInput: document.getElementById("scheduleEndDate"),
+  });
+  const historyRange = bindDateShortcuts(historyDate, document.getElementById("assignmentHistoryShortcuts"), renderList, {
+    endInput: document.getElementById("assignmentHistoryEndDate"),
+  });
   historyBasis.addEventListener("change", renderList);
   let accounts = [];
   let assignments = [];
@@ -153,8 +162,8 @@ export function initAssignments(session) {
     const showingHistory = active === historyView;
     const showingEditor = active === "#assignments";
     const selected = showingEditor || showingHistory || showingSchedule;
-    const [title, context] = showingSchedule ? ["Case-file schedule", "Daily DEO assignments"]
-      : showingHistory ? ["Assigned case files", "Assignment history by project and date"]
+    const [title, context] = showingSchedule ? ["Case-file schedule", "DEO assignments by file date"]
+      : showingHistory ? ["Assigned case files", "Assignment history by project and date range"]
         : showingEditor ? ["Case-file assignments", "Assign assessment files to DEOs"]
           : ["Manage users", "Portal accounts and access"];
     document.getElementById("adminPageTitle").textContent = title;
@@ -178,24 +187,26 @@ export function initAssignments(session) {
   }
   async function loadSchedule() {
     const request = ++scheduleRequest;
-    const day = scheduleDate.value;
+    const range = scheduleRange();
+    const dateError = rangeError(range);
     scheduleRows.replaceChildren();
     scheduleTable.hidden = true;
     const projects = Object.keys(PROJECTS).filter((key) => session.projects.includes(key));
-    if (!day || !projects.length) {
-      scheduleStatus.textContent = !day ? "Choose a file date." : "No projects are assigned to this account.";
+    if (dateError || !projects.length) {
+      scheduleStatus.textContent = dateError || "No projects are assigned to this account.";
       return;
     }
-    scheduleStatus.textContent = "Loading the daily schedule…";
+    scheduleStatus.textContent = "Loading the schedule…";
     try {
       const files = (await Promise.all(projects.map((key) =>
         callPortal("des_case_file_list", { selected_project: key })))).flat();
       if (request !== scheduleRequest || location.hash !== scheduleView) return;
-      const daily = files.filter((file) => file.active && file.assigned_date === day)
-        .sort((a, b) => a.deo_name.localeCompare(b.deo_name) || a.project.localeCompare(b.project));
-      for (const file of daily) {
+      const matching = files.filter((file) => file.active && file.assigned_date >= range.start && file.assigned_date <= range.end)
+        .sort((a, b) => a.assigned_date.localeCompare(b.assigned_date)
+          || a.deo_name.localeCompare(b.deo_name) || a.project.localeCompare(b.project));
+      for (const file of matching) {
         const row = scheduleRows.insertRow();
-        for (const value of [file.deo_name, PROJECTS[file.project], file.assessment_wave || "—",
+        for (const value of [formatDate(file.assigned_date), file.deo_name, PROJECTS[file.project], file.assessment_wave || "—",
           file.assigned_stream ? `Stream ${file.assigned_stream}` : "—"]) row.insertCell().textContent = value;
         const classes = document.createElement("ul");
         for (const item of file.sections) {
@@ -205,12 +216,12 @@ export function initAssignments(session) {
         }
         row.insertCell().append(classes);
       }
-      scheduleTable.hidden = !daily.length;
-      scheduleStatus.textContent = daily.length
-        ? `${daily.length} active ${daily.length === 1 ? "assignment" : "assignments"} for the selected day.`
-        : "No active assignments for the selected day.";
+      scheduleTable.hidden = !matching.length;
+      scheduleStatus.textContent = matching.length
+        ? `${matching.length} active ${matching.length === 1 ? "assignment" : "assignments"} for the selected dates.`
+        : "No active assignments for the selected dates.";
     } catch {
-      if (request === scheduleRequest) scheduleStatus.textContent = "Could not load the daily schedule. Try selecting the date again.";
+      if (request === scheduleRequest && location.hash === scheduleView) scheduleStatus.textContent = "Could not load the schedule. Try selecting the dates again.";
     }
   }
   function projectChanged() {
@@ -416,14 +427,17 @@ export function initAssignments(session) {
   function renderList() {
     list.replaceChildren();
     if (!getProject()) return;
-    const selectedDay = historyDate.value;
-    if (!selectedDay) {
-      status.textContent = "Choose a date to see assigned files.";
+    const range = historyRange();
+    const dateError = rangeError(range);
+    if (dateError) {
+      status.textContent = dateError;
       return;
     }
-    const matching = assignments.filter((file) => historyBasis.value === "file"
-      ? file.assigned_date === selectedDay
-      : Boolean(file.created_at) && portalDate(new Date(file.created_at)) === selectedDay)
+    const matching = assignments.filter((file) => {
+      const day = historyBasis.value === "file" ? file.assigned_date
+        : file.created_at && portalDate(new Date(file.created_at));
+      return day >= range.start && day <= range.end;
+    })
       .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
     for (const file of matching) {
       const card = document.createElement("article"); card.className = "assignment-file";
@@ -463,7 +477,7 @@ export function initAssignments(session) {
       card.append(head, details); list.append(card);
     }
     status.textContent = matching.length
-      ? `${matching.length} ${matching.length === 1 ? "assignment" : "assignments"} for the selected date.`
-      : "No assignments for the selected project and date.";
+      ? `${matching.length} ${matching.length === 1 ? "assignment" : "assignments"} for the selected dates.`
+      : "No assignments for the selected project and dates.";
   }
 }

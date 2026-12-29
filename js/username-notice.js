@@ -1,5 +1,6 @@
 import { callPortal, requireSession } from "./auth.js";
 import { renderPortalHeader } from "./portal-header.js";
+import { openPortalHome } from "./username-notice-route.js?v=overview-home";
 
 const get = (id) => document.getElementById(id);
 const session = await requireSession();
@@ -9,7 +10,7 @@ if (session) {
   try {
     const notice = await callPortal("des_username_notice");
     if (!notice?.pending) {
-      window.location.replace("select.html?view=back");
+      openPortalHome(session.role);
     } else {
       const dialog = get("confirmUsername");
       const confirm = get("confirmContinue");
@@ -38,7 +39,7 @@ if (session) {
         confirm.disabled = back.disabled = true;
         try {
           await callPortal("des_username_notice", { acknowledge: true });
-          window.location.replace("select.html?view=back");
+          openPortalHome(session.role);
         } catch {
           confirmStatus.textContent = "Could not save your confirmation. Please try again.";
           confirm.disabled = back.disabled = false;

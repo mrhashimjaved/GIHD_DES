@@ -42,7 +42,8 @@
       <div class="panel-head"><h2 id="activityTitle">Submission Activity</h2><button class="btn" id="activityRefresh" type="button">Refresh activity</button></div>
       <p class="case-meta">Grouped by school, class, section, wave, stream, and operator. Dates and times use Pakistan time. Each saved stream entry counts as one submission.</p>
       <div class="tracking-filters">
-        <label>Submission date <input type="date" id="activityDate" required></label>
+        <label>Start date <input type="date" id="activityDate" required></label>
+        <label>End date <input type="date" id="activityEndDate" required></label>
         <div class="date-shortcuts" id="activityDateShortcuts" role="group" aria-label="Submission dates"></div>
         <label>Project <select id="activityProject"><option value="">All projects</option></select></label>
         <label>Wave <select id="activityWave" disabled><option value="">All waves</option></select></label>
@@ -99,7 +100,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=working-days"></script>
+  <script type="module" src="js/progress.js?v=activity-range"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

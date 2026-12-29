@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="admin.css?v=case-file-steps">
+  <link rel="stylesheet" href="admin.css?v=assignment-date-range">
   <link rel="stylesheet" href="user-management.css?v=edit-account">
   <link rel="stylesheet" href="date-shortcuts.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
@@ -164,8 +164,8 @@
         <div class="assignment-toolbar">
           <label for="assignmentHistoryBasis">Date type</label>
           <select id="assignmentHistoryBasis"><option value="created">Date assigned</option><option value="file">File date</option></select>
-          <label for="assignmentHistoryDate">Date</label>
-          <input type="date" class="assignment-date" id="assignmentHistoryDate" required>
+          <label>Start date <input type="date" class="assignment-date" id="assignmentHistoryDate" required></label>
+          <label>End date <input type="date" class="assignment-date" id="assignmentHistoryEndDate" required></label>
           <div id="assignmentHistoryShortcuts" class="date-shortcuts" role="group" aria-label="Assignment dates"></div>
         </div>
         <div id="assignmentList"></div>
@@ -173,22 +173,22 @@
       <p id="assignmentsStatus" class="case-meta" role="status"></p>
       <section id="assignmentSchedule" aria-labelledby="scheduleTitle" hidden>
         <div class="assignment-toolbar">
-          <h3 id="scheduleTitle">Daily schedule</h3>
-          <label for="scheduleDate">File date</label>
-          <input type="date" id="scheduleDate" required>
+          <h3 id="scheduleTitle">Case-file schedule</h3>
+          <label>Start date <input type="date" id="scheduleDate" required></label>
+          <label>End date <input type="date" id="scheduleEndDate" required></label>
           <div id="adminScheduleShortcuts" class="date-shortcuts" role="group" aria-label="Schedule dates"></div>
         </div>
         <p class="case-meta" id="scheduleStatus" role="status"></p>
-        <div class="scroll" role="region" aria-label="Daily assignments" tabindex="0">
+        <div class="scroll" role="region" aria-label="Scheduled assignments" tabindex="0">
           <table id="scheduleTable" hidden>
-            <thead><tr><th scope="col">DEO</th><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">School, class and section</th></tr></thead>
+            <thead><tr><th scope="col">File date</th><th scope="col">DEO</th><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">School, class and section</th></tr></thead>
             <tbody id="scheduleRows"></tbody>
           </table>
         </div>
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=edit-account"></script>
+  <script type="module" src="js/admin.js?v=assignment-date-range"></script>
   <script type="module" src="js/portal-sidebar.js?v=assignment-history"></script>
 </body>
 </html>
