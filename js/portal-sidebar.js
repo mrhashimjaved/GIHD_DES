@@ -6,7 +6,7 @@ const ITEMS = [
   ["entry", "Data Entry", "select.html?view=entry", "✎"],
   ["schedule", "My Schedule", "my-schedule.html", "▣"],
   ["assignments", "Case File Assignment", "admin.html#assignments", "▣"],
-  ["verification", "Verification", "select.html?view=verification", "✓"],
+  ["verification", "QC (Verification)", "select.html?view=verification", "✓"],
   ["export", "Export Data", "export.html", "⇩"],
   ["users", "User Management", "admin.html#users", "♙"],
 ];
