@@ -7,8 +7,8 @@ import { createQcFilters, loadQcRows, qcCaseGroups, qcCaseLocation } from "./qc-
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=single-section-match";
-import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=unified-counts";
+import { loadAssignmentCounts } from "./assignment-progress.js?v=unified-counts";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
 import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=verification-status";

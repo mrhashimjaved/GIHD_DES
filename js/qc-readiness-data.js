@@ -1,4 +1,4 @@
-import { assignmentRowTotal, assignmentSectionCounts, sectionKey } from "./assignment-progress.js?v=cases-per-row";
+import { assignmentFileTarget, assignmentRowTotal, assignmentSectionCounts, assignmentSectionKey } from "./assignment-progress.js?v=unified-counts";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 
 const clean = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -13,13 +13,13 @@ for (const label of ASSIGNMENT_SCHOOLS) {
   }
 }
 
-function location(row) {
+function location(row, project) {
   const schoolId = available(row.school_id);
   const schoolName = available(row.school_name || row.school);
   const school = schoolAliases.get(schoolId) || schoolAliases.get(schoolName) || schoolId || schoolName;
   const combined = available(row.class_section).match(/^(?:class\s*)?(\d{1,2}|[ivx]{1,4})(?:[\s/–-]*(?:section\s*)?([a-z]))?$/);
   const className = (available(row.class_name ?? row.class) || combined?.[1] || "").replace(/^class\s*/, "");
-  const section = sectionKey(available(row.section) || combined?.[2]);
+  const section = assignmentSectionKey(available(row.section) || combined?.[2], project);
   const schoolConflict = schoolAliases.get(schoolId) && schoolAliases.get(schoolName)
     && schoolAliases.get(schoolId) !== schoolAliases.get(schoolName);
   return { school, className, section, wave: waveLabel(row.wave ?? row.assessment_wave), schoolConflict };
@@ -34,7 +34,7 @@ function logCounts(log, item) {
   return assignmentSectionCounts(log, item.school, item.className, item.wave);
 }
 
-export function buildQcReadiness(entries, files, log) {
+export function buildQcReadiness(entries, files, log, project = "nsmhp") {
   const groups = new Map();
   const pairs = new Map();
   const entriesByFile = new Map();
@@ -44,14 +44,14 @@ export function buildQcReadiness(entries, files, log) {
     return groups.get(key);
   }
   for (const entry of entries) {
-    const item = location(entry);
+    const item = location(entry, project);
     const key = JSON.stringify([entry.serial_no, entry.route, entry.wave]);
     if (!pairs.has(key)) pairs.set(key, { serial: entry.serial_no, route: entry.route, wave: item.wave });
     pairs.get(key)[entry.stream] = item;
     group(item)[entry.stream]++;
     const owner = JSON.stringify([entry.deo_id, entry.stream, locationKey(item)]);
     if (!entriesByFile.has(owner)) entriesByFile.set(owner, new Set());
-    entriesByFile.get(owner).add(key);
+    entriesByFile.get(owner).add(JSON.stringify([clean(entry.serial_no), entry.route, entry.wave]));
   }
 
   const fileTotals = [];
@@ -60,7 +60,7 @@ export function buildQcReadiness(entries, files, log) {
     const submitted = new Set();
     const distinctLocations = new Map();
     for (const row of file.sections) {
-      const item = location({ ...row, assessment_wave: file.assessment_wave });
+      const item = location({ ...row, assessment_wave: file.assessment_wave }, project);
       const key = locationKey(item);
       distinctLocations.set(key, item);
       const bucket = group(item);
@@ -77,18 +77,16 @@ export function buildQcReadiness(entries, files, log) {
     const reference = references.length && references.length === file.sections.length && references.every(Number.isSafeInteger)
       ? references.reduce((sum, value) => sum + value, 0) : null;
     const originalTotal = assignmentRowTotal(file.sections);
-    const savedSource = file.sections.every((row) => row.cases_source === "assessment_log") ? "Saved log counts" : "Saved row counts";
-    const total = file.manual_total ?? reference ?? originalTotal;
-    const source = file.manual_total != null ? "Manual override" : reference != null ? "Assessment Log" : savedSource;
+    const { total, source } = assignmentFileTarget({ ...file, project }, log);
     const summary = { file, locations, originalTotal, reference, submitted: file.assigned_stream ? submitted.size : null };
     coverageFiles.push({ ...summary, total, source });
-    if (file.manual_total != null) fileTotals.push(summary);
+    fileTotals.push({ ...summary, total });
   }
 
   for (const key of log?.keys() || []) {
     const [wave, school, className, section] = key.split("|");
     if (schoolAliases.get(school) && /^\d{1,2}$/.test(className)) {
-      group(location({ school, class: className, section, wave }));
+      group(location({ school, class: className, section, wave }, project));
     }
   }
   const namedClasses = new Set([...groups.values()].filter((item) => item.section).map((item) => locationKey(item, false)));
@@ -135,7 +133,7 @@ export function assignmentCoverage(files, wave, stream) {
   const locations = new Map();
   for (const group of scoped) {
     for (const item of group.locations) {
-      const key = locationKey(item, false);
+      const key = JSON.stringify([group.file.deo_id, locationKey(item, false)]);
       if (!locations.has(key)) locations.set(key, []);
       locations.get(key).push({ group, section: item.section });
     }
@@ -144,7 +142,7 @@ export function assignmentCoverage(files, wave, stream) {
   for (const entries of locations.values()) {
     for (const entry of entries) {
       if (entries.some((other) => other !== entry &&
-        (!other.section || !entry.section || entry.section === other.section))) ambiguous.add(entry.group);
+        entry.section === other.section)) ambiguous.add(entry.group);
     }
   }
   const counted = scoped.filter((group) => group.total != null && !ambiguous.has(group)

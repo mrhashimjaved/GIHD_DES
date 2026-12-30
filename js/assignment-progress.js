@@ -7,11 +7,15 @@ function schoolAliases(value) {
   return match ? [full, match[1], match[2]] : [full];
 }
 function countKey(school, className, section) {
-  return `${clean(school)}|${clean(className).replace(/^class\s*/, "")}|${sectionKey(section)}`;
+  return `${clean(school)}|${clean(className).replace(/^class\s*/, "")}|${assignmentSectionKey(section, "nsmhp")}`;
 }
 export function sectionKey(value) {
   const section = clean(value);
   return /^(one section only|only one section|no section)$/.test(section) ? "" : section.replace(/^section\s*/, "");
+}
+export function assignmentSectionKey(value, project) {
+  const key = sectionKey(value);
+  return project === "nsmhp" && key === "none" ? "" : key;
 }
 export function assignmentSectionCounts(counts, school, className, wave) {
   for (const alias of schoolAliases(school)) {
@@ -36,6 +40,22 @@ export function assignmentRowTotal(sections) {
     ? sections.reduce((total, { cases }) => total + cases, 0)
     : null;
 }
+export function assignmentFileTarget(file, log) {
+  if (file.manual_total != null) {
+    return { total: file.partial ? null : Number(file.manual_total), source: "Manual override" };
+  }
+  const sections = file.sections;
+  const saved = assignmentRowTotal(sections);
+  if (saved != null) return { total: saved, source: "Saved row counts" };
+  const totals = sections.map((row) => {
+    if (Object.hasOwn(row, "cases")) return row.cases;
+    const section = assignmentSectionKey(row.section, file.project);
+    const matches = log ? assignmentSectionCounts(log, row.school, row.class, file.assessment_wave) : [];
+    return (!section && matches.length !== 1) ? null : matches.find((item) => item.section === section)?.count;
+  });
+  return { total: totals.length && totals.every(Number.isSafeInteger) ? totals.reduce((a, b) => a + b, 0) : null,
+    source: "Assessment Log" };
+}
 function schoolMatches(recordSchools, assignedSchool) {
   const match = assignedSchool.match(/^([bg]\d+)\.\s*(.+)$/i);
   return recordSchools.includes(clean(assignedSchool))
@@ -53,7 +73,7 @@ export function recordLocation(record, project) {
     school,
     schoolLabel: [get("School_ID"), get("School_Name")].filter(Boolean).map(String).join(" · "),
     className: clean(get("Class_Num") || parsed?.[1]).replace(/^class\s*/, ""),
-    section: sectionKey(get("Section") || parsed?.[2]),
+    section: assignmentSectionKey(get("Section") || parsed?.[2], project),
   };
 }
 
@@ -65,41 +85,28 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
     result.files++;
     const fileSerials = new Set();
     const fileEntries = new Set();
-    let fileExpected = file.manual_total == null ? 0 : file.partial ? null : Number(file.manual_total);
+    const { total: fileExpected } = assignmentFileTarget({ ...file, project }, expectedCounts);
     for (const row of file.sections) {
       const matched = entries.filter((record) => {
         if (record.deo_id !== file.deo_id) return false;
         if (file.assigned_stream && record.stream !== file.assigned_stream) return false;
         if (project === "nsmhp" && file.assessment_wave && record.wave !== (file.assessment_wave === "Pre" ? "t0" : "t1")) return false;
         const location = locations.get(record);
-      const assignedSection = sectionKey(row.section);
-      const sectionMatches = location.section === assignedSection
-        || (project === "nsmhp" && assignedSection === "" && location.section === "none");
         return schoolMatches(location.school, row.school)
-          && location.className === clean(row.class)
-        && sectionMatches;
+          && location.className === clean(row.class).replace(/^class\s*/, "")
+          && location.section === assignmentSectionKey(row.section, project);
       });
       for (const record of matched) {
-        fileSerials.add(clean(record.serial_no));
+        fileSerials.add(JSON.stringify([clean(record.serial_no), record.route || ""]));
         fileEntries.add(record);
-      }
-      if (file.manual_total == null && Object.hasOwn(row, "cases")) {
-        if (!Number.isSafeInteger(row.cases)) fileExpected = null;
-        else if (fileExpected != null) fileExpected += row.cases;
-      } else if (file.manual_total == null && expectedCounts) {
-        const target = assignmentSectionCounts(expectedCounts, row.school, row.class, file.assessment_wave)
-          .find((item) => item.section === sectionKey(row.section))?.count;
-        if (target == null) fileExpected = null;
-        else if (fileExpected != null) fileExpected += target;
-      } else if (file.manual_total == null) {
-        fileExpected = null;
       }
     }
     for (const record of fileEntries) {
       if (result.matchedEntries.has(record)) result.overlappingMatches = true;
       result.matchedEntries.add(record);
     }
-    result.entered = result.matchedEntries.size;
+    result.entered = new Set([...result.matchedEntries].map((record) =>
+      JSON.stringify([clean(record.serial_no), record.route || "", record.wave || "", record.stream]))).size;
     result.expected = fileExpected == null || result.expected == null ? null : result.expected + fileExpected;
     result.pending = fileExpected == null || result.pending == null || result.overlappingMatches
       ? null : result.pending + Math.max(0, fileExpected - fileSerials.size);
@@ -147,7 +154,7 @@ export function scopedAssignments(files) {
     const sections = file.sections.filter((row) =>
       (!school || schoolMatches([clean(school), clean(schoolLabel)], row.school))
       && (!className || clean(row.class) === clean(className))
-      && (!section || sectionKey(row.section) === sectionKey(section)));
+      && (!section || assignmentSectionKey(row.section, file.project) === assignmentSectionKey(section, file.project)));
     return { ...file, sections, partial: sections.length !== file.sections.length };
   }).filter((file) => file.sections.length);
 }

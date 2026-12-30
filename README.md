@@ -159,6 +159,8 @@ The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy chec
 
 **Save case** writes the selected QC corrections and their DEO error records in one database transaction for Usual Imp. and NSMHP. If either write fails, the case save rolls back. If the reviewed values or a saved correction changed, refresh the case before retrying. Apply [supabase_qc_atomic_save.sql](supabase_qc_atomic_save.sql) before publishing the QC pages that use it.
 
+Assignment reporting uses the file’s manual target first, then saved row counts, with an unambiguous Assessment Log count available for legacy rows without a saved count. In NSMHP, `none` and `One Section Only` match a blank assignment section within the same DEO, school, class, wave, and stream. Case Count Verification lists each active case file’s assigned target and matched submissions. Apply the current [supabase_my_progress.sql](supabase_my_progress.sql) before publishing the updated assignment views.
+
 On NSMHP quality control, **Data Entry Errors** counts affected cases by serial, route and wave and shows how many incorrect answers QC flagged for each named item. Filter the tab by operator or wave, or expand a case for details.
 
 In the NSMHP Data Entry Report, school, class and section options come from all saved submissions for the selected wave. Case status applies only to the Case verification tab.

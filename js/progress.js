@@ -1,6 +1,6 @@
 import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { createQcView } from "./qc-view.js";
-import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js";
+import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js?v=unified-counts";
 import { initSubmissionActivity } from "./submission-activity.js?v=activity-range";
 
 const count = new Intl.NumberFormat("en-US");

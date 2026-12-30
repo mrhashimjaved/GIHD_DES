@@ -1,6 +1,6 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js";
-import { loadAssignmentCounts } from "./assignment-progress.js?v=cases-per-row";
-import { buildQcReadiness, savedStreamTotal } from "./qc-readiness-data.js?v=assignment-availability";
+import { loadAssignmentCounts } from "./assignment-progress.js?v=unified-counts";
+import { buildQcReadiness, savedStreamTotal } from "./qc-readiness-data.js?v=unified-counts";
 import { assignmentSchools, renderAssignmentCards } from "./qc-assignment-cards.js";
 import { readReadinessEntries } from "./qc-readiness-rows.js";
 
@@ -109,7 +109,7 @@ async function load() {
       key === "nsmhp" ? loadAssignmentCounts(key).catch(() => null) : null,
     ]);
     if (revision !== request) return;
-    result = buildQcReadiness(entries, assignments, log);
+    result = buildQcReadiness(entries, assignments, log, key);
     const previousSchool = school.value;
     const schools = [...new Set(result.groups.map((item) => item.school).filter(Boolean))].sort();
     school.replaceChildren(new Option("All schools", ""), ...schools.map((name) => new Option(name, name)));
@@ -328,7 +328,7 @@ function render() {
   const overrides = (result?.fileTotals || []).filter(({ file, locations }) =>
     (!wave.value || wave.value === file.assessment_wave) && (!school.value || locations.some((item) => item.school === school.value)));
   get("overridePanel").hidden = !overrides.length;
-  setRows("overrideRows", overrides.map(({ file, locations, originalTotal, reference, submitted }) =>
+  setRows("overrideRows", overrides.map(({ file, locations, originalTotal, reference, submitted, total }) =>
     [file.assigned_date, file.deo_name, locations.map(locationText).join("; "), file.assessment_wave || "Overall",
-      file.assigned_stream || "—", number(file.manual_total), number(originalTotal), number(reference), number(submitted)]), 9, "");
+      file.assigned_stream || "—", number(file.manual_total), number(originalTotal), number(reference), number(total), number(submitted)]), 10, "");
 }

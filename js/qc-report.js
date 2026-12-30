@@ -1,4 +1,4 @@
-import { assignmentProgress, recordLocation, scopedAssignments } from "./assignment-progress.js?v=single-section-match";
+import { assignmentProgress, recordLocation, scopedAssignments } from "./assignment-progress.js?v=unified-counts";
 
 export function initQcReportTabs(onChange) {
   const review = document.getElementById("review");

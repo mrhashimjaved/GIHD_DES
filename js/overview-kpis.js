@@ -1,6 +1,6 @@
 import { callPortal } from "./auth.js";
-import { loadAssignmentCounts } from "./assignment-progress.js?v=cases-per-row";
-import { assignmentCoverage, buildQcReadiness } from "./qc-readiness-data.js?v=overview-kpis";
+import { loadAssignmentCounts } from "./assignment-progress.js?v=unified-counts";
+import { assignmentCoverage, buildQcReadiness } from "./qc-readiness-data.js?v=unified-counts";
 import { readReadinessEntries } from "./qc-readiness-rows.js";
 
 export const AGING_DAYS = 3;
@@ -19,7 +19,7 @@ export async function loadOverviewKpis(projects) {
           readReadinessEntries(project),
           project === "nsmhp" ? loadAssignmentCounts(project).catch(() => null) : null,
         ]);
-        return [project, { files: buildQcReadiness(entries, files, log).coverageFiles,
+        return [project, { files: buildQcReadiness(entries, files, log, project).coverageFiles,
           logUnavailable: project === "nsmhp" && !log }];
       } catch {
         return [project, null];
