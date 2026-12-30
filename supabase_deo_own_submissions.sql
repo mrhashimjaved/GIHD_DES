@@ -17,39 +17,52 @@ begin
 end
 $$;
 
+-- The API role may evaluate this limited identity helper from RLS.
+-- The full account-row function stays private.
+create or replace function des_private.current_deo_identity()
+returns table (id uuid, name text)
+language sql stable security definer set search_path = '' as $$
+  select account.id, account.name
+  from des_private.current_user_row() account
+  where account.role = 'DEO' and not account.must_change_password
+$$;
+
+revoke all on function des_private.current_deo_identity() from public, anon, authenticated;
+grant execute on function des_private.current_deo_identity() to anon;
+
 alter policy project_read on public.records using (
   (select des_private.can_access('gihd', array['QC', 'Admin']))
   or (
     (select des_private.can_access('gihd', array['DEO']))
-    and deo_id = (select (des_private.current_user_row()).id)
+    and deo_id = (select id from des_private.current_deo_identity())
   )
 );
 alter policy project_read on public.nsmhp_records using (
   (select des_private.can_access('nsmhp', array['QC', 'Admin']))
   or (
     (select des_private.can_access('nsmhp', array['DEO']))
-    and deo_id = (select (des_private.current_user_row()).id)
+    and deo_id = (select id from des_private.current_deo_identity())
   )
 );
 
 alter policy entry_insert on public.records with check (
   (select des_private.can_access('gihd', array['DEO']))
-  and deo_id = (select (des_private.current_user_row()).id)
-  and deo_name = (select (des_private.current_user_row()).name)
+  and deo_id = (select id from des_private.current_deo_identity())
+  and deo_name = (select name from des_private.current_deo_identity())
 );
 alter policy entry_insert on public.nsmhp_records with check (
   (select des_private.can_access('nsmhp', array['DEO']))
-  and deo_id = (select (des_private.current_user_row()).id)
-  and deo_name = (select (des_private.current_user_row()).name)
+  and deo_id = (select id from des_private.current_deo_identity())
+  and deo_name = (select name from des_private.current_deo_identity())
 );
 
 alter policy entry_update on public.records using (
   (select des_private.can_access('gihd', array['DEO']))
-  and deo_id = (select (des_private.current_user_row()).id)
+  and deo_id = (select id from des_private.current_deo_identity())
 ) with check (
   (select des_private.can_access('gihd', array['DEO']))
-  and deo_id = (select (des_private.current_user_row()).id)
-  and deo_name = (select (des_private.current_user_row()).name)
+  and deo_id = (select id from des_private.current_deo_identity())
+  and deo_name = (select name from des_private.current_deo_identity())
 );
 
 commit;
