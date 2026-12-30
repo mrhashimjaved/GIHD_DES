@@ -79,7 +79,7 @@ async function loadDashboard() {
         if (error.code === "PGRST202") { state.rosterUnavailable = true; return []; }
         throw error;
       }),
-      callPortal("des_case_file_list", { selected_project: "gihd" }).catch((error) => {
+      callPortal("des_reporting_case_files", { selected_project: "gihd" }).catch((error) => {
         if (error.code === "PGRST202") { state.assignmentsUnavailable = true; return []; }
         throw error;
       }),

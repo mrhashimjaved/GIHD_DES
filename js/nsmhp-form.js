@@ -344,6 +344,12 @@ async function submitRecord(event) {
   try {
     if (!isSupabaseConfigured) throw new Error("Supabase is not configured.");
     const row = { serial_no: serialNo, route, wave, stream, deo_id: session.id, deo_name: session.name, record_data: payload, numeric_data: numericData };
+    const testSaved = await callPortal("des_save_test_submission", { selected_project: "nsmhp", submission: row });
+    if (testSaved) {
+      resetEntry(form);
+      status.textContent = "Test entry saved. It is excluded from live reporting.";
+      return;
+    }
     await checkStreamA("nsmhp", row);
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
@@ -353,6 +359,8 @@ async function submitRecord(event) {
     if (error.details === "DES_STREAM_A_REQUIRED") {
       status.textContent = streamARequiredMessage("nsmhp");
       document.getElementById("serialFlagPanel").hidden = false;
+    } else if (error.details === "DES_TEST_STREAM_A_REQUIRED") {
+      status.textContent = "Save Stream A in test mode for this serial, programme and wave before submitting test Stream B.";
     } else if (error.code === "23505") {
       status.textContent = "An entry already exists for this serial, programme, wave and stream. The saved entry is unchanged. Check the selected details. If the existing entry needs correction, contact your QC reviewer.";
     } else {

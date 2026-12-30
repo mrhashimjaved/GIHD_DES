@@ -13,7 +13,7 @@ export async function loadOverviewKpis(projects) {
     callPortal("des_overview_qc_kpis", { age_days: AGING_DAYS }).catch(() => []),
     ...projects.map(async (project) => {
       try {
-        const files = await callPortal("des_case_file_list", { selected_project: project });
+        const files = await callPortal("des_reporting_case_files", { selected_project: project });
         if (!files.some((file) => file.active)) return [project, { files: [], logUnavailable: false }];
         const [entries, log] = await Promise.all([
           readReadinessEntries(project),

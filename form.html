@@ -616,7 +616,7 @@ const FORM_SECTIONS = [
   <button class="btn-submit" id="submitBtn" onclick="handleSubmit()">Submit Record ↗</button>
 </div>
 
-<script type="module" src="js/des-storage.js?v=insert-only"></script>
+<script type="module" src="js/des-storage.js?v=isolated-test-entry"></script>
 
 <!-- ═══════════════════ MAIN SCRIPT ═══════════════════════════ -->
 <script>
@@ -907,13 +907,15 @@ async function submitData() {
   payload.Class_Section = [payload.Class_Num, payload.Section].filter(Boolean).join('-');
 
   try {
-    await window.desStorage.submitDesRecord(payload, FORM_SECTIONS);
+    const result = await window.desStorage.submitDesRecord(payload, FORM_SECTIONS);
     submittedKeys.add(buildKey());
-    showToast('Record submitted to server successfully', 'success');
+    showToast(result.testSaved ? 'Test entry saved. It is excluded from live reporting.' : 'Record submitted to server successfully', 'success');
     clearForm();
   } catch(e) {
     if (e.details === 'DES_STREAM_A_REQUIRED') {
       document.getElementById('pairStatus').textContent = window.desStorage.streamARequiredMessage('gihd');
+    } else if (e.details === 'DES_TEST_STREAM_A_REQUIRED') {
+      document.getElementById('pairStatus').textContent = 'Save Stream A in test mode for this serial before submitting test Stream B.';
     } else if (e.code === '23505') {
       document.getElementById('pairStatus').textContent = 'An entry already exists for this serial and stream. The saved entry is unchanged. Check the serial and stream. If the existing entry needs correction, contact your QC reviewer.';
     } else {

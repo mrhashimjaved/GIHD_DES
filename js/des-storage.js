@@ -62,6 +62,12 @@ export async function saveRecordToSupabase(payload, formSections) {
   if (!row.serial_no || !row.stream) {
     throw new Error("Serial_No and stream are required before saving.");
   }
+  const { data: testSaved, error: testError } = await supabase.rpc("des_save_test_submission", {
+    selected_project: "gihd",
+    submission: row,
+  });
+  if (testError) throw testError;
+  if (testSaved) return { testSaved: true };
 
   await checkStreamA("gihd", row);
   const { data, error } = await supabase
@@ -87,7 +93,7 @@ export async function postToGoogleSheets(payload) {
 export async function submitDesRecord(payload, formSections, options = {}) {
   const supabaseResult = await saveRecordToSupabase(payload, formSections);
 
-  if (options.alsoPostToSheets) {
+  if (options.alsoPostToSheets && !supabaseResult.testSaved) {
     await postToGoogleSheets(payload);
   }
 

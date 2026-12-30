@@ -105,7 +105,7 @@ async function load() {
   try {
     const [entries, assignments, log] = await Promise.all([
       readReadinessEntries(key),
-      callPortal("des_case_file_list", { selected_project: key }),
+      callPortal("des_reporting_case_files", { selected_project: key }),
       key === "nsmhp" ? loadAssignmentCounts(key).catch(() => null) : null,
     ]);
     if (revision !== request) return;

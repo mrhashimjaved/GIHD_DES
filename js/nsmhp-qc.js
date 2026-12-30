@@ -102,7 +102,7 @@ async function load() {
         if (error.code === "PGRST202") { rosterUnavailable = true; return []; }
         throw error;
       }),
-      callPortal("des_case_file_list", { selected_project: "nsmhp" }).catch((error) => {
+      callPortal("des_reporting_case_files", { selected_project: "nsmhp" }).catch((error) => {
         if (error.code === "PGRST202") { assignmentsUnavailable = true; return []; }
         throw error;
       }),
