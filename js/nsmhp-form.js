@@ -173,23 +173,30 @@ function bindSectionSuggestions() {
     const normalize = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
     const schoolId = normalize(school.value);
     const schoolName = normalize(schools.get(school.value));
-    const assigned = new Set((progress || [])
+    const assignedLocations = (progress || [])
       .filter((row) => row.project === "nsmhp" && row.assessment_wave === assessmentWave && row.stream === stream)
       .flatMap((row) => row.files)
-      .flatMap((file) => file.sections)
-      .filter((row) => {
-        const location = normalize(row.school);
-        return (location === schoolId || location === schoolName || location.startsWith(schoolId + "."))
-          && normalize(row.class).replace(/^class\s*/, "") === grade.value;
-      })
+      .flatMap((file) => file.sections);
+    const assignedSchool = assignedLocations.filter((row) => {
+      const location = normalize(row.school);
+      return location === schoolId || location === schoolName || location.startsWith(schoolId + ".");
+    });
+    const assigned = new Set(assignedSchool
+      .filter((row) => normalize(row.class).replace(/^class\s*/, "") === grade.value)
       .map((row) => sectionKey(row.section)));
     const logSections = (counts ? assignmentSectionCounts(counts, school.value, grade.value, assessmentWave) : [])
       .map((row) => row.section);
     const matchingLogSections = progress ? logSections.filter((value) => assigned.has(value)) : logSections;
     const matches = matchingLogSections.length ? matchingLogSections : [...assigned];
-    status.textContent = matches.length ? "" : progress
-      ? "No section suggestion for this school, class, wave and stream. Enter the section from the source form."
-      : "Section suggestions are unavailable. Enter the section from the source form.";
+    if (matches.length) {
+      status.textContent = "";
+    } else if (!progress) {
+      status.textContent = "We couldn’t check your assignments. Check My Schedule before continuing.";
+    } else if (!assignedSchool.length) {
+      status.textContent = `${school.value} · ${schools.get(school.value)} is not one of your assigned schools for ${assessmentWave}, Stream ${stream}. Select an assigned school or check My Schedule.`;
+    } else {
+      status.textContent = `Class ${grade.value} at ${school.value} is not among your assigned classes for ${assessmentWave}, Stream ${stream}. Select an assigned class or check My Schedule.`;
+    }
     for (const suggestedSection of matches) {
       const value = suggestedSection ? suggestedSection.toUpperCase() : "One Section Only";
       const button = document.createElement("button");
