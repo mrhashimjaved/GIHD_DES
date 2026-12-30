@@ -4,7 +4,6 @@ import { callPortal, logout, requireSession } from "./auth.js";
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
 import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseGroups, qcCaseLocation } from "./qc-filters.js?v=eligible-locations";
-import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
@@ -399,36 +398,30 @@ async function saveCase(pair, choices, button) {
   button.disabled = true;
   button.textContent = "Saving…";
   try {
-    for (const { diff, source, value } of decisions) await persistCorrection(pair, diff, source, value);
+    const previous = new Map(corrections.filter((row) => keyOf(row) === pair.key)
+      .map((row) => [row.field_name, row.correct_value]));
+    await callPortal("des_qc_save_case", {
+      selected_project: "nsmhp",
+      case_serial: pair.serial_no,
+      selected_route: pair.route,
+      selected_wave: pair.wave,
+      decisions: decisions.map(({ diff, source, value }) => ({
+        field: diff.field,
+        source,
+        observed_a: diff.a == null ? null : String(diff.a),
+        observed_b: diff.b == null ? null : String(diff.b),
+        previous_value: previous.get(diff.field) ?? null,
+        manual_value: source === "manual" ? String(value) : null,
+      })),
+    });
     editingCaseKey = null;
     await load();
     showQcMessage("Case choices saved.");
   } catch (error) {
-    await load();
-    showQcMessage(`Case save stopped. Some items may have been saved. ${error.message}`, "error");
+    showQcMessage(`Could not confirm the case save. ${error.message}`, "error");
   } finally {
     button.disabled = false;
     button.textContent = "Save case";
-  }
-}
-
-// Stores the selected value for each field, retaining the original A/B entries for a future discrepancy report.
-async function persistCorrection(pair, diff, source, value) {
-  const row = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, field_name: diff.field, correct_value: String(value), qc_user_id: session.id };
-  const { error } = await supabase.from("nsmhp_corrections").upsert(row, { onConflict: "serial_no,route,wave,field_name" });
-  if (error) throw error;
-  for (const stream of ["A", "B"]) {
-    const record = pair[stream];
-    const wrongValue = diff[stream.toLowerCase()];
-    const existingError = deoErrors.find((item) => correctionKey(item) === `${pair.key}|${diff.field}` && item.stream === stream);
-    if (String(wrongValue ?? "") !== String(value)) {
-      const errorRow = { serial_no: pair.serial_no, route: pair.route, wave: pair.wave, stream, field_name: diff.field, wrong_value: String(wrongValue ?? ""), deo_id: record.deo_id, deo_name: record.deo_name };
-      const { error: trackingError } = await supabase.from("nsmhp_deo_errors").upsert(errorRow, { onConflict: "serial_no,route,wave,stream,field_name" });
-      if (trackingError) throw new Error(`Correction saved, but error tracking failed. ${trackingError.message}`);
-    } else if (existingError) {
-      const { error: deleteError } = await supabase.from("nsmhp_deo_errors").delete().eq("id", existingError.id);
-      if (deleteError) throw new Error(`Correction saved, but error tracking failed. ${deleteError.message}`);
-    }
   }
 }
 

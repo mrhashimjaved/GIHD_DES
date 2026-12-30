@@ -157,6 +157,8 @@ Admins and Super Users open Overview after sign-in and any required account step
 
 The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy checks, QC correction, and verified export fit together. The tab is available to Admins, Super Users, and QC accounts.
 
+**Save case** writes the selected QC corrections and their DEO error records in one database transaction for Usual Imp. and NSMHP. If either write fails, the case save rolls back. If the reviewed values or a saved correction changed, refresh the case before retrying. Apply [supabase_qc_atomic_save.sql](supabase_qc_atomic_save.sql) before publishing the QC pages that use it.
+
 On NSMHP quality control, **Data Entry Errors** counts affected cases by serial, route and wave and shows how many incorrect answers QC flagged for each named item. Filter the tab by operator or wave, or expand a case for details.
 
 In the NSMHP Data Entry Report, school, class and section options come from all saved submissions for the selected wave. Case status applies only to the Case verification tab.

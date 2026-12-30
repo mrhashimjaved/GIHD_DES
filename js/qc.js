@@ -3,7 +3,7 @@ import { callPortal, logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
 import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseLocation } from "./qc-filters.js?v=school-case-cards";
-import { isSupabaseConfigured, supabase } from "./supabase-client.js";
+import { isSupabaseConfigured } from "./supabase-client.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=assignment-reconciliation";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
@@ -389,56 +389,31 @@ async function saveCase(button, comparison) {
   button.disabled = true;
   button.textContent = "Saving…";
   try {
-    for (const choice of choices) await persistCorrection(comparison, choice.diff, choice.source, choice.correctValue);
+    const previous = new Map(state.corrections.filter((row) => row.serial_no === comparison.serialNo)
+      .map((row) => [row.field_name, row.correct_value]));
+    await callPortal("des_qc_save_case", {
+      selected_project: "gihd",
+      case_serial: comparison.serialNo,
+      selected_route: null,
+      selected_wave: null,
+      decisions: choices.map(({ diff, source, correctValue }) => ({
+        field: diff.fieldName,
+        source,
+        observed_a: diff.valueA == null ? null : String(diff.valueA),
+        observed_b: diff.valueB == null ? null : String(diff.valueB),
+        previous_value: previous.get(diff.fieldName) ?? null,
+        manual_value: source === "manual" ? String(correctValue) : null,
+      })),
+    });
     editingCaseSerial = null;
     await loadDashboard();
     showToast("Case choices saved.", "success");
   } catch (error) {
-    await loadDashboard();
-    showToast(`Case save stopped. Some items may have been saved. ${error.message}`, "error");
+    showToast(`Could not confirm the case save. ${error.message}`, "error");
   } finally {
     button.disabled = false;
     button.textContent = "Save case";
   }
-}
-
-async function persistCorrection(comparison, diff, source, correctValue) {
-  const serialNo = comparison.serialNo;
-  const fieldName = diff.fieldName;
-  const wrongRows = [];
-  if (source === "A") wrongRows.push(buildErrorRow(comparison.streamB, serialNo, fieldName, diff.valueB));
-  if (source === "B") wrongRows.push(buildErrorRow(comparison.streamA, serialNo, fieldName, diff.valueA));
-  if (source === "manual") {
-    wrongRows.push(buildErrorRow(comparison.streamA, serialNo, fieldName, diff.valueA));
-    wrongRows.push(buildErrorRow(comparison.streamB, serialNo, fieldName, diff.valueB));
-  }
-
-  const correction = {
-    serial_no: serialNo,
-    field_name: fieldName,
-    correct_value: String(correctValue),
-    qc_user_id: session.id,
-  };
-  const { error: correctionError } = await supabase.from("qc_corrections").upsert(correction, {
-    onConflict: "serial_no,field_name",
-  });
-  if (correctionError) throw correctionError;
-  const { error: removeError } = await supabase.from("deo_errors").delete()
-    .eq("serial_no", serialNo).eq("field_name", fieldName);
-  if (removeError) throw new Error(`Correction saved, but error tracking failed. ${removeError.message}`);
-  if (wrongRows.length > 0) {
-    const { error: errorInsertError } = await supabase.from("deo_errors").insert(wrongRows);
-    if (errorInsertError) throw errorInsertError;
-  }
-}
-
-function buildErrorRow(record, serialNo, fieldName, wrongValue) {
-  return {
-    deo_id: record?.deo_id || null,
-    serial_no: serialNo,
-    field_name: fieldName,
-    wrong_value: String(wrongValue ?? ""),
-  };
 }
 
 function getValidatedDataset() {
