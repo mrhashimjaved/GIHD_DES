@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>My Schedule | GIHD-DES</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="admin.css?v=schedule-entry-links">
+  <link rel="stylesheet" href="admin.css?v=schedule-row-alignment">
   <link rel="stylesheet" href="date-shortcuts.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
@@ -25,13 +25,13 @@
       <p class="case-meta" id="scheduleStatus" role="status"></p>
       <div class="scroll" role="region" aria-label="My assignments for the selected date" tabindex="0">
         <table id="scheduleTable" hidden>
-          <thead><tr><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">School, class and section</th></tr></thead>
+          <thead><tr><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">School, class and section</th><th scope="col">Data entry</th></tr></thead>
           <tbody id="scheduleRows"></tbody>
         </table>
       </div>
     </section>
   </main>
-  <script type="module" src="js/my-schedule.js?v=schedule-entry-links"></script>
+  <script type="module" src="js/my-schedule.js?v=schedule-row-alignment"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

@@ -30,30 +30,28 @@ async function load() {
     const files = await callPortal("des_my_schedule", { selected_date: day });
     if (current !== request) return;
     for (const file of files) {
-      const row = rows.insertRow();
-      for (const value of [PROJECTS[file.project], file.assessment_wave || "—",
-        file.assigned_stream ? `Stream ${file.assigned_stream}` : "—"]) {
-        row.insertCell().textContent = value;
-      }
-      const list = document.createElement("ul");
-      list.className = "schedule-locations";
       for (const section of file.sections) {
-        const item = document.createElement("li");
-        item.textContent = `${section.school} · Class ${section.class}${section.section ? ` · Section ${section.section}` : ""}`;
+        const row = rows.insertRow();
+        const location = `${section.school} · Class ${section.class}${section.section ? ` · Section ${section.section}` : ""}`;
+        for (const value of [PROJECTS[file.project], file.assessment_wave || "—",
+          file.assigned_stream ? `Stream ${file.assigned_stream}` : "—", location]) {
+          row.insertCell().textContent = value;
+        }
+        const action = row.insertCell();
         const href = scheduledEntryUrl(file, section);
         if (href) {
           const link = document.createElement("a");
           link.className = "btn";
           link.href = href;
           link.textContent = "Open Data Entry Form";
-          link.setAttribute("aria-label", `Open Data Entry Form for ${item.textContent}, ${file.assessment_wave}, Stream ${file.assigned_stream}`);
-          item.append(" ", link);
+          link.setAttribute("aria-label", `Open Data Entry Form for ${location}, ${file.assessment_wave}, Stream ${file.assigned_stream}`);
+          action.append(link);
+        } else {
+          action.textContent = "—";
         }
-        list.append(item);
       }
-      row.insertCell().append(list);
     }
-    table.hidden = !files.length;
+    table.hidden = !rows.rows.length;
     status.textContent = files.length
       ? `${files.length} ${files.length === 1 ? "assignment" : "assignments"} for the selected day.`
       : "You have no active assignments for the selected day.";
