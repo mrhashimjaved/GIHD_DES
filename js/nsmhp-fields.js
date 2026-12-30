@@ -52,7 +52,7 @@ export function getNsmhpSections(route, wave) {
     scale(`${wave}_Child_gender`, "Child gender", [[1, "Boy"], [2, "Girl"]]),
     field(`${wave}_Class_Num`, "Class", "number"),
     field(`${wave}_Section`, "Section"),
-    field(`${wave}_Child_Roll_num`, "School roll number", "number"),
+    field(`${wave}_Child_Roll_num`, "Class roll number", "number"),
     field(`${wave}_Observations`, "Observations"), field(`${wave}_DOE`, "DOE"),
   ];
   if (wave === "t0") demographics.push(
