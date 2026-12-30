@@ -1,5 +1,5 @@
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
-import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=cases-per-row";
+import { assignmentSectionCounts, loadAssignmentCounts, sectionKey } from "./assignment-progress.js?v=cases-per-row";
 import { bindGrowingText } from "./growing-text.js";
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
@@ -11,6 +11,7 @@ const route = sessionStorage.getItem("nsmhp_route");
 const wave = sessionStorage.getItem("nsmhp_wave");
 const stream = sessionStorage.getItem("nsmhp_stream");
 let sectionCountsRequest;
+let assignedFilesRequest;
 const schools = new Map(ASSIGNMENT_SCHOOLS.map((label) => [label.slice(0, label.indexOf(".")), label.slice(label.indexOf(".") + 1).trim()]));
 if (session) {
   if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
@@ -143,40 +144,66 @@ function bindSectionSuggestions() {
   suggestions.setAttribute("role", "group");
   suggestions.setAttribute("aria-label", "Assessment Log section suggestions");
   suggestions.hidden = true;
-  grade.after(suggestions);
+  const status = document.createElement("small");
+  status.className = "case-meta";
+  status.setAttribute("role", "status");
+  grade.after(suggestions, status);
   let revision = 0;
 
   async function update() {
     const current = ++revision;
     suggestions.hidden = true;
     suggestions.replaceChildren();
+    status.textContent = "";
     if (!school.value || !grade.value) return;
 
-    try {
-      sectionCountsRequest ??= loadAssignmentCounts("nsmhp", { ownProgress: true }).catch((error) => {
-        sectionCountsRequest = undefined;
-        throw error;
+    status.textContent = "Checking section suggestions…";
+    const assessmentWave = wave === "t0" ? "Pre" : "Post";
+    sectionCountsRequest ??= loadAssignmentCounts("nsmhp", { ownProgress: true }).catch(() => {
+      sectionCountsRequest = undefined;
+      return null;
+    });
+    assignedFilesRequest ??= callPortal("des_my_progress").catch(() => {
+      assignedFilesRequest = undefined;
+      return null;
+    });
+    const [counts, progress] = await Promise.all([sectionCountsRequest, assignedFilesRequest]);
+    if (current !== revision || !suggestions.isConnected) return;
+
+    const normalize = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+    const schoolId = normalize(school.value);
+    const schoolName = normalize(schools.get(school.value));
+    const assigned = new Set((progress || [])
+      .filter((row) => row.project === "nsmhp" && row.assessment_wave === assessmentWave && row.stream === stream)
+      .flatMap((row) => row.files)
+      .flatMap((file) => file.sections)
+      .filter((row) => {
+        const location = normalize(row.school);
+        return (location === schoolId || location === schoolName || location.startsWith(schoolId + "."))
+          && normalize(row.class).replace(/^class\s*/, "") === grade.value;
+      })
+      .map((row) => sectionKey(row.section)));
+    const logSections = (counts ? assignmentSectionCounts(counts, school.value, grade.value, assessmentWave) : [])
+      .map((row) => row.section);
+    const matchingLogSections = progress ? logSections.filter((value) => assigned.has(value)) : logSections;
+    const matches = matchingLogSections.length ? matchingLogSections : [...assigned];
+    status.textContent = matches.length ? "" : progress
+      ? "No section suggestion for this school, class, wave and stream. Enter the section from the source form."
+      : "Section suggestions are unavailable. Enter the section from the source form.";
+    for (const suggestedSection of matches) {
+      const value = suggestedSection ? suggestedSection.toUpperCase() : "One Section Only";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.textContent = suggestedSection ? `Section ${value}` : value;
+      button.addEventListener("click", () => {
+        section.value = value;
+        section.dispatchEvent(new Event("input", { bubbles: true }));
+        section.focus();
       });
-      const counts = await sectionCountsRequest;
-      if (current !== revision || !suggestions.isConnected) return;
-      const matches = assignmentSectionCounts(counts, school.value, grade.value, wave === "t0" ? "Pre" : "Post");
-      for (const { section: suggestedSection } of matches) {
-        const value = suggestedSection ? suggestedSection.toUpperCase() : "One Section Only";
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn";
-        button.textContent = suggestedSection ? `Section ${value}` : value;
-        button.addEventListener("click", () => {
-          section.value = value;
-          section.dispatchEvent(new Event("input", { bubbles: true }));
-          section.focus();
-        });
-        suggestions.append(button);
-      }
-      suggestions.hidden = !matches.length;
-    } catch {
-      // Manual entry stays available if the Assessment Log cannot be read.
+      suggestions.append(button);
     }
+    suggestions.hidden = !matches.length;
   }
 
   school.addEventListener("change", update);
