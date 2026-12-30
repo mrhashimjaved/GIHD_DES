@@ -47,14 +47,8 @@
   .assignment-history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .history-range-field { grid-column: 1 / -1; }
 }
-.assignment-range-dialog { width: min(100% - 24px, 440px); max-height: calc(100dvh - 24px); overflow: auto; color: var(--ink); }
-.assignment-range-dialog::backdrop { background: rgba(9, 24, 42, .5); }
-.assignment-range-dialog .range-month { justify-content: space-between; margin: 12px 0; }
-.range-weekdays, .range-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
-.range-weekdays { margin-bottom: 4px; color: var(--muted); font-size: 13px; }
-.range-days .btn { min-width: 0; padding-inline: 0; }
-.range-days .btn[aria-pressed="true"] { background: var(--accent-ink); color: var(--surface); border-color: var(--accent-ink); }
-.assignment-range-dialog .case-meta { margin-block: 12px; }
+.admin-schedule-filters { display: grid; justify-items: start; gap: 12px; }
+.admin-schedule-filters .range-filter { width: min(100%, 360px); }
 .assignment-file { margin-top: 10px; padding: 13px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
 .assignment-file-head strong { margin-right: auto; }
 .assignment-file .case-meta { margin-top: 7px; }

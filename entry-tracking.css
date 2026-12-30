@@ -16,6 +16,13 @@
 .activity-table { min-width: 690px; }
 .activity-table th:nth-child(2) { min-width: 170px; }
 .activity-table td:nth-child(6) { min-width: 120px; }
+#submission-activity .tracking-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 12px; }
+#submission-activity .tracking-filters label { min-width: 0; gap: 5px; }
+#submission-activity .tracking-filters select { width: 100%; min-height: 42px; }
+@media (max-width: 650px) {
+  #submission-activity .tracking-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #submission-activity .range-filter { grid-column: 1 / -1; }
+}
 .tracking-case { margin-top: 6px; padding: 7px 9px; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); box-shadow: 0 2px 4px #203a6810; }
 .tracking-case summary { cursor: pointer; font-weight: 650; }
 .tracking-case ul { margin: 7px 0 2px; padding-inline-start: 22px; }

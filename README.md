@@ -153,7 +153,7 @@ The Admin panel shows the portal phase. Apply [supabase_live_phase.sql](supabase
 
 **Data entry progress** is available to Admin, Super User and QC for their assigned projects. Each project or wave shows the total received, the share paired, a stacked breakdown of paired entries and missing streams, and separate Stream A and B bars. Counts use received entries as the base, grouped by serial for GIHD and by serial, route and wave for NSMHP. Pairing means both streams have submitted an entry. QC review may still be pending.
 
-Admins and Super Users open Overview after sign-in and any required account steps. On Overview, **Submission Activity** shows saved stream entries by submission date in Asia/Karachi, operator, project, wave, school, class and section. The start and end dates are both inclusive and can be the same day. Custom ranges include weekends, and the **Last 7 working days** shortcut shows weekdays only. Activity uses the existing project access rules and counts each saved stream entry once.
+Admins and Super Users open Overview after sign-in and any required account steps. On Overview, **Submission Activity** shows saved stream entries by submission date in Asia/Karachi, operator, project, wave, school, class and section. Select both inclusive dates in the date-range calendar, or select the same date twice for one day. Custom ranges include weekends, and the **Last 7 working days** shortcut shows weekdays only. Activity uses the existing project access rules and counts each saved stream entry once.
 
 The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy checks, QC correction, and verified export fit together. The tab is available to Admins, Super Users, and QC accounts.
 
@@ -177,7 +177,7 @@ The Overview KPIs show validated cases out of received, paired cases with unreso
 
 The **QC Assignment** button on the **Case-file assignments** page opens the ready queue for the selected project.
 
-Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** starts with all files in the Admin’s authorized projects and offers project, DEO, school, wave, stream, status, and date filters. Its single calendar selects an inclusive range or the same day twice. Dates can be filtered by assignment creation in Asia/Karachi or by file date. The calendar and the Admin, DEO, and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
+Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** starts with all files in the Admin’s authorized projects and offers project, DEO, school, wave, stream, status, and date filters. Dates can be filtered by assignment creation in Asia/Karachi or by file date. **Case-file schedule** uses the same inclusive date-range calendar and defaults to today. The calendars and the DEO and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
 
 **My QC Schedule** shows each QC user their own dated batches and reviewed counts. Open batch review to limit the comparison page to that batch, then use Mark reviewed on the schedule. The database verifies batch ownership, project access, the presence of both streams, and that all numeric differences have saved corrections before recording completion. Apply `supabase_qc_schedule.sql` after the QC assignment migration.
 

@@ -1,6 +1,6 @@
 import { callPortal, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { initPasswordResetInbox } from "./password-reset-inbox.js";
-import { initAssignments } from "./admin-assignments.js?v=all-assigned-files";
+import { initAssignments } from "./admin-assignments.js?v=shared-calendar";
 
 const message = document.getElementById("message");
 const body = document.getElementById("users");

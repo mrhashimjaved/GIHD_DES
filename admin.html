@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="admin.css?v=all-assigned-files">
+  <link rel="stylesheet" href="admin.css?v=shared-calendar">
   <link rel="stylesheet" href="user-management.css?v=edit-account">
-  <link rel="stylesheet" href="date-shortcuts.css">
+  <link rel="stylesheet" href="date-shortcuts.css?v=shared-calendar">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 </head>
 <body>
@@ -175,33 +175,16 @@
           </div>
           <button class="btn" type="button" id="clearAssignmentHistoryFilters">Clear filters</button>
         </div>
-        <dialog class="panel assignment-range-dialog" id="assignmentHistoryCalendar" aria-labelledby="assignmentHistoryCalendarTitle">
-          <h3 id="assignmentHistoryCalendarTitle">Select date range</h3>
-          <div class="actions range-month">
-            <button class="btn" type="button" data-range-month-step="-1" aria-label="Previous month">‹</button>
-            <strong data-range-month aria-live="polite"></strong>
-            <button class="btn" type="button" data-range-month-step="1" aria-label="Next month">›</button>
-          </div>
-          <div class="range-weekdays" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-          <div class="range-days" data-range-days role="group" aria-label="Days of the month"></div>
-          <p class="case-meta" data-range-hint role="status"></p>
-          <div class="actions">
-            <button class="btn" type="button" data-range-offset="-1">Yesterday</button>
-            <button class="btn" type="button" data-range-offset="0">Today</button>
-            <button class="btn" type="button" data-range-offset="1">Tomorrow</button>
-            <button class="btn" type="button" data-range-clear>All dates</button>
-            <button class="btn" type="button" data-range-cancel>Cancel</button>
-          </div>
-        </dialog>
         <div id="assignmentList"></div>
       </section>
       <p id="assignmentsStatus" class="case-meta" role="status"></p>
       <section id="assignmentSchedule" aria-labelledby="scheduleTitle" hidden>
-        <div class="assignment-toolbar">
+        <div class="assignment-toolbar admin-schedule-filters">
           <h3 id="scheduleTitle">Case-file schedule</h3>
-          <label>Start date <input type="date" id="scheduleDate" required></label>
-          <label>End date <input type="date" id="scheduleEndDate" required></label>
-          <div id="adminScheduleShortcuts" class="date-shortcuts" role="group" aria-label="Schedule dates"></div>
+          <div class="range-filter">
+            <span id="adminScheduleRangeLabel">File date range</span>
+            <button class="btn" type="button" id="adminScheduleRange" aria-haspopup="dialog" aria-labelledby="adminScheduleRangeLabel adminScheduleRange">Select dates</button>
+          </div>
         </div>
         <p class="case-meta" id="scheduleStatus" role="status"></p>
         <div class="scroll" role="region" aria-label="Scheduled assignments" tabindex="0">
@@ -213,7 +196,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=all-assigned-files"></script>
+  <script type="module" src="js/admin.js?v=shared-calendar"></script>
   <script type="module" src="js/portal-sidebar.js?v=assignment-history"></script>
 </body>
 </html>

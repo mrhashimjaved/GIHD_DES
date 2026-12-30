@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
   <link rel="stylesheet" href="progress.css?v=qc-workflow">
-  <link rel="stylesheet" href="date-shortcuts.css?v=last-week">
-  <link rel="stylesheet" href="entry-tracking.css?v=activity-dates">
+  <link rel="stylesheet" href="date-shortcuts.css?v=shared-calendar">
+  <link rel="stylesheet" href="entry-tracking.css?v=shared-calendar">
 </head>
 <body>
   <a class="skip" href="#overview">Skip to progress</a>
@@ -43,9 +43,10 @@
       <div class="panel-head"><h2 id="activityTitle">Submission Activity</h2><button class="btn" id="activityRefresh" type="button">Refresh activity</button></div>
       <p class="case-meta">Grouped by school, class, section, wave, stream, and operator. Dates and times use Pakistan time. Each saved stream entry counts as one submission.</p>
       <div class="tracking-filters">
-        <label>Start date <input type="date" id="activityDate" required></label>
-        <label>End date <input type="date" id="activityEndDate" required></label>
-        <div class="date-shortcuts" id="activityDateShortcuts" role="group" aria-label="Submission dates"></div>
+        <div class="range-filter">
+          <span id="activityDateRangeLabel">Submission date range</span>
+          <button class="btn" type="button" id="activityDateRange" aria-haspopup="dialog" aria-labelledby="activityDateRangeLabel activityDateRange">Select dates</button>
+        </div>
         <label>Project <select id="activityProject"><option value="">All projects</option></select></label>
         <label>Wave <select id="activityWave" disabled><option value="">All waves</option></select></label>
         <label>Stream <select id="activityStream" disabled><option value="">All streams</option></select></label>
@@ -130,7 +131,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=isolated-test-entry"></script>
+  <script type="module" src="js/progress.js?v=shared-calendar"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

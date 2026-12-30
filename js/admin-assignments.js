@@ -2,13 +2,8 @@ import { callPortal, PROJECTS } from "./auth.js?v=usual-imp";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { assignmentRowTotal, assignmentSectionCounts, loadAssignmentCounts, sectionKey } from "./assignment-progress.js?v=cases-per-row";
 
-import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
-import { bindRangeCalendar } from "./date-range-calendar.js";
-
-function rangeError({ start, end }) {
-  if (!start || !end) return "Choose a start date and an end date.";
-  return end < start ? "End date must be on or after the start date." : "";
-}
+import { formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
+import { bindRangeCalendar } from "./date-range-calendar.js?v=shared-calendar";
 
 export function initAssignments(session) {
   const usersView = document.getElementById("usersView");
@@ -41,7 +36,6 @@ export function initAssignments(session) {
   const cancel = document.getElementById("cancelAssignment");
   const historyView = "#assignments-history";
   const schedule = document.getElementById("assignmentSchedule");
-  const scheduleDate = document.getElementById("scheduleDate");
   const scheduleStatus = document.getElementById("scheduleStatus");
   const scheduleTable = document.getElementById("scheduleTable");
   const scheduleRows = document.getElementById("scheduleRows");
@@ -49,11 +43,8 @@ export function initAssignments(session) {
   let scheduleRequest = 0;
   let assignmentRequest = 0;
   let historyRequest = 0;
-  const scheduleRange = bindDateShortcuts(scheduleDate, document.getElementById("adminScheduleShortcuts"), loadSchedule, {
-    endInput: document.getElementById("scheduleEndDate"),
-  });
-  const historyRange = bindRangeCalendar(document.getElementById("assignmentHistoryCalendar"),
-    document.getElementById("assignmentHistoryRange"), renderList);
+  const scheduleRange = bindRangeCalendar(document.getElementById("adminScheduleRange"), loadSchedule);
+  const historyRange = bindRangeCalendar(document.getElementById("assignmentHistoryRange"), renderList, { allDates: true });
   for (const control of [historyBasis, ...Object.values(historyControls)]) control.addEventListener("change", renderList);
   historyControls.project.append(...projects.map((key) => new Option(PROJECTS[key], key)));
   document.getElementById("clearAssignmentHistoryFilters").addEventListener("click", () => {
@@ -198,12 +189,11 @@ export function initAssignments(session) {
   }
   async function loadSchedule() {
     const request = ++scheduleRequest;
-    const range = scheduleRange();
-    const dateError = rangeError(range);
+    const range = scheduleRange.value();
     scheduleRows.replaceChildren();
     scheduleTable.hidden = true;
-    if (dateError || !projects.length) {
-      scheduleStatus.textContent = dateError || "No projects are assigned to this account.";
+    if (!projects.length) {
+      scheduleStatus.textContent = "No projects are assigned to this account.";
       return;
     }
     scheduleStatus.textContent = "Loading the schedule…";

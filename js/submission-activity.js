@@ -1,6 +1,7 @@
 import { PROJECTS } from "./auth.js";
 import { supabase } from "./supabase-client.js";
-import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
+import { formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
+import { bindRangeCalendar } from "./date-range-calendar.js?v=shared-calendar";
 import { canonicalGrade, canonicalSchool, canonicalSection, missingLocation, schoolTitle } from "./nsmhp-school-cards.js?v=compact-eligible";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Karachi" });
@@ -72,7 +73,6 @@ export function summarizeSubmissions(records) {
 
 export function initSubmissionActivity(root, projects) {
   const get = (id) => root.querySelector(`#${id}`);
-  const date = get("activityDate");
   const project = get("activityProject");
   const wave = get("activityWave");
   const stream = get("activityStream");
@@ -88,10 +88,7 @@ export function initSubmissionActivity(root, projects) {
   let loadNote = "";
   get("activityTotals").hidden = true;
   project.append(...allowed.map((key) => new Option(PROJECTS[key], key)));
-  const selectedRange = bindDateShortcuts(date, get("activityDateShortcuts"), load, {
-    includeWorkingDays: true,
-    endInput: get("activityEndDate"),
-  });
+  const selectedRange = bindRangeCalendar(get("activityDateRange"), load, { workingDays: true });
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
   for (const control of [wave, stream]) control.addEventListener("change", render);
@@ -99,21 +96,13 @@ export function initSubmissionActivity(root, projects) {
   async function load() {
     const current = ++revision;
     const selectedProjects = project.value ? [project.value] : allowed;
-    const range = selectedRange();
+    const range = selectedRange.value();
     data = [];
     hasResults = false;
     get("activityTotals").hidden = true;
     table.hidden = true;
     body.replaceChildren();
     refresh.disabled = false;
-    if (!range.start || !range.end) {
-      status.textContent = "Choose a start date and an end date.";
-      return;
-    }
-    if (range.end < range.start) {
-      status.textContent = "End date must be on or after the start date.";
-      return;
-    }
     if (!selectedProjects.length) {
       status.textContent = "No projects are assigned to this account.";
       return;
