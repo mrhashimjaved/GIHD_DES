@@ -3,7 +3,7 @@ import { assignmentSectionCounts, loadAssignmentCounts, sectionKey } from "./ass
 import { bindGrowingText } from "./growing-text.js";
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
-import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
+import { checkStreamA, streamARequiredMessage } from "./stream-pair.js?v=private-pair-check";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-roll-number";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });

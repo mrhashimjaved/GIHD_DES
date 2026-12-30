@@ -49,6 +49,8 @@ For NSMHP serial typos, a blocked Stream B operator can flag the correct serial 
 
 Stream B submissions require an existing Stream A entry. GIHD matches by serial, and NSMHP matches by serial, route and assessment wave. A blocked submission keeps the current form values on screen for retry. Apply [supabase_stream_b_requires_stream_a.sql](supabase_stream_b_requires_stream_a.sql) after the portal access migration to enforce the check in Supabase too.
 
+Deploy [supabase_deo_stream_a_lookup.sql](supabase_deo_stream_a_lookup.sql) before publishing the forms that use it. The lookup returns only whether Stream A exists for the submitted case key and requires DEO access to the project. Once those forms are live, [supabase_deo_own_submissions.sql](supabase_deo_own_submissions.sql) restricts DEOs to reading their own submissions and saving under their own account. QC, Admin and Super User project access continues to use the existing project checks. Reload old entry tabs before the policy cutover.
+
 ## Category Selection
 
 After login, users land on `select.html`.

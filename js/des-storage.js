@@ -1,5 +1,5 @@
 import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
-import { checkStreamA, streamARequiredMessage } from "./stream-pair.js";
+import { checkStreamA, streamARequiredMessage } from "./stream-pair.js?v=private-pair-check";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 
 function streamToLetter(stream) {

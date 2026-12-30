@@ -255,7 +255,8 @@ async function loadToolCounts() {
     if (error) throw error;
 
     renderToolCounts(calculateToolCounts(data || []));
-    els.countsStatus.textContent = `Updated ${new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })} Pakistan time`;
+    const scope = session.role === "DEO" ? "Your entries" : "Project entries";
+    els.countsStatus.textContent = `${scope} · Updated ${new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })} Pakistan time`;
   } catch (error) {
     els.countsStatus.textContent = `Count error: ${error.message}`;
     renderToolCounts(TOOL_COUNTS);

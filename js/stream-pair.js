@@ -7,10 +7,12 @@ export function streamARequiredMessage(project) {
 
 export async function checkStreamA(project, row) {
   if (row.stream !== "B") return;
-  const table = project === "nsmhp" ? "nsmhp_records" : "records";
-  let query = supabase.from(table).select("serial_no").eq("serial_no", row.serial_no).eq("stream", "A");
-  if (project === "nsmhp") query = query.eq("route", row.route).eq("wave", row.wave);
-  const { data, error } = await query.maybeSingle();
+  const { data, error } = await supabase.rpc("des_stream_a_exists", {
+    selected_project: project,
+    case_serial: row.serial_no,
+    selected_route: row.route ?? null,
+    selected_wave: row.wave ?? null,
+  });
   if (error) throw error;
   if (!data) {
     const missing = new Error(streamARequiredMessage(project));
