@@ -1,4 +1,5 @@
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
+import { assignmentSectionCounts, loadAssignmentCounts } from "./assignment-progress.js?v=cases-per-row";
 import { bindGrowingText } from "./growing-text.js";
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
@@ -9,6 +10,7 @@ const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const route = sessionStorage.getItem("nsmhp_route");
 const wave = sessionStorage.getItem("nsmhp_wave");
 const stream = sessionStorage.getItem("nsmhp_stream");
+let sectionCountsRequest;
 const schools = new Map(ASSIGNMENT_SCHOOLS.map((label) => [label.slice(0, label.indexOf(".")), label.slice(label.indexOf(".") + 1).trim()]));
 if (session) {
   if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
@@ -129,6 +131,56 @@ function renderQuestions() {
   const observationId = `${wave}_Observations`;
   const ordered = [...questions.filter((item) => item.id !== observationId), ...questions.filter((item) => item.id === observationId)];
   body.replaceChildren(...ordered.map(renderQuestion));
+  bindSectionSuggestions();
+}
+
+function bindSectionSuggestions() {
+  const school = document.getElementById(`${wave}_School_ID`);
+  const grade = document.getElementById(`${wave}_Class_Num`);
+  const section = document.getElementById(`${wave}_Section`);
+  const suggestions = document.createElement("div");
+  suggestions.className = "section-suggestions";
+  suggestions.setAttribute("role", "group");
+  suggestions.setAttribute("aria-label", "Assessment Log section suggestions");
+  suggestions.hidden = true;
+  grade.after(suggestions);
+  let revision = 0;
+
+  async function update() {
+    const current = ++revision;
+    suggestions.hidden = true;
+    suggestions.replaceChildren();
+    if (!school.value || !grade.value) return;
+
+    try {
+      sectionCountsRequest ??= loadAssignmentCounts("nsmhp", { ownProgress: true }).catch((error) => {
+        sectionCountsRequest = undefined;
+        throw error;
+      });
+      const counts = await sectionCountsRequest;
+      if (current !== revision || !suggestions.isConnected) return;
+      const matches = assignmentSectionCounts(counts, school.value, grade.value, wave === "t0" ? "Pre" : "Post");
+      for (const { section: suggestedSection } of matches) {
+        const value = suggestedSection ? suggestedSection.toUpperCase() : "One Section Only";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.textContent = suggestedSection ? `Section ${value}` : value;
+        button.addEventListener("click", () => {
+          section.value = value;
+          section.dispatchEvent(new Event("input", { bubbles: true }));
+          section.focus();
+        });
+        suggestions.append(button);
+      }
+      suggestions.hidden = !matches.length;
+    } catch {
+      // Manual entry stays available if the Assessment Log cannot be read.
+    }
+  }
+
+  school.addEventListener("change", update);
+  grade.addEventListener("change", update);
 }
 
 function renderQuestion(item) {

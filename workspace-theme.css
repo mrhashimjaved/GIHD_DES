@@ -138,3 +138,4 @@
 .nsmhp-entry #entryForm tr:has([aria-invalid="true"]) > th { color: var(--ink); text-decoration: underline #a52d40; text-underline-offset: 3px; }
 .nsmhp-entry .entry-validation { color: var(--ink); font-weight: 650; border-inline-start: 3px solid #a52d40; padding-inline-start: 8px; }
 .nsmhp-entry .entry-validation:empty { display: none; }
+.nsmhp-entry .section-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

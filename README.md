@@ -105,6 +105,8 @@ MM&F offers Classes 6 and 7. EASE automatically sets Class 8. NSMHP verification
 
 Each route uses `nsmhp-form.html` for pre (`t0`) and post (`t1`) assessments. Field names and response codes are based on `Source Files/NSMHP_Batch_1_Assessment_Tools.md`. The form stores raw values and numeric responses; it does not calculate psychometric scores. Blank answers remain blank. Special codes are available where documented. These fields should be checked against the original paper forms and SPSS dictionaries before live collection, especially APQ parent applicability and exact item wording.
 
+The NSMHP entry form shows clickable Assessment Log section suggestions below Class when the selected school, class and wave match the DEO’s assigned locations. Clicking a suggestion fills the editable Section field.
+
 Run `supabase_nsmhp.sql` in the Supabase SQL Editor before submitting NSMHP records. NSMHP uses separate `nsmhp_records` and `nsmhp_corrections` tables, so the existing GIHD `records` uniqueness rule and QC data are unchanged. NSMHP records are unique by participant serial number, route, wave, and stream. Duplicate submissions are rejected; they do not overwrite a previous assessment.
 
 QC users can open `nsmhp-qc.html` from the NSMHP selection. It compares Stream A/B numeric fields within the same route and wave, accepts A/B/manual corrections, tracks confirmed wrong DEO values in `nsmhp_deo_errors`, and exports the DEO error report and validated pairs as CSV. Validated pairs can also be sent to the configured Google Apps Script endpoint. Google Sheets delivery uses `no-cors`, so verify receipt in the target sheet. The current Apps Script may need a separate NSMHP tab/routing rule before using the Sheets button.
