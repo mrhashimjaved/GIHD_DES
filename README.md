@@ -508,7 +508,7 @@ Example:
 ## Notes for Maintainers
 
 - Case File Assignment has an Assignment tab for managing files and a Schedule tab for viewing active assignments across accessible projects by file date.
-- DEOs use My Schedule to view their own active assignments by date. Apply `supabase_my_schedule.sql` after the assignment migration to enable the server-side ownership check.
+- DEOs use My Schedule to view their own active assignments by date. Each NSMHP location with a wave and stream has an **Open Data Entry Form** link. It opens the assigned Pre/Post and Stream A/B form, routes Classes 6 and 7 to the school’s MM&F form and Class 8 to EASE, and fills the school, class, and any assigned section. Apply `supabase_my_schedule.sql` after the assignment migration to enable the server-side ownership check.
 
 - Case file sections are optional. Each row can save a Cases count and its source. NSMHP rows can fill from an exact, unambiguous Students Present count in the Assessment Log for the selected wave. Total cases sums the rows when all counts are known. A manual file total takes precedence. Older files retain their current manual total or legacy log lookup until edited. Apply `supabase_case_file_assignments.sql`, then reapply `supabase_my_progress.sql` before publishing the updated form.
 

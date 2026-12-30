@@ -1,5 +1,6 @@
 import { bindDateShortcuts } from "./date-shortcuts.js";
 import { callPortal, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
+import { scheduledEntryUrl } from "./scheduled-entry.js";
 
 const session = await requireSession({ roles: ["DEO"] });
 const date = document.getElementById("scheduleDate");
@@ -35,9 +36,19 @@ async function load() {
         row.insertCell().textContent = value;
       }
       const list = document.createElement("ul");
+      list.className = "schedule-locations";
       for (const section of file.sections) {
         const item = document.createElement("li");
         item.textContent = `${section.school} · Class ${section.class}${section.section ? ` · Section ${section.section}` : ""}`;
+        const href = scheduledEntryUrl(file, section);
+        if (href) {
+          const link = document.createElement("a");
+          link.className = "btn";
+          link.href = href;
+          link.textContent = "Open Data Entry Form";
+          link.setAttribute("aria-label", `Open Data Entry Form for ${item.textContent}, ${file.assessment_wave}, Stream ${file.assigned_stream}`);
+          item.append(" ", link);
+        }
         list.append(item);
       }
       row.insertCell().append(list);

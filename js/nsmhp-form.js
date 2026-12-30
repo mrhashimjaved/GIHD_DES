@@ -5,16 +5,21 @@ import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js?v=private-pair-check";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-roll-number";
+import { readScheduledEntry } from "./scheduled-entry.js";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
-const route = sessionStorage.getItem("nsmhp_route");
-const wave = sessionStorage.getItem("nsmhp_wave");
-const stream = sessionStorage.getItem("nsmhp_stream");
+const entryParams = new URLSearchParams(location.search);
+const scheduled = readScheduledEntry(entryParams);
+const route = scheduled?.route ?? sessionStorage.getItem("nsmhp_route");
+const wave = scheduled?.wave ?? sessionStorage.getItem("nsmhp_wave");
+const stream = scheduled?.stream ?? sessionStorage.getItem("nsmhp_stream");
 let sectionCountsRequest;
 let assignedFilesRequest;
 const schools = new Map(ASSIGNMENT_SCHOOLS.map((label) => [label.slice(0, label.indexOf(".")), label.slice(label.indexOf(".") + 1).trim()]));
 if (session) {
-  if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
+  if (entryParams.get("from") === "schedule" && !scheduled) {
+    window.location.replace("my-schedule.html");
+  } else if (!["t0", "t1"].includes(wave) || !["A", "B"].includes(stream) || !Object.hasOwn(NSMHP_ROUTES, route)) {
     window.location.replace("select.html?view=back");
   } else {
     init();
@@ -37,8 +42,11 @@ function init() {
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
   const form = document.getElementById("entryForm");
   const clearButton = document.getElementById("clearBtn");
+  const preset = scheduled ? new Map([
+    [`${wave}_School_ID`, scheduled.school], [`${wave}_Class_Num`, scheduled.grade], [`${wave}_Section`, scheduled.section],
+  ]) : new Map();
   const hasResponses = () => [...form.querySelectorAll("input, select, textarea")]
-    .some((control) => !control.disabled && control.value !== "");
+    .some((control) => !control.disabled && !control.readOnly && control.value !== "" && control.value !== preset.get(control.id));
   document.getElementById("logoutBtn").addEventListener("click", () => {
     if (document.getElementById("submitBtn").disabled) return;
     if (hasResponses() &&
@@ -133,6 +141,13 @@ function renderQuestions() {
   const ordered = [...questions.filter((item) => item.id !== observationId), ...questions.filter((item) => item.id === observationId)];
   body.replaceChildren(...ordered.map(renderQuestion));
   bindSectionSuggestions();
+  if (scheduled) {
+    const school = document.getElementById(`${wave}_School_ID`);
+    school.value = scheduled.school;
+    document.getElementById(`${wave}_Class_Num`).value = scheduled.grade;
+    document.getElementById(`${wave}_Section`).value = scheduled.section;
+    school.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 }
 
 function bindSectionSuggestions() {
