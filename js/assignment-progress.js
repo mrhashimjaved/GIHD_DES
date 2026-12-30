@@ -72,9 +72,12 @@ export function assignmentProgress(project, files, entries, expectedCounts = nul
         if (file.assigned_stream && record.stream !== file.assigned_stream) return false;
         if (project === "nsmhp" && file.assessment_wave && record.wave !== (file.assessment_wave === "Pre" ? "t0" : "t1")) return false;
         const location = locations.get(record);
+      const assignedSection = sectionKey(row.section);
+      const sectionMatches = location.section === assignedSection
+        || (project === "nsmhp" && assignedSection === "" && location.section === "none");
         return schoolMatches(location.school, row.school)
           && location.className === clean(row.class)
-          && location.section === sectionKey(row.section);
+        && sectionMatches;
       });
       for (const record of matched) {
         fileSerials.add(clean(record.serial_no));

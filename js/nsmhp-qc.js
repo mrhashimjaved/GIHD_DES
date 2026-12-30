@@ -8,7 +8,7 @@ import { supabase } from "./supabase-client.js";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
-import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=report-locations";
+import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=single-section-match";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
