@@ -66,7 +66,7 @@ export async function saveRecordToSupabase(payload, formSections) {
   await checkStreamA("gihd", row);
   const { data, error } = await supabase
     .from("records")
-    .upsert(row, { onConflict: "serial_no,stream" })
+    .insert(row)
     .select("*")
     .single();
 

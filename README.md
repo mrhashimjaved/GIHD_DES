@@ -272,7 +272,7 @@ const IDENTIFIER_FIELDS = [
 ];
 ```
 
-This prevents accidental repeated submissions during one login session. It does not currently query Google Sheets for duplicates already submitted from another browser, another DEO, or a previous session.
+This warns about matching participant details entered in the current form session. The database rejects duplicate submissions across sessions and operators using serial and stream for Usual Imp., and serial, programme route, wave, and stream for NSMHP. Both forms preserve typed responses when a duplicate is rejected. Apply [supabase_submission_insert_only.sql](supabase_submission_insert_only.sql) after publishing the insert-only forms to remove direct update access to saved submissions. Use the QC workflow to record verified values separately from the original submissions.
 
 ## Configuration
 

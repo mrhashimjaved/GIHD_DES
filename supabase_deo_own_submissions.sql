@@ -56,13 +56,21 @@ alter policy entry_insert on public.nsmhp_records with check (
   and deo_name = (select name from des_private.current_deo_identity())
 );
 
-alter policy entry_update on public.records using (
-  (select des_private.can_access('gihd', array['DEO']))
-  and deo_id = (select id from des_private.current_deo_identity())
-) with check (
-  (select des_private.can_access('gihd', array['DEO']))
-  and deo_id = (select id from des_private.current_deo_identity())
-  and deo_name = (select name from des_private.current_deo_identity())
-);
+-- Older deployments may still allow own-row updates until insert-only cutover.
+do $$
+begin
+  if exists (select 1 from pg_catalog.pg_policies
+    where schemaname = 'public' and tablename = 'records' and policyname = 'entry_update') then
+    alter policy entry_update on public.records using (
+      (select des_private.can_access('gihd', array['DEO']))
+      and deo_id = (select id from des_private.current_deo_identity())
+    ) with check (
+      (select des_private.can_access('gihd', array['DEO']))
+      and deo_id = (select id from des_private.current_deo_identity())
+      and deo_name = (select name from des_private.current_deo_identity())
+    );
+  end if;
+end
+$$;
 
 commit;

@@ -566,7 +566,7 @@ const FORM_SECTIONS = [
     <div class="modal-msg" id="dupMsg"></div>
     <div class="modal-btns">
       <button class="btn-modal-cancel" onclick="closeDupModal()">Cancel</button>
-      <button class="btn-modal-confirm" onclick="confirmOverwrite()">Overwrite</button>
+      <button class="btn-modal-confirm" onclick="confirmNewEntry()">Submit new entry</button>
     </div>
   </div>
 </div>
@@ -616,7 +616,7 @@ const FORM_SECTIONS = [
   <button class="btn-submit" id="submitBtn" onclick="handleSubmit()">Submit Record ↗</button>
 </div>
 
-<script type="module" src="js/des-storage.js?v=private-pair-check"></script>
+<script type="module" src="js/des-storage.js?v=insert-only"></script>
 
 <!-- ═══════════════════ MAIN SCRIPT ═══════════════════════════ -->
 <script>
@@ -877,16 +877,16 @@ function handleSubmit() {
     const cl = document.getElementById('Class_Num').value;
     const section = document.getElementById('Section').value;
     document.getElementById('dupMsg').textContent =
-      `A record for School "${sc}", Class "${cl}", Section "${section}", Roll ${rn} — Child: "${cn}" / Father: "${fn}" already exists in this session. Overwrite it?`;
+      `An entry with the same participant details was submitted in this session (School "${sc}", Class "${cl}", Section "${section}", Roll ${rn}, Child "${cn}", Father "${fn}"). Continue only if the source form has a different serial.`;
     document.getElementById('dupModal').classList.add('show');
     return;
   }
-  submitData(false);
+  submitData();
 }
 function closeDupModal() { document.getElementById('dupModal').classList.remove('show'); }
-function confirmOverwrite() { closeDupModal(); submitData(true); }
+function confirmNewEntry() { closeDupModal(); submitData(); }
 
-async function submitData(overwrite) {
+async function submitData() {
   const btn = document.getElementById('submitBtn');
   btn.disabled = true; btn.textContent = 'Submitting…';
   document.getElementById('pairStatus').textContent = '';
@@ -898,7 +898,7 @@ async function submitData(overwrite) {
     category: currentCategory,
     category_label: currentCategoryLabel,
     timestamp: new Date().toISOString(),
-    overwrite: overwrite,
+    overwrite: false,
   };
   FORM_SECTIONS.forEach(s => s.fields.forEach(f => {
     const el = document.getElementById(f.id);
@@ -914,6 +914,8 @@ async function submitData(overwrite) {
   } catch(e) {
     if (e.details === 'DES_STREAM_A_REQUIRED') {
       document.getElementById('pairStatus').textContent = window.desStorage.streamARequiredMessage('gihd');
+    } else if (e.code === '23505') {
+      document.getElementById('pairStatus').textContent = 'An entry already exists for this serial and stream. The saved entry is unchanged. Check the serial and stream. If the existing entry needs correction, contact your QC reviewer.';
     } else {
       showToast('Submission failed. Check Supabase settings or connection.', 'error');
       console.error(e);

@@ -354,7 +354,7 @@ async function submitRecord(event) {
       status.textContent = streamARequiredMessage("nsmhp");
       document.getElementById("serialFlagPanel").hidden = false;
     } else if (error.code === "23505") {
-      status.textContent = "This serial number already exists for this route, wave, and stream.";
+      status.textContent = "An entry already exists for this serial, programme, wave and stream. The saved entry is unchanged. Check the selected details. If the existing entry needs correction, contact your QC reviewer.";
     } else {
       status.textContent = error.message;
     }
