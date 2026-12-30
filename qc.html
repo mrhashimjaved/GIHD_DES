@@ -28,6 +28,7 @@
   <main class="wrap dashboard">
     <p class="banner" id="message" role="status" hidden></p>
     <div class="page-tools"><button class="btn" id="refreshBtn" type="button">Refresh</button><button class="btn" id="downloadCsvBtn" hidden type="button">Download validated CSV</button><button class="btn" id="pushSheetsBtn" hidden type="button">Send to Google Sheets</button></div>
+    <p class="banner" id="qcExportResult" role="status" hidden></p>
     <nav class="section-nav page-tabs" aria-label="Verification tabs">
       <a href="#review">Case verification</a>
       <a href="#report">Data Entry Report</a>
@@ -85,7 +86,7 @@
     </div>
   </main>
   <div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
-  <script type="module" src="js/qc.js?v=isolated-test-entry"></script>
+  <script type="module" src="js/qc.js?v=export-receipts"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

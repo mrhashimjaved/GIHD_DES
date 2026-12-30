@@ -84,7 +84,7 @@ export async function buildSpssFiles(records) {
     }
     const dictionary = await dictionaries.get(key);
     output.push([`SPSS · ${waves[wave]} ${routes[route]} · Verified`,
-      `nsmhp_${waves[wave]}_${route}_verified.sav`, writeSpss(dictionary, layouts[key], rows)]);
+      `nsmhp_${waves[wave]}_${route}_verified.sav`, writeSpss(dictionary, layouts[key], rows), rows.length]);
   }
   return output;
 }

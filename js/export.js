@@ -1,6 +1,7 @@
 import { callPortal, requireSession } from "./auth.js";
 import { canExport } from "./export-access.js";
 import { quoteQcCsv } from "./qc-view.js";
+import { formatExportCount } from "./export-receipts.js";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=spss";
 
 import { loadAssignmentCounts } from "./assignment-progress.js?v=students-present";
@@ -76,6 +77,16 @@ function fillSelect(control, groups, key, label, placeholder, enabled = true) {
   control.disabled = !options.size;
 }
 
+function scopeLabel() {
+  return ["NSMHP", programme === "mmf" ? "MM&F" : "EASE",
+    [pre.checked && "Pre", post.checked && "Post"].filter(Boolean).join(" and "),
+    programme === "mmf" && gender.value && gender.selectedOptions[0]?.textContent,
+    school.value ? school.selectedOptions[0]?.textContent : "All schools",
+    classField.value ? `Class ${classField.selectedOptions[0]?.textContent}` : "All classes",
+    sectionField.value ? `Section ${sectionField.selectedOptions[0]?.textContent}` : "All sections",
+  ].filter(Boolean).join(" · ");
+}
+
 function updateFilters() {
   const waveSelected = pre.checked || post.checked;
   document.getElementById("exportOptions").hidden = !waveSelected;
@@ -122,8 +133,9 @@ function updateFilters() {
     classCounts.set(grade.key, (classCounts.get(grade.key) || 0) + grade.count);
   }
   const classes = [...classCounts].sort().map(([key, value]) => `Class ${key}: ${value.toLocaleString("en-US")}`);
+  document.getElementById("exportScope").textContent = scopeLabel();
   document.getElementById("exportSummaryCount").textContent =
-    [`${expectedTotal.toLocaleString("en-US")} export cases`, ...classes].join(" · ");
+    [formatExportCount(expectedTotal, "eligible case"), ...classes].join(" · ");
   document.getElementById("exportSummaryNote").textContent = assessmentLog
     ? "Flags show export minus Assessment Log (Students Present). A dash means no comparable count."
     : "Assessment Log unavailable. Export counts are shown.";
@@ -136,6 +148,7 @@ function updateFilters() {
 function clearResults() {
   urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
   files.replaceChildren();
+  document.getElementById("exportDownloadStatus").textContent = "";
   results.hidden = true;
 }
 
@@ -143,6 +156,7 @@ async function prepareExport(event) {
   event.preventDefault();
   if (submit.disabled || !programme || (!pre.checked && !post.checked)) return;
   const previewedTotal = expectedTotal;
+  const selectedScope = scopeLabel();
   const scope = {
     selected_programme: programme,
     selected_gender: programme === "mmf" ? gender.value || null : null,
@@ -179,7 +193,7 @@ async function prepareExport(event) {
     const output = [];
     if (formats.csv) {
       const content = [headers, ...values].map((row) => row.map(quoteQcCsv).join(",")).join("\r\n");
-      output.push(["CSV", "nsmhp_verified.csv", new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" })]);
+      output.push(["CSV", "nsmhp_verified.csv", new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" }), values.length]);
     }
     if (formats.xlsx) {
       const writer = window.XLSX;
@@ -188,16 +202,18 @@ async function prepareExport(event) {
       const workbook = writer.utils.book_new();
       writer.utils.book_append_sheet(workbook, sheet, "NSMHP verified");
       const bytes = writer.write(workbook, { type: "array", bookType: "xlsx", compression: true });
-      output.push(["Excel", "nsmhp_verified.xlsx", new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })]);
+      output.push(["Excel", "nsmhp_verified.xlsx", new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), values.length]);
     }
     if (formats.spss) {
-      const { buildSpssFiles } = await import("./spss-export.js?v=verified-cases");
+      const { buildSpssFiles } = await import("./spss-export.js?v=export-row-counts");
       output.push(...await buildSpssFiles(records));
     }
     if (!await canExport("nsmhp")) {
       throw new Error("You do not have permission to export NSMHP data.");
     }
-    for (const [label, filename, blob] of output) addDownload(label, filename, blob);
+    for (const [label, filename, blob, rowCount] of output) addDownload(label, filename, blob, rowCount);
+    document.getElementById("exportResultScope").textContent =
+      `${selectedScope} · ${formatExportCount(records.length, "eligible case")}`;
     const preCount = records.filter((row) => row.wave === "t0").length;
     showStatus(`${records.length.toLocaleString("en-US")} validated cases prepared. Pre ${preCount.toLocaleString("en-US")} · Post ${(records.length - preCount).toLocaleString("en-US")}.`);
     results.hidden = false;
@@ -237,13 +253,13 @@ function exportTable(records) {
   return { headers, values };
 }
 
-function addDownload(label, filename, blob) {
+function addDownload(label, filename, blob, rowCount) {
   const url = URL.createObjectURL(blob);
   urls.push(url);
   const button = document.createElement("button");
   button.type = "button";
   button.className = "btn";
-  button.textContent = `Download ${label}`;
+  button.textContent = `Download ${label} · ${formatExportCount(rowCount, "row")}`;
   button.addEventListener("click", async () => {
     button.disabled = true;
     try {
@@ -257,6 +273,8 @@ function addDownload(label, filename, blob) {
       link.href = url;
       link.download = filename;
       link.click();
+      document.getElementById("exportDownloadStatus").textContent =
+        `${formatExportCount(rowCount, "row")} exported to ${label}. Download requested in your browser.`;
     } finally {
       button.disabled = false;
     }

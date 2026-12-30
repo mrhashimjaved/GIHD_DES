@@ -111,7 +111,7 @@ The NSMHP entry form shows clickable section suggestions below Class for the DEO
 
 Run `supabase_nsmhp.sql` in the Supabase SQL Editor before submitting NSMHP records. NSMHP uses separate `nsmhp_records` and `nsmhp_corrections` tables, so the existing GIHD `records` uniqueness rule and QC data are unchanged. NSMHP records are unique by participant serial number, route, wave, and stream. Duplicate submissions are rejected; they do not overwrite a previous assessment.
 
-QC users can open `nsmhp-qc.html` from the NSMHP selection. It compares Stream A/B numeric fields within the same route and wave, accepts A/B/manual corrections, tracks confirmed wrong DEO values in `nsmhp_deo_errors`, and exports the DEO error report and validated pairs as CSV. Validated pairs can also be sent to the configured Google Apps Script endpoint. Google Sheets delivery uses `no-cors`, so verify receipt in the target sheet. The current Apps Script may need a separate NSMHP tab/routing rule before using the Sheets button.
+QC users can open `nsmhp-qc.html` from the NSMHP selection. It compares Stream A/B numeric fields within the same route and wave, accepts A/B/manual corrections, tracks confirmed wrong DEO values in `nsmhp_deo_errors`, and exports the DEO error report and validated pairs as CSV. Verified exports show their scope, eligible cases, and data rows per file. QC sends to the configured Google Apps Script through `des-export-sheet-row`. The portal shows **Delivered** only when the script confirms every row. It stops at a rejected or unconfirmed row so the operator can check the destination before retrying.
 
 On both QC pages, School, Class and Section filters narrow the right-side case selector. No case is open initially. Select a discrepant case to review all its differing numeric items; Stream A is preselected for each unresolved item. In a focused choice control, press `1` for A, `2` for B, or `0` for a manual value. **Save case** submits the case's unresolved choices together from the UI. The browser writes each correction in sequence using the existing Supabase tables; if a write fails, earlier items may already be saved and the page reloads their status.
 
@@ -395,7 +395,8 @@ The QC dashboard:
 4. Save the Apps Script project.
 5. Deploy as a Web App.
 6. Set access to allow the data entry app to post records.
-7. Copy the Web App URL into `GOOGLE_SHEETS_URL` in `form.html`.
+7. Set the deployed Web App URL as the Supabase Edge Function secret `DES_GOOGLE_SHEETS_WEB_APP_URL`.
+8. Deploy `des-export-sheet-row` with JWT verification disabled. The function checks `des_export_allowed` using the signed-in portal session.
 
 Suggested sheet tabs:
 
@@ -424,6 +425,7 @@ function doPost(e) {
     });
 
     sheet.appendRow(row);
+    SpreadsheetApp.flush();
 
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true }))
@@ -518,7 +520,7 @@ Example:
 - Update both form labels and Google Sheets documentation when questionnaire wording changes.
 - Keep `School_ID` option values aligned with the field manual/codebook.
 - Test both streams after changing the form or Apps Script.
-- Since the frontend uses `mode: "no-cors"`, the browser cannot inspect the detailed Apps Script response. A success message means the request was sent, not necessarily that Google Sheets accepted the record.
+- For QC exports, the Sheets script must return JSON with `ok: true` only after saving the row, or an explicit `ok: false` on failure. The portal treats a missing or unreadable receipt as unconfirmed.
 
 ## Known Limitations
 

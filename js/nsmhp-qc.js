@@ -1,7 +1,7 @@
 import { nsmhpComparison, demographicLabel } from "./nsmhp-demographics.js";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { callPortal, logout, requireSession } from "./auth.js";
-import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
+import { formatExportCount, sendConfirmedSheetRows, sheetDeliveryText, showQcExportResult } from "./export-receipts.js";
 import { canExport, revealExportControls } from "./export-access.js";
 import { createQcFilters, loadQcRows, qcCaseGroups, qcCaseLocation } from "./qc-filters.js?v=eligible-locations";
 import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
@@ -449,12 +449,14 @@ async function downloadCsv() {
     return;
   }
   const rows = validatedDataset();
-  if (!rows.length) { showQcMessage("No validated records to download.", "warning"); return; }
+  const scope = exportScope();
+  if (!rows.length) { showQcExportResult(scope, 0, "No rows available to download"); return; }
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const csv = [columns.map(quoteQcCsv).join(","), ...rows.map((row) => columns.map((key) => quoteQcCsv(row[key])).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a"); link.href = url; link.download = "nsmhp_validated.csv"; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showQcExportResult(scope, rows.length, `${formatExportCount(rows.length, "row")} exported to CSV. Download requested in your browser.`);
 }
 
 async function downloadErrorsCsv() {
@@ -472,14 +474,26 @@ async function downloadErrorsCsv() {
 }
 
 async function pushSheets() {
-  if (!await canExport("nsmhp")) {
-    showQcMessage("Your account does not have export permission.", "warning");
-    return;
-  }
+  const button = document.getElementById("sheetsBtn");
+  if (button.disabled) return;
   const rows = validatedDataset();
-  if (!rows.length) { showQcMessage("No validated records to export.", "warning"); return; }
+  const scope = exportScope();
+  if (!rows.length) { showQcExportResult(scope, 0, "No rows available to send"); return; }
+  button.disabled = true;
   try {
-    for (const row of rows) await fetch(GOOGLE_SHEETS_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ ...row, qc_exported: true }) });
-    showQcMessage(`${rows.length} records sent to Google Sheets. Check the sheet to confirm receipt.`);
-  } catch (error) { showQcMessage(error.message, "error"); }
+    if (!await canExport("nsmhp")) {
+      showQcMessage("Your account does not have export permission.", "warning");
+      return;
+    }
+    showQcExportResult(scope, rows.length, "Waiting for Google Sheets receipts…");
+    const receipt = await sendConfirmedSheetRows("nsmhp", rows);
+    showQcExportResult(scope, rows.length, sheetDeliveryText(receipt, rows.length));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function exportScope() {
+  const wave = { t0: "Pre", t1: "Post" }[cardWave.value] || "All waves";
+  return ["NSMHP", wave, filters.scopeLabel, batchId && "Selected QC batch"].filter(Boolean).join(" · ");
 }

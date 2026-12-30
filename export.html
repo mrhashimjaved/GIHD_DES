@@ -59,6 +59,7 @@
           <p class="case-meta">Each validated case has one row per assessment wave and route. The export uses Stream A with saved QC corrections. Cases with a missing stream or unresolved discrepancies are excluded.</p>
           <section class="sc-panel" aria-labelledby="exportSummaryTitle">
             <h2 class="section-title" id="exportSummaryTitle">Export summary</h2>
+            <p class="case-meta" id="exportScope"></p>
             <p class="case-meta" id="exportSummaryCount" aria-live="polite"></p>
             <p class="case-meta" id="exportSummaryNote"></p>
             <div id="exportSchoolCards"></div>
@@ -69,11 +70,13 @@
     </form>
     <section class="panel" id="exportResults" aria-labelledby="exportResultsTitle" hidden>
       <div class="panel-head"><h2 id="exportResultsTitle">Download files</h2></div>
+      <p class="case-meta" id="exportResultScope"></p>
+      <p class="case-meta" id="exportDownloadStatus" role="status"></p>
       <div class="actions" id="exportFiles"></div>
     </section>
   </main>
   <script defer src="vendor/sheetjs/xlsx.mini.min.js"></script>
-  <script type="module" src="js/export.js?v=compact-eligible"></script>
+  <script type="module" src="js/export.js?v=export-receipts"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

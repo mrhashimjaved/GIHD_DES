@@ -1,4 +1,4 @@
-import { GOOGLE_SHEETS_URL } from "./supabase-config.js";
+import { formatExportCount, sendConfirmedSheetRows, sheetDeliveryText, showQcExportResult } from "./export-receipts.js";
 import { callPortal, logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
 import { canExport, revealExportControls } from "./export-access.js";
@@ -440,29 +440,23 @@ function getValidatedDataset() {
 }
 
 async function pushValidatedToSheets() {
-  if (!await canExport("gihd")) {
-    showToast("Your account does not have export permission.", "warning");
-    return;
-  }
+  if (els.pushSheetsBtn.disabled) return;
   const dataset = getValidatedDataset();
+  const scope = exportScope();
   if (dataset.length === 0) {
-    showToast("No validated records available to export.", "warning");
+    showQcExportResult(scope, 0, "No rows available to send");
     return;
   }
 
   setBusy(true);
   try {
-    for (const record of dataset) {
-      await fetch(GOOGLE_SHEETS_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...record, qc_exported: true }),
-      });
+    if (!await canExport("gihd")) {
+      showToast("Your account does not have export permission.", "warning");
+      return;
     }
-    showToast(`${dataset.length} validated records sent to Google Sheets. Check the sheet to confirm receipt.`, "success");
-  } catch (error) {
-    showToast(error.message, "error");
+    showQcExportResult(scope, dataset.length, "Waiting for Google Sheets receipts…");
+    const receipt = await sendConfirmedSheetRows("gihd", dataset);
+    showQcExportResult(scope, dataset.length, sheetDeliveryText(receipt, dataset.length));
   } finally {
     setBusy(false);
   }
@@ -474,11 +468,17 @@ async function downloadValidatedCsv() {
     return;
   }
   const dataset = getValidatedDataset();
+  const scope = exportScope();
   if (dataset.length === 0) {
-    showToast("No validated records available to download.", "warning");
+    showQcExportResult(scope, 0, "No rows available to download");
     return;
   }
   downloadCsv("validated_dataset.csv", dataset);
+  showQcExportResult(scope, dataset.length, `${formatExportCount(dataset.length, "row")} exported to CSV. Download requested in your browser.`);
+}
+
+function exportScope() {
+  return ["Usual Imp.", filters.scopeLabel, batchId && "Selected QC batch"].filter(Boolean).join(" · ");
 }
 
 async function downloadErrorReportCsv() {
