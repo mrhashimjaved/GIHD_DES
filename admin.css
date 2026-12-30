@@ -30,6 +30,31 @@
 .assignment-fields label, .assignment-row label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
 .assignment-toolbar select, .assignment-fields input, .assignment-fields select, .assignment-row input, .assignment-row select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--hair); border-radius: 9px; background: var(--surface); color: var(--ink); }
 .assignment-toolbar select { width: auto; min-width: 150px; }
+.assignment-history-filters {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.assignment-history-filters label, .history-range-field { display: grid; gap: 5px; min-width: 0; font-size: 14px; font-weight: 700; }
+.assignment-history-filters select, .assignment-history-filters .btn { width: 100%; min-width: 0; min-height: 42px; }
+.assignment-history-filters select { font-weight: 400; }
+.history-range-field { grid-column: span 2; }
+@media (max-width: 1000px) {
+  .assignment-history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .assignment-history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-range-field { grid-column: 1 / -1; }
+}
+.assignment-range-dialog { width: min(100% - 24px, 440px); max-height: calc(100dvh - 24px); overflow: auto; color: var(--ink); }
+.assignment-range-dialog::backdrop { background: rgba(9, 24, 42, .5); }
+.assignment-range-dialog .range-month { justify-content: space-between; margin: 12px 0; }
+.range-weekdays, .range-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.range-weekdays { margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+.range-days .btn { min-width: 0; padding-inline: 0; }
+.range-days .btn[aria-pressed="true"] { background: var(--accent-ink); color: var(--surface); border-color: var(--accent-ink); }
+.assignment-range-dialog .case-meta { margin-block: 12px; }
 .assignment-file { margin-top: 10px; padding: 13px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
 .assignment-file-head strong { margin-right: auto; }
 .assignment-file .case-meta { margin-top: 7px; }

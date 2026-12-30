@@ -3,6 +3,7 @@ import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 import { assignmentRowTotal, assignmentSectionCounts, loadAssignmentCounts, sectionKey } from "./assignment-progress.js?v=cases-per-row";
 
 import { bindDateShortcuts, formatDate, portalDate } from "./date-shortcuts.js?v=activity-range";
+import { bindRangeCalendar } from "./date-range-calendar.js";
 
 function rangeError({ start, end }) {
   if (!start || !end) return "Choose a start date and an end date.";
@@ -32,8 +33,10 @@ export function initAssignments(session) {
   const rowTotal = document.getElementById("assignmentRowTotal");
   const editor = document.getElementById("assignmentEditor");
   const history = document.getElementById("assignmentHistory");
-  const historyDate = document.getElementById("assignmentHistoryDate");
   const historyBasis = document.getElementById("assignmentHistoryBasis");
+  const historyControls = Object.fromEntries(["Project", "Deo", "School", "Wave", "Stream", "State"].map((key) =>
+    [key.toLowerCase(), document.getElementById(`assignmentHistory${key}`)]));
+  const projects = Object.keys(PROJECTS).filter((key) => session.projects.includes(key));
   const save = form.querySelector("[type=submit]");
   const cancel = document.getElementById("cancelAssignment");
   const historyView = "#assignments-history";
@@ -45,17 +48,24 @@ export function initAssignments(session) {
   const scheduleView = "#assignments-schedule";
   let scheduleRequest = 0;
   let assignmentRequest = 0;
+  let historyRequest = 0;
   const scheduleRange = bindDateShortcuts(scheduleDate, document.getElementById("adminScheduleShortcuts"), loadSchedule, {
     endInput: document.getElementById("scheduleEndDate"),
   });
-  const historyRange = bindDateShortcuts(historyDate, document.getElementById("assignmentHistoryShortcuts"), renderList, {
-    endInput: document.getElementById("assignmentHistoryEndDate"),
+  const historyRange = bindRangeCalendar(document.getElementById("assignmentHistoryCalendar"),
+    document.getElementById("assignmentHistoryRange"), renderList);
+  for (const control of [historyBasis, ...Object.values(historyControls)]) control.addEventListener("change", renderList);
+  historyControls.project.append(...projects.map((key) => new Option(PROJECTS[key], key)));
+  document.getElementById("clearAssignmentHistoryFilters").addEventListener("click", () => {
+    Object.values(historyControls).forEach((control) => { control.value = ""; });
+    historyBasis.value = "created";
+    historyRange.clear();
   });
-  historyBasis.addEventListener("change", renderList);
   let accounts = [];
-  let assignments = [];
+  let assignments = null;
   const schools = ASSIGNMENT_SCHOOLS;
   let editing = null;
+  let editingDeo = "";
   let sheetRequest;
   const sheetNotices = new WeakMap();
   const totalSource = document.getElementById("assignmentTotalSource");
@@ -172,18 +182,19 @@ export function initAssignments(session) {
     usersView.hidden = selected;
     view.hidden = !selected;
     editor.hidden = !showingEditor;
-    history.hidden = !showingHistory || !getProject();
+    history.hidden = !showingHistory;
     schedule.hidden = !showingSchedule;
     status.hidden = showingSchedule;
-    document.getElementById("assignmentProjectToolbar").hidden = showingSchedule;
+    document.getElementById("assignmentProjectToolbar").hidden = !showingEditor;
     for (const [id, visible] of [
       ["assignmentViewLink", showingEditor], ["historyViewLink", showingHistory], ["scheduleViewLink", showingSchedule],
     ]) document.getElementById(id).setAttribute("aria-current", visible ? "page" : "false");
     usersTab?.setAttribute("aria-current", selected ? "false" : "page");
     assignmentsTab?.setAttribute("aria-current", selected ? "page" : "false");
     if (showingSchedule) loadSchedule();
-    else if (selected && getProject()) load();
-    else if (selected) status.textContent = project.querySelector("input") ? "Select a project to continue." : "No project is assigned to this Admin account.";
+    else if (showingHistory) loadHistory();
+    else if (showingEditor && getProject()) load();
+    else if (showingEditor) status.textContent = projects.length ? "Select a project to continue." : "No project is assigned to this Admin account.";
   }
   async function loadSchedule() {
     const request = ++scheduleRequest;
@@ -191,7 +202,6 @@ export function initAssignments(session) {
     const dateError = rangeError(range);
     scheduleRows.replaceChildren();
     scheduleTable.hidden = true;
-    const projects = Object.keys(PROJECTS).filter((key) => session.projects.includes(key));
     if (dateError || !projects.length) {
       scheduleStatus.textContent = dateError || "No projects are assigned to this account.";
       return;
@@ -244,24 +254,49 @@ export function initAssignments(session) {
     const request = ++assignmentRequest;
     status.textContent = "Loading assignments…";
     try {
-      const [allUsers, files] = await Promise.all([
-        callPortal("des_admin_users"),
-        callPortal("des_case_file_list", { selected_project: selectedProject }),
-      ]);
-      if (request !== assignmentRequest || getProject() !== selectedProject) return;
+      const allUsers = await callPortal("des_admin_users");
+      if (request !== assignmentRequest || getProject() !== selectedProject || location.hash !== "#assignments") return;
       accounts = allUsers.filter((user) => user.active && user.role === "DEO" && user.projects.includes(selectedProject));
-      assignments = files;
-      const selectedDeo = deo.value;
+      const selectedDeo = editingDeo || deo.value;
+      editingDeo = "";
       deo.replaceChildren(new Option("Select DEO", ""), ...accounts.map((user) => new Option(user.name, user.id)));
       if (accounts.some((user) => user.id === selectedDeo)) deo.value = selectedDeo;
       renderSteps();
-      if (location.hash === historyView) renderList();
-      else status.textContent = accounts.length ? "" : "No active DEOs are available for this project.";
+      status.textContent = accounts.length ? "" : "No active DEOs are available for this project.";
     } catch (error) {
-      if (request !== assignmentRequest) return;
+      if (request !== assignmentRequest || location.hash !== "#assignments") return;
       status.textContent = error.code === "PGRST202" || error.code === "42P01"
         ? "Case-file assignments need the Supabase assignment migration."
         : error.message;
+    }
+  }
+
+  async function loadHistory() {
+    const request = ++historyRequest;
+    assignments = null;
+    list.replaceChildren();
+    if (!projects.length) {
+      status.textContent = "No projects are assigned to this account.";
+      return;
+    }
+    status.textContent = "Loading assigned files…";
+    try {
+      const files = (await Promise.all(projects.map((key) =>
+        callPortal("des_case_file_list", { selected_project: key })))).flat();
+      if (request !== historyRequest || location.hash !== historyView) return;
+      assignments = files;
+      const people = new Map(files.map((file) => [file.deo_id, file.deo_name]));
+      const locations = new Map(files.flatMap((file) => file.sections.map(({ school }) => [school, school])));
+      for (const [control, options, label] of [[historyControls.deo, people, "All DEOs"],
+        [historyControls.school, locations, "All schools"]]) {
+        const previous = control.value;
+        control.replaceChildren(new Option(label, ""), ...[...options].sort((a, b) => a[1].localeCompare(b[1]))
+          .map(([value, name]) => new Option(name, value)));
+        control.value = options.has(previous) ? previous : "";
+      }
+      renderList();
+    } catch {
+      if (request === historyRequest && location.hash === historyView) status.textContent = "Could not load assigned files. Refresh to try again.";
     }
   }
 
@@ -297,6 +332,7 @@ export function initAssignments(session) {
 
   function resetEditor() {
     editing = null;
+    editingDeo = "";
     form.reset();
     date.value = portalDate();
     document.getElementById("assignmentFormTitle").textContent = "Assign a case file";
@@ -382,7 +418,6 @@ export function initAssignments(session) {
   });
   project.addEventListener("change", () => {
     projectChanged();
-    assignments = [];
     list.replaceChildren();
     deo.replaceChildren(new Option("Select DEO", ""));
     resetEditor();
@@ -415,7 +450,7 @@ export function initAssignments(session) {
         selected_wave: wave.value || null, selected_stream: stream.value,
         total_override: manualTotal.value ? Number(manualTotal.value) : null });
       resetEditor();
-      if (location.hash === historyView) await load();
+      if (location.hash === historyView) await loadHistory();
       else location.hash = historyView;
     } catch (error) { feedback.textContent = error.message; }
     finally {
@@ -425,15 +460,18 @@ export function initAssignments(session) {
     }
   });
   function renderList() {
+    if (!assignments || location.hash !== historyView) return;
     list.replaceChildren();
-    if (!getProject()) return;
-    const range = historyRange();
-    const dateError = rangeError(range);
-    if (dateError) {
-      status.textContent = dateError;
-      return;
-    }
+    const range = historyRange.value();
+    const selected = Object.fromEntries(Object.entries(historyControls).map(([key, control]) => [key, control.value]));
     const matching = assignments.filter((file) => {
+      if ((selected.project && file.project !== selected.project)
+        || (selected.deo && file.deo_id !== selected.deo)
+        || (selected.school && !file.sections.some((row) => row.school === selected.school))
+        || (selected.wave && (file.assessment_wave || "overall") !== selected.wave)
+        || (selected.stream && file.assigned_stream !== selected.stream)
+        || (selected.state && (file.active ? "active" : "archived") !== selected.state)) return false;
+      if (!range) return true;
       const day = historyBasis.value === "file" ? file.assigned_date
         : file.created_at && portalDate(new Date(file.created_at));
       return day >= range.start && day <= range.end;
@@ -443,14 +481,20 @@ export function initAssignments(session) {
       const card = document.createElement("article"); card.className = "assignment-file";
       const head = document.createElement("div"); head.className = "assignment-file-head";
       const summary = document.createElement("strong");
-      summary.textContent = `${file.deo_name} · ${file.assigned_date}${file.assessment_wave ? ` · ${file.assessment_wave}` : ""}${file.assigned_stream ? ` · Stream ${file.assigned_stream}` : ""} · ${file.sections.length} class/section ${file.sections.length === 1 ? "row" : "rows"}${file.active ? "" : " · Archived"}`;
+      summary.textContent = `${file.deo_name} · ${PROJECTS[file.project]} · ${file.assigned_date}${file.assessment_wave ? ` · ${file.assessment_wave}` : ""}${file.assigned_stream ? ` · Stream ${file.assigned_stream}` : ""} · ${file.sections.length} class/section ${file.sections.length === 1 ? "row" : "rows"}${file.active ? "" : " · Archived"}`;
       head.append(summary);
       if (file.active) {
         const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn"; edit.textContent = "Edit";
         edit.addEventListener("click", () => {
+          const projectOption = [...project.querySelectorAll("input")].find((option) => option.value === file.project);
+          if (!projectOption) return;
+          projectOption.checked = true;
+          projectChanged();
           editing = file.id;
+          editingDeo = file.deo_id;
           form.reset();
-          date.value = file.assigned_date; deo.value = file.deo_id;
+          date.value = file.assigned_date;
+          deo.replaceChildren(new Option("Select DEO", ""));
           wave.value = file.assessment_wave || ""; stream.value = file.assigned_stream || ""; manualTotal.value = file.manual_total || "";
           count.value = file.sections.length; document.getElementById("assignmentFormTitle").textContent = "Edit case file";
           renderRows(file.sections); form.hidden = false;
@@ -461,7 +505,7 @@ export function initAssignments(session) {
         archive.addEventListener("click", async () => {
           if (!confirm(`Archive the case file assigned to ${file.deo_name} on ${file.assigned_date}?`)) return;
           archive.disabled = true;
-          try { await callPortal("des_case_file_archive", { file_id: file.id, selected_project: getProject() }); await load(); }
+          try { await callPortal("des_case_file_archive", { file_id: file.id, selected_project: file.project }); await loadHistory(); }
           catch (error) { status.textContent = error.message; archive.disabled = false; }
         });
         head.append(edit, archive);
@@ -477,7 +521,7 @@ export function initAssignments(session) {
       card.append(head, details); list.append(card);
     }
     status.textContent = matching.length
-      ? `${matching.length} ${matching.length === 1 ? "assignment" : "assignments"} for the selected dates.`
-      : "No assignments for the selected project and dates.";
+      ? `Showing ${matching.length} of ${assignments.length} assigned ${assignments.length === 1 ? "file" : "files"}.`
+      : "No assigned files match these filters.";
   }
 }

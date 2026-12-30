@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Manage users | GIHD Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="admin.css?v=assignment-date-range">
+  <link rel="stylesheet" href="admin.css?v=all-assigned-files">
   <link rel="stylesheet" href="user-management.css?v=edit-account">
   <link rel="stylesheet" href="date-shortcuts.css">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
@@ -161,13 +161,38 @@
       </div>
       <section id="assignmentHistory" aria-labelledby="assignmentHistoryTitle" hidden>
         <h3 id="assignmentHistoryTitle">Assigned files</h3>
-        <div class="assignment-toolbar">
-          <label for="assignmentHistoryBasis">Date type</label>
-          <select id="assignmentHistoryBasis"><option value="created">Date assigned</option><option value="file">File date</option></select>
-          <label>Start date <input type="date" class="assignment-date" id="assignmentHistoryDate" required></label>
-          <label>End date <input type="date" class="assignment-date" id="assignmentHistoryEndDate" required></label>
-          <div id="assignmentHistoryShortcuts" class="date-shortcuts" role="group" aria-label="Assignment dates"></div>
+        <div class="assignment-toolbar assignment-history-filters">
+          <label>Project <select id="assignmentHistoryProject"><option value="">All projects</option></select></label>
+          <label>DEO <select id="assignmentHistoryDeo"><option value="">All DEOs</option></select></label>
+          <label>School <select id="assignmentHistorySchool"><option value="">All schools</option></select></label>
+          <label>Wave <select id="assignmentHistoryWave"><option value="">All waves</option><option>Pre</option><option>Post</option><option value="overall">Overall</option></select></label>
+          <label>Stream <select id="assignmentHistoryStream"><option value="">All streams</option><option value="A">Stream A</option><option value="B">Stream B</option></select></label>
+          <label>Status <select id="assignmentHistoryState"><option value="">All statuses</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+          <label>Date type <select id="assignmentHistoryBasis"><option value="created">Date assigned</option><option value="file">File date</option></select></label>
+          <div class="history-range-field">
+            <span id="assignmentHistoryRangeLabel">Date range</span>
+            <button class="btn" type="button" id="assignmentHistoryRange" aria-haspopup="dialog" aria-labelledby="assignmentHistoryRangeLabel assignmentHistoryRange">All dates</button>
+          </div>
+          <button class="btn" type="button" id="clearAssignmentHistoryFilters">Clear filters</button>
         </div>
+        <dialog class="panel assignment-range-dialog" id="assignmentHistoryCalendar" aria-labelledby="assignmentHistoryCalendarTitle">
+          <h3 id="assignmentHistoryCalendarTitle">Select date range</h3>
+          <div class="actions range-month">
+            <button class="btn" type="button" data-range-month-step="-1" aria-label="Previous month">‹</button>
+            <strong data-range-month aria-live="polite"></strong>
+            <button class="btn" type="button" data-range-month-step="1" aria-label="Next month">›</button>
+          </div>
+          <div class="range-weekdays" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+          <div class="range-days" data-range-days role="group" aria-label="Days of the month"></div>
+          <p class="case-meta" data-range-hint role="status"></p>
+          <div class="actions">
+            <button class="btn" type="button" data-range-offset="-1">Yesterday</button>
+            <button class="btn" type="button" data-range-offset="0">Today</button>
+            <button class="btn" type="button" data-range-offset="1">Tomorrow</button>
+            <button class="btn" type="button" data-range-clear>All dates</button>
+            <button class="btn" type="button" data-range-cancel>Cancel</button>
+          </div>
+        </dialog>
         <div id="assignmentList"></div>
       </section>
       <p id="assignmentsStatus" class="case-meta" role="status"></p>
@@ -188,7 +213,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/admin.js?v=assignment-date-range"></script>
+  <script type="module" src="js/admin.js?v=all-assigned-files"></script>
   <script type="module" src="js/portal-sidebar.js?v=assignment-history"></script>
 </body>
 </html>

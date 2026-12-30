@@ -177,7 +177,7 @@ The Overview KPIs show validated cases out of received, paired cases with unreso
 
 The **QC Assignment** button on the **Case-file assignments** page opens the ready queue for the selected project.
 
-Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** defaults to the date the assignment was created, in Asia/Karachi, with an option to filter by file date. **Assigned files** and the Admin **Case-file schedule** accept inclusive start and end dates, including the same date. Assignment history and the Admin, DEO, and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
+Case-file assignments start with a project, then the assessment wave for NSMHP, stream, file date, DEO, and school/class rows. **Assigned files** starts with all files in the Admin’s authorized projects and offers project, DEO, school, wave, stream, status, and date filters. Its single calendar selects an inclusive range or the same day twice. Dates can be filtered by assignment creation in Asia/Karachi or by file date. The calendar and the Admin, DEO, and QC schedules offer Yesterday, Today, and Tomorrow shortcuts.
 
 **My QC Schedule** shows each QC user their own dated batches and reviewed counts. Open batch review to limit the comparison page to that batch, then use Mark reviewed on the schedule. The database verifies batch ownership, project access, the presence of both streams, and that all numeric differences have saved corrections before recording completion. Apply `supabase_qc_schedule.sql` after the QC assignment migration.
 
