@@ -78,3 +78,9 @@
 .qc-view-picker .btn { min-height: 35px; padding: 4px 9px; }
 .qc-view-picker input:checked + .btn { background: var(--accent-ink); color: var(--surface); }
 .qc-view-picker input:focus-visible + .btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sc-scope-with-log { display:grid; gap:2px; min-width:0; }
+.sc-log-button { border:0; background:none; padding:2px 4px; font-family:inherit; cursor:pointer; text-decoration:underline; justify-self:start; }
+.sc-log-dialog { width:min(58rem, calc(100% - 2rem)); max-height:calc(100% - 2rem); overflow:auto; }
+.sc-log-dialog::backdrop { background:#17283d80; }
+.sc-log-table { overflow:auto; }

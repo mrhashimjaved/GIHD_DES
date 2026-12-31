@@ -1,4 +1,4 @@
-import { assignmentSectionCounts, sectionKey } from "./assignment-progress.js?v=students-present";
+import { assignmentSectionCounts, sectionKey } from "./assignment-progress.js?v=log-preview";
 import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 
 const clean = (value) => String(value ?? "").trim().toLowerCase();
@@ -47,8 +47,11 @@ export function assessmentLocations(log) {
 
 const fields = ["count", "ready", "waiting", "verified", "integrity"];
 const sum = (rows, field) => rows.reduce((total, row) => total + (row[field] || 0), 0);
-const sumKnown = (values) => values.length && values.every(Number.isSafeInteger)
-  ? values.reduce((total, value) => total + value, 0) : null;
+const combineReferences = (refs) => {
+  if (!refs.length || !refs.every((ref) => Number.isSafeInteger(ref?.count))) return { count: null, logRows: [] };
+  return { count: sum(refs, "count"), logRows: refs.every((ref) => ref.logRows.length)
+    ? refs.flatMap((ref) => ref.logRows) : [] };
+};
 const grouped = (rows, key) => {
   const groups = new Map();
   for (const row of rows) {
@@ -85,29 +88,29 @@ export function buildSchoolCards(rows, log, { sectionScoped = false } = {}) {
     }
     return [];
   };
-  const sectionReference = (group, key) => sumKnown(grouped(group, "wave").map(([, items]) => {
+  const sectionReference = (group, key) => combineReferences(grouped(group, "wave").map(([, items]) => {
     const refs = references(items[0]);
     const section = key === missingLocation ? "" : sectionKey(key);
     if (!section) return null;
-    return refs.find((row) => row.section === section)?.count ?? null;
+    return refs.find((row) => row.section === section);
   }));
   function classReference(group) {
-    return sumKnown(grouped(group, "wave").map(([, items]) => {
+    return combineReferences(grouped(group, "wave").map(([, items]) => {
       const refs = references(items[0]);
       const combined = refs.find((row) => !row.section);
-      if (!sectionScoped && combined) return refs.length === 1 && !items.some((row) => row.partialClass) ? combined.count : null;
-      return sumKnown(grouped(items, "section").map(([key, bucket]) => sectionReference(bucket, key)));
+      if (!sectionScoped && combined) return refs.length === 1 && !items.some((row) => row.partialClass) ? combined : null;
+      return combineReferences(grouped(items, "section").map(([key, bucket]) => sectionReference(bucket, key)));
     }));
   }
   return grouped(rows, "school").map(([key, group]) => {
     const classes = grouped(group, "grade").map(([grade, items]) => {
       const sections = grouped(items.filter((row) => !row.combined), "section").map(([section, entries]) => ({
-        key: section, log: sectionReference(entries, section), ...stats(entries),
+        key: section, reference: sectionReference(entries, section), ...stats(entries),
       }));
-      return { key: grade, sections, log: classReference(items), ...stats(items) };
+      return { key: grade, sections, reference: classReference(items), ...stats(items) };
     });
     return { key, label: schoolTitle(key, group.find((row) => row.label)?.label), gender: group.find((row) => row.gender)?.gender || schoolGender(key),
-      classes, log: sumKnown(classes.map((grade) => grade.log)), ...stats(group) };
+      classes, reference: combineReferences(classes.map((grade) => grade.reference)), ...stats(group) };
   });
 }
 
@@ -119,13 +122,26 @@ function node(tag, className, value) {
 }
 const format = (value) => value.toLocaleString("en-US");
 
-function numbers(item, { large = false, label } = {}) {
+function logControl(item, onPreview) {
+  const { count, logRows } = item.reference;
+  const label = count == null ? "Log —" : `Log ${format(count)}`;
+  if (!onPreview || !logRows.length) return node("span", "sc-reference", label);
+  const button = node("button", "sc-reference sc-log-button", label);
+  button.type = "button";
+  button.setAttribute("aria-label", `Preview Assessment Log rows for ${format(count)} students present`);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.addEventListener("click", () => onPreview(logRows));
+  return button;
+}
+
+function numbers(item, { large = false, label, onPreview, separateLog = false } = {}) {
   const tile = node("span", large ? "sc-numbers sc-large" : "sc-numbers");
   const primary = node("span", "sc-primary");
   if (label) primary.append(node("small", "", label));
   const count = node("span", "sc-count");
   count.append(node("strong", "", format(item.count)));
-  const difference = item.log == null ? 0 : item.count - item.log;
+  const log = item.reference.count;
+  const difference = log == null ? 0 : item.count - log;
   if (difference) {
     const badge = node("span", `sc-delta ${difference < 0 ? "sc-short" : "sc-extra"}`,
       `${difference < 0 ? "−" : "+"}${format(Math.abs(difference))}`);
@@ -133,8 +149,8 @@ function numbers(item, { large = false, label } = {}) {
     count.append(badge);
   }
   primary.append(count);
-  const reference = node("span", "sc-reference", item.log == null ? "Log —" : `Log ${format(item.log)}`);
-  tile.append(primary, reference);
+  tile.append(primary);
+  if (!separateLog) tile.append(logControl(item, onPreview));
   return tile;
 }
 
@@ -151,7 +167,7 @@ function statusCounts(item) {
   return stats;
 }
 
-export function renderSchoolCards(container, schools, { onSelect, active = [], status = "ready", openLabel = "Open for verification", empty = "No schools match this view." } = {}) {
+export function renderSchoolCards(container, schools, { onSelect, onPreview, active = [], status = "ready", openLabel = "Open for verification", empty = "No schools match this view." } = {}) {
   const qc = Boolean(onSelect);
   const focused = container.contains(document.activeElement) ? document.activeElement.dataset.scope : null;
   const grid = node("div", "sc-grid sc-compact");
@@ -160,7 +176,7 @@ export function renderSchoolCards(container, schools, { onSelect, active = [], s
     const header = node("div", "sc-header");
     const name = node("h3", "sc-name", school.label);
     if (school.gender) name.append(" ", node("span", "sc-gender", school.gender === "b" ? "Boys" : "Girls"));
-    header.append(name, numbers(school, { large: true, label: qc ? "Stream A" : "Export cases" }));
+    header.append(name, numbers(school, { large: true, label: qc ? "Stream A" : "Export cases", onPreview }));
     card.append(header);
     if (qc) card.append(statusCounts(school));
     const classes = node("div", "sc-classes");
@@ -170,10 +186,14 @@ export function renderSchoolCards(container, schools, { onSelect, active = [], s
       button.type = "button";
       button.dataset.scope = JSON.stringify(path);
       button.setAttribute("aria-pressed", String(path.every((part, i) => part === active[i]) && path.length === active.length));
-      button.append(numbers(item));
+      const separateLog = Boolean(onPreview && item.reference.logRows.length);
+      button.append(numbers(item, { separateLog }));
       if (item.ready) button.append(node("small", "sc-ready-count", `${format(item.ready)} to review`));
       button.addEventListener("click", () => onSelect(path));
-      return button;
+      if (!separateLog) return button;
+      const scope = node("div", "sc-scope-with-log");
+      scope.append(button, logControl(item, onPreview));
+      return scope;
     }
     for (const grade of school.classes) {
       const row = node("div", "sc-class");

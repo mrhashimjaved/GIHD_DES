@@ -17,6 +17,8 @@ export function assignmentSectionKey(value, project) {
   const key = sectionKey(value);
   return project === "nsmhp" && key === "none" ? "" : key;
 }
+const assessmentRows = new WeakMap();
+
 export function assignmentSectionCounts(counts, school, className, wave) {
   for (const alias of schoolAliases(school)) {
     const prefix = `${clean(wave)}|${countKey(alias, className, "")}`;
@@ -28,6 +30,7 @@ export function assignmentSectionCounts(counts, school, className, wave) {
           count: totals.length === 1 ? totals[0] : null,
           totals: totals.length > 1 ? totals : undefined,
           sourcesByTotal,
+          logRows: totals.length === 1 ? assessmentRows.get(sourcesByTotal) || [] : [],
         };
       });
     if (matches.length) return matches;
@@ -136,6 +139,8 @@ export async function loadAssignmentCounts(project, { ownProgress = false } = {}
       if (!totals.has(count)) totals.set(count, []);
       if (row.tab && Array.isArray(row.sheetRows) && row.sheetRows.length) {
         const label = row.sheetRows.length === 1 ? "row" : "rows";
+        if (!assessmentRows.has(totals)) assessmentRows.set(totals, []);
+        for (const sheetRow of row.sheetRows) assessmentRows.get(totals).push({ ...row, sheetRow });
         totals.get(count).push(`${row.tab} ${label} ${row.sheetRows.join(", ")}`);
       }
     }

@@ -8,10 +8,10 @@ import { createQcView, quoteQcCsv, showQcMessage } from "./qc-view.js";
 import { NSMHP_ROUTES } from "./nsmhp-fields.js";
 import { QC_CHOICES, wireQcChoice } from "./qc-choice.js?v=save-focus";
 import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=unified-counts";
-import { loadAssignmentCounts } from "./assignment-progress.js?v=unified-counts";
+import { loadAssignmentCounts } from "./assignment-progress.js?v=log-preview";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
-import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=verification-status";
+import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=log-preview";
 
 import { AGING_DAYS, agingCutoff, isAgingUnpaired } from "./overview-queues.js";
 
@@ -185,6 +185,20 @@ function loadCardScope() {
   filters.load(pairs, [], (pair) => showingReport || eligibleKeys.has(pair.key));
 }
 
+function previewAssessmentLog(rows) {
+  const dialog = document.getElementById("assessmentLogPreview");
+  const entries = rows.map((row) => {
+    const entry = document.createElement("tr");
+    for (const value of [row.tab, row.sheetRow, row.school, row.className, row.section || "—",
+      row.wave === "pre" ? "Pre" : "Post", row.count]) {
+      entry.insertCell().textContent = value;
+    }
+    return entry;
+  });
+  dialog.querySelector("tbody").replaceChildren(...entries);
+  dialog.showModal();
+}
+
 function renderVerificationCards() {
   const [school] = filters.scope;
   renderSchoolCards(document.getElementById("qcSchoolCards"), school ? schoolCards.filter((card) => card.key === school) : schoolCards, {
@@ -192,6 +206,7 @@ function renderVerificationCards() {
     status: getStatus(),
     openLabel: statusViews[getStatus()].button,
     empty: "No schools have cases in this status and wave.",
+    onPreview: previewAssessmentLog,
     onSelect(scope, open) {
       filters.select(scope);
       if (open) {
