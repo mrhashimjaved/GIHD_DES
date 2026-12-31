@@ -155,6 +155,8 @@ The Admin panel shows the portal phase. Apply [supabase_live_phase.sql](supabase
 
 Admins and Super Users open Overview after sign-in and any required account steps. On Overview, **Submission Activity** shows saved stream entries by submission date in Asia/Karachi, operator, project, wave, school, class and section. Select both inclusive dates in the date-range calendar, or select the same date twice for one day. Custom ranges include weekends, and the **Last 7 working days** shortcut shows weekdays only. Activity uses the existing project access rules and counts each saved stream entry once.
 
+The **DEO Progress** tab is available to Admins and Super Users for their permitted projects. Filter by project, wave and stream. Assigned, Matched and Pending use active case files, while Entered includes all saved submissions in scope. Select Pending to see the case-file dates, locations and counts. An unknown target or overlapping files make the affected assignment totals unavailable.
+
 The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy checks, QC correction, and verified export fit together. The tab is available to Admins, Super Users, and QC accounts.
 
 **Save case** writes the selected QC corrections and their DEO error records in one database transaction for Usual Imp. and NSMHP. If either write fails, the case save rolls back. If the reviewed values or a saved correction changed, refresh the case before retrying. Apply [supabase_qc_atomic_save.sql](supabase_qc_atomic_save.sql) before publishing the QC pages that use it.

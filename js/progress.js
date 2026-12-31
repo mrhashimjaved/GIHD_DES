@@ -4,6 +4,8 @@ import { createQcView } from "./qc-view.js";
 import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js?v=missing-streams";
 import { initSubmissionActivity } from "./submission-activity.js?v=shared-calendar";
 
+import { initDeoProgress } from "./deo-progress.js";
+
 const count = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const cardTemplate = document.getElementById("progressCard");
@@ -20,11 +22,20 @@ if (session) {
   activityPanel.after(workflowPanel);
   const workflowTab = document.getElementById("qcWorkflowTab");
   workflowTab.hidden = false;
+  const deoTab = document.getElementById("deoProgressTab");
+  const deoPanel = document.getElementById("deo-progress");
+  const canViewDeoProgress = ["Admin", "Super User"].includes(session.role);
+  const deoProgress = canViewDeoProgress ? initDeoProgress(deoPanel, session.projects) : null;
+  deoTab.hidden = !canViewDeoProgress;
   let overviewOpened = false;
   function showTab() {
     const showingActivity = location.hash === "#submission-activity";
     const showingWorkflow = location.hash === "#qc-workflow";
-    const showingOverview = !showingActivity && !showingWorkflow;
+    const showingDeoProgress = canViewDeoProgress && location.hash === "#deo-progress";
+    const showingOverview = !showingActivity && !showingWorkflow && !showingDeoProgress;
+    deoPanel.hidden = !showingDeoProgress;
+    deoTab.setAttribute("aria-current", showingDeoProgress ? "page" : "false");
+    if (showingDeoProgress) deoProgress.open();
     activityPanel.hidden = !showingActivity;
     workflowPanel.hidden = !showingWorkflow;
     for (const id of ["overviewTools", "answer", "projects"]) document.getElementById(id).hidden = !showingOverview;

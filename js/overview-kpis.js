@@ -1,6 +1,6 @@
 import { callPortal } from "./auth.js";
 import { loadAssignmentCounts } from "./assignment-progress.js?v=unified-counts";
-import { assignmentCoverage, buildQcReadiness } from "./qc-readiness-data.js?v=unified-counts";
+import { assignmentCoverage, buildQcReadiness } from "./qc-readiness-data.js?v=deo-progress";
 import { readReadinessEntries } from "./qc-readiness-rows.js";
 
 import { AGING_DAYS, qcQueueUrl } from "./overview-queues.js?v=missing-streams";

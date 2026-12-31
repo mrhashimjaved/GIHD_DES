@@ -3,7 +3,7 @@ import { ASSIGNMENT_SCHOOLS } from "./assignment-schools.js";
 
 const clean = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 const available = (value) => ["", "222", "777", "888", "999", "--", "-", "n/a"].includes(clean(value)) ? "" : clean(value);
-const waveLabel = (value) => ({ t0: "Pre", t1: "Post", Pre: "Pre", Post: "Post", pre: "Pre", post: "Post" }[value] || "Overall");
+export const waveLabel = (value) => ({ t0: "Pre", t1: "Post", Pre: "Pre", Post: "Post", pre: "Pre", post: "Post" }[value] || "Overall");
 const schoolAliases = new Map();
 for (const label of ASSIGNMENT_SCHOOLS) {
   const full = clean(label);
@@ -79,7 +79,7 @@ export function buildQcReadiness(entries, files, log, project = "nsmhp") {
     const originalTotal = assignmentRowTotal(file.sections);
     const { total, source } = assignmentFileTarget({ ...file, project }, log);
     const summary = { file, locations, originalTotal, reference, submitted: file.assigned_stream ? submitted.size : null };
-    coverageFiles.push({ ...summary, total, source });
+    coverageFiles.push({ ...summary, total, source, matchedCases: submitted });
     fileTotals.push({ ...summary, total });
   }
 
@@ -128,12 +128,11 @@ export function buildQcReadiness(entries, files, log, project = "nsmhp") {
   return { groups: [...groups.values(), ...classTotals.values()], ready, held, fileTotals, coverageFiles };
 }
 
-export function assignmentCoverage(files, wave, stream) {
-  const scoped = files.filter(({ file }) => waveLabel(file.assessment_wave) === wave && file.assigned_stream === stream);
+export function countableAssignmentFiles(scoped) {
   const locations = new Map();
   for (const group of scoped) {
     for (const item of group.locations) {
-      const key = JSON.stringify([group.file.deo_id, locationKey(item, false)]);
+      const key = JSON.stringify([group.file.project, group.file.deo_id, group.file.assigned_stream, locationKey(item, false)]);
       if (!locations.has(key)) locations.set(key, []);
       locations.get(key).push({ group, section: item.section });
     }
@@ -145,8 +144,13 @@ export function assignmentCoverage(files, wave, stream) {
         entry.section === other.section)) ambiguous.add(entry.group);
     }
   }
-  const counted = scoped.filter((group) => group.total != null && !ambiguous.has(group)
+  return scoped.filter((group) => group.total != null && !ambiguous.has(group)
     && group.locations.length && group.locations.length === group.file.sections.length);
+}
+
+export function assignmentCoverage(files, wave, stream) {
+  const scoped = files.filter(({ file }) => waveLabel(file.assessment_wave) === wave && file.assigned_stream === stream);
+  const counted = countableAssignmentFiles(scoped);
   return {
     submitted: counted.reduce((sum, group) => sum + group.submitted, 0),
     expected: counted.length ? counted.reduce((sum, group) => sum + Number(group.total), 0) : null,

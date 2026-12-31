@@ -30,6 +30,7 @@
     <nav class="section-nav page-tabs" aria-label="Overview views">
       <a href="#overview" id="overviewTab" aria-current="page">Overview</a>
       <a href="#submission-activity" id="submissionActivityTab">Submission Activity</a>
+      <a href="#deo-progress" id="deoProgressTab" hidden>DEO Progress</a>
       <a href="#qc-workflow" id="qcWorkflowTab" hidden>QC Workflow</a>
     </nav>
     <div class="page-tools" id="overviewTools">
@@ -63,6 +64,32 @@
           <tbody></tbody>
         </table>
       </div>
+    </section>
+    <section class="panel tracking-panel" id="deo-progress" aria-labelledby="deoProgressTitle" hidden>
+      <div class="panel-head"><h2 id="deoProgressTitle">DEO Progress</h2><button class="btn" id="deoProgressRefresh" type="button">Refresh progress</button></div>
+      <p class="case-meta">Counts use active case files. Entered includes saved entries outside those files. Pending is calculated per file.</p>
+      <div class="tracking-filters">
+        <label>Project <select id="deoProgressProject"><option value="">All projects</option></select></label>
+        <label>Wave <select id="deoProgressWave"><option value="">All waves</option><option>Pre</option><option>Post</option></select></label>
+        <label>Stream <select id="deoProgressStream"><option value="">Both streams</option><option value="A">Stream A</option><option value="B">Stream B</option></select></label>
+      </div>
+      <p class="case-meta" id="deoProgressStatus" role="status"></p>
+      <div class="scroll" role="region" tabindex="0" aria-label="Progress by DEO" id="deoProgressSummary" hidden>
+        <table class="tracking-table">
+          <thead><tr><th scope="col">DEO</th><th scope="col">Assigned</th><th scope="col">Matched</th><th scope="col">Pending</th><th scope="col">Entered</th></tr></thead>
+          <tbody id="deoProgressRows"></tbody>
+        </table>
+      </div>
+      <section class="panel" id="deoProgressFiles" aria-labelledby="deoProgressFilesTitle" hidden>
+        <div class="panel-head"><h3 id="deoProgressFilesTitle" tabindex="-1"></h3><button type="button" id="deoProgressClose" class="btn">Close case files</button></div>
+        <p class="case-meta" id="deoProgressFilesNote" hidden>Files with overlapping locations or unknown targets can make assignment totals unavailable.</p>
+        <div class="scroll" role="region" tabindex="0" aria-label="DEO case files">
+          <table class="tracking-table">
+            <thead><tr><th scope="col">File date</th><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">School, class and section</th><th scope="col">Assigned</th><th scope="col">Matched</th><th scope="col">Pending</th></tr></thead>
+            <tbody id="deoProgressFileRows"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
   <template id="qcWorkflowTemplate">
@@ -131,7 +158,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=missing-streams"></script>
+  <script type="module" src="js/progress.js?v=deo-progress"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>
