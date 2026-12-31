@@ -4,7 +4,7 @@ import { bindGrowingText } from "./growing-text.js";
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js?v=private-pair-check";
-import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-roll-number";
+import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=urdu-responses";
 import { readScheduledEntry } from "./scheduled-entry.js?v=shared-file-details";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
@@ -344,7 +344,10 @@ function renderQuestion(item) {
   } else if (item.type === "select") {
     control = document.createElement("select");
     control.appendChild(new Option("Select response", ""));
-    item.options.forEach(([value, text]) => control.appendChild(new Option(`${value} - ${text}`, value)));
+    for (const [value, english, urdu] of item.options) {
+      const label = urdu ? `${english} (${urdu})` : english;
+      control.append(new Option(`${value} - ${label}`, value));
+    }
     control.appendChild(new Option("222 - Unclear", "222"));
     if (route === "ease") control.appendChild(new Option("777 - Not applicable", "777"));
     control.appendChild(new Option("999 - Missing", "999"));

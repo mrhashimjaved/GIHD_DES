@@ -1,5 +1,11 @@
-const frequency = [[1, "Never"], [2, "Almost never"], [3, "Sometimes"], [4, "Often"], [5, "Always"]];
-const sealScale = [[0, "No"], [1, "Yes"], [2, "May be"]];
+const frequency = [
+  [1, "Never", "کبھی نہیں"],
+  [2, "Almost never", "بہت کم"],
+  [3, "Sometimes", "کبھی کبھار"],
+  [4, "Often", "اکثر"],
+  [5, "Always", "ہمیشہ"],
+];
+const sealScale = [[0, "No", "نہیں"], [1, "Yes", "ہاں"], [2, "May be", "شاید"]];
 const impact = [[0, "Not at all"], [1, "Rarely"], [2, "To some extent"], [3, "Moderately"], [4, "Quite a lot"], [5, "Very much"]];
 const difficulty = [[0, "Not difficult at all"], [1, "Slightly difficult"], [2, "Somewhat difficult"], [3, "Moderately difficult"], [4, "Quite difficult"], [5, "Extremely difficult"]];
 const wellbeing = [[0, "Bht acha"], [1, "Good"], [2, "Something good"], [3, "Something bad"], [4, "Bad"], [5, "Very bad"]];
