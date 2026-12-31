@@ -5,7 +5,7 @@ import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js?v=private-pair-check";
 import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=class-roll-number";
-import { readScheduledEntry } from "./scheduled-entry.js";
+import { readScheduledEntry } from "./scheduled-entry.js?v=shared-file-details";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
 const entryParams = new URLSearchParams(location.search);
@@ -13,6 +13,13 @@ const scheduled = readScheduledEntry(entryParams);
 const route = scheduled?.route ?? sessionStorage.getItem("nsmhp_route");
 const wave = scheduled?.wave ?? sessionStorage.getItem("nsmhp_wave");
 const stream = scheduled?.stream ?? sessionStorage.getItem("nsmhp_stream");
+const sharedFieldNames = ["School_ID", "Class_Num", "Section"];
+const fieldId = (name) => `${wave}_${name}`;
+const sharedControl = (name) => document.getElementById(fieldId(name));
+const scheduledDefaults = scheduled ? {
+  School_ID: scheduled.school, Class_Num: scheduled.grade, Section: scheduled.section, Child_gender: "",
+} : null;
+let sharedDetails = scheduledDefaults;
 let sectionCountsRequest;
 let assignedFilesRequest;
 const schools = new Map(ASSIGNMENT_SCHOOLS.map((label) => [label.slice(0, label.indexOf(".")), label.slice(label.indexOf(".") + 1).trim()]));
@@ -42,11 +49,11 @@ function init() {
     : route === "mmf_boys" ? "Full SEAL assessment." : "APQ involvement subscale and PSYCHLOPS Teen.";
   const form = document.getElementById("entryForm");
   const clearButton = document.getElementById("clearBtn");
-  const preset = scheduled ? new Map([
-    [`${wave}_School_ID`, scheduled.school], [`${wave}_Class_Num`, scheduled.grade], [`${wave}_Section`, scheduled.section],
-  ]) : new Map();
+  const hasSavedValue = (control) => sharedDetails && Object.entries(sharedDetails)
+    .some(([name, value]) => control.id === fieldId(name) && control.value === value);
   const hasResponses = () => [...form.querySelectorAll("input, select, textarea")]
-    .some((control) => !control.disabled && !control.readOnly && control.value !== "" && control.value !== preset.get(control.id));
+    .some((control) => control.type !== "checkbox" && !control.disabled && !control.readOnly &&
+      control.value !== "" && !hasSavedValue(control));
   document.getElementById("logoutBtn").addEventListener("click", () => {
     if (document.getElementById("submitBtn").disabled) return;
     if (hasResponses() &&
@@ -70,12 +77,20 @@ function init() {
          !confirm("Change password and discard the unsaved responses?"))) event.preventDefault();
   });
   clearButton.addEventListener("click", () => {
-    if (!confirm("Clear the serial number and all responses on this form?")) return;
+    const message = scheduled
+      ? "Clear the current student’s responses and restore the details from My Schedule?"
+      : "Clear the serial number and all responses on this form?";
+    if (!confirm(message)) return;
+    sharedDetails = scheduledDefaults;
     resetEntry(form);
     document.getElementById("status").textContent = "Form cleared.";
     document.getElementById("serialNo").focus();
   });
   clearButton.disabled = false;
+  if (scheduled) {
+    document.getElementById("sharedFileDetails").hidden = false;
+    document.getElementById("changeFileDetails").addEventListener("click", () => sharedControl("School_ID").focus());
+  }
   renderQuestions();
   bindGrowingText(form);
   const serialInput = document.getElementById("serialNo");
@@ -141,13 +156,71 @@ function renderQuestions() {
   const ordered = [...questions.filter((item) => item.id !== observationId), ...questions.filter((item) => item.id === observationId)];
   body.replaceChildren(...ordered.map(renderQuestion));
   bindSectionSuggestions();
-  if (scheduled) {
-    const school = document.getElementById(`${wave}_School_ID`);
-    school.value = scheduled.school;
-    document.getElementById(`${wave}_Class_Num`).value = scheduled.grade;
-    document.getElementById(`${wave}_Section`).value = scheduled.section;
-    school.dispatchEvent(new Event("change", { bubbles: true }));
+  if (sharedDetails) bindSharedDetails();
+}
+
+function bindSharedDetails() {
+  for (const [name, value] of Object.entries(sharedDetails)) sharedControl(name).value = value;
+  const school = sharedControl("School_ID");
+  const grade = sharedControl("Class_Num");
+  const section = sharedControl("Section");
+  const gender = sharedControl("Child_gender");
+  school.dispatchEvent(new Event("change", { bubbles: true }));
+
+  const label = document.createElement("label");
+  label.className = "file-gender-option";
+  const remember = document.createElement("input");
+  remember.type = "checkbox";
+  remember.id = "rememberFileGender";
+  remember.checked = Boolean(sharedDetails.Child_gender);
+  label.append(remember, "Carry this gender forward for this file");
+  gender.after(label);
+
+  function updateSummary() {
+    const genderSelected = ["1", "2"].includes(gender.value);
+    remember.disabled = !genderSelected;
+    const schoolLabel = school.value ? `${school.value} · ${schools.get(school.value)}` : "School not selected";
+    document.getElementById("sharedFileSummary").textContent = [
+      scheduled.date, schoolLabel, grade.value && `Class ${grade.value}`,
+      section.value.trim() ? `Section ${section.value.trim()}` : "Section not entered",
+    ].filter(Boolean).join(" · ");
+    document.getElementById("sharedGenderSummary").textContent = remember.checked && genderSelected
+      ? `Gender carried forward: ${gender.value === "1" ? "Boy" : "Girl"}.`
+      : "Gender will clear after each save unless you confirm it in the Child gender field.";
   }
+
+  function changeLocation() {
+    if (remember.checked) gender.value = "";
+    remember.checked = false;
+    updateSummary();
+  }
+
+  for (const control of [school, grade]) {
+    control.addEventListener("change", () => {
+      section.value = "";
+      changeLocation();
+    });
+  }
+  section.addEventListener("input", changeLocation);
+  gender.addEventListener("change", () => {
+    remember.checked = false;
+    updateSummary();
+  });
+  remember.addEventListener("change", updateSummary);
+  updateSummary();
+}
+
+function finishSave(form, payload) {
+  if (sharedDetails) {
+    const gender = payload[fieldId("Child_gender")];
+    const keepGender = document.getElementById("rememberFileGender").checked &&
+      sharedControl("Child_gender").value === gender && ["1", "2"].includes(gender) &&
+      sharedFieldNames.every((name) => sharedControl(name).value.trim() === payload[fieldId(name)]);
+    sharedDetails = Object.fromEntries(sharedFieldNames.map((name) => [name, payload[fieldId(name)]]));
+    sharedDetails.Child_gender = keepGender ? gender : "";
+  }
+  resetEntry(form);
+  document.getElementById("serialNo").focus();
 }
 
 function bindSectionSuggestions() {
@@ -361,14 +434,14 @@ async function submitRecord(event) {
     const row = { serial_no: serialNo, route, wave, stream, deo_id: session.id, deo_name: session.name, record_data: payload, numeric_data: numericData };
     const testSaved = await callPortal("des_save_test_submission", { selected_project: "nsmhp", submission: row });
     if (testSaved) {
-      resetEntry(form);
+      finishSave(form, payload);
       status.textContent = "Test entry saved. It is excluded from live reporting.";
       return;
     }
     await checkStreamA("nsmhp", row);
     const { error } = await supabase.from("nsmhp_records").insert(row);
     if (error) throw error;
-    resetEntry(form);
+    finishSave(form, payload);
     status.textContent = "Record submitted to server successfully";
   } catch (error) {
     if (error.details === "DES_STREAM_A_REQUIRED") {

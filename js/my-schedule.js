@@ -1,6 +1,6 @@
 import { bindDateShortcuts } from "./date-shortcuts.js";
 import { callPortal, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
-import { scheduledEntryUrl } from "./scheduled-entry.js";
+import { scheduledEntryUrl } from "./scheduled-entry.js?v=shared-file-details";
 
 const session = await requireSession({ roles: ["DEO"] });
 const date = document.getElementById("scheduleDate");
@@ -38,7 +38,7 @@ async function load() {
           row.insertCell().textContent = value;
         }
         const action = row.insertCell();
-        const href = scheduledEntryUrl(file, section);
+        const href = scheduledEntryUrl({ ...file, assigned_date: day }, section);
         if (href) {
           const link = document.createElement("a");
           link.className = "btn";

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="workspace-theme.css?v=section-suggestions">
+  <link rel="stylesheet" href="workspace-theme.css?v=shared-file-details">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
   <link rel="stylesheet" href="serial-correction.css">
 </head>
@@ -27,6 +27,14 @@
     <p id="operatorContext"></p>
     <div class="answer context" id="routeContext"></div>
     <div class="notice" id="schemaNotice" hidden>NSMHP storage is not ready. Run <code>supabase_nsmhp.sql</code> in the Supabase SQL Editor before submitting.</div>
+    <section class="panel context" id="sharedFileDetails" aria-labelledby="sharedFileTitle" hidden>
+      <div class="panel-head">
+        <h3 id="sharedFileTitle">Shared file details</h3>
+        <button type="button" class="btn" id="changeFileDetails">Change file details</button>
+      </div>
+      <p id="sharedFileSummary"></p>
+      <p class="case-meta" id="sharedGenderSummary"></p>
+    </section>
     <form id="entryForm" novalidate>
       <div class="toolbar">
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
@@ -54,7 +62,7 @@
       <p id="serialFlagStatus" class="case-meta" role="status"></p>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-form.js?v=schedule-entry-links"></script>
+  <script type="module" src="js/nsmhp-form.js?v=shared-file-details"></script>
   <script type="module" src="js/portal-sidebar.js?v=shared-header"></script>
 </body>
 </html>

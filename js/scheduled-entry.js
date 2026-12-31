@@ -25,6 +25,7 @@ export function scheduledEntryUrl(file, location) {
   const params = new URLSearchParams({ from: "schedule", wave, stream, school, class: grade });
   const section = String(location.section ?? "").trim();
   if (section) params.set("section", section);
+  if (file.assigned_date) params.set("date", file.assigned_date);
   return `nsmhp-form.html?${params}`;
 }
 
@@ -35,5 +36,8 @@ export function readScheduledEntry(params) {
   const stream = params.get("stream");
   const route = routeFor(school, grade);
   if (params.get("from") !== "schedule" || !route || !["t0", "t1"].includes(wave) || !["A", "B"].includes(stream)) return null;
-  return { school, grade, wave, stream, route, section: String(params.get("section") ?? "").trim().slice(0, 40) };
+  const date = params.get("date") ?? "";
+  return { school, grade, wave, stream, route,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+    section: String(params.get("section") ?? "").trim().slice(0, 40) };
 }
