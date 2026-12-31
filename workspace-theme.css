@@ -141,3 +141,7 @@
 .nsmhp-entry .file-gender-option { display: flex; align-items: baseline; gap: 8px; margin-block-start: 8px; }
 .nsmhp-entry .file-gender-option input { flex: none; width: auto; }
 .nsmhp-entry .section-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+.keyboard-guide { margin-block: 12px; }
+.keyboard-guide ul { margin: 0; padding: 0 12px 12px 32px; font-size: .9rem; }
+.keyboard-guide li + li { margin-top: 6px; }

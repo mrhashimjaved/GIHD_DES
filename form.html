@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Usual Imp. data entry</title>
 <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-<link rel="stylesheet" href="workspace-theme.css?v=shared-header">
+<link rel="stylesheet" href="workspace-theme.css?v=keyboard-guide">
 <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
 <style>
   :root {
@@ -590,6 +590,13 @@ const FORM_SECTIONS = [
 
 <!-- FORM -->
 <div class="form-container">
+    <details class="report-details keyboard-guide">
+      <summary>Keyboard navigation</summary>
+      <ul>
+        <li><kbd>Tab</kbd> moves to the next field or control. <kbd>Shift</kbd> + <kbd>Tab</kbd> moves back.</li>
+        <li>In a dropdown, use <kbd>↑</kbd> and <kbd>↓</kbd> to move between options. Press <kbd>Enter</kbd> to choose from an open list.</li>
+      </ul>
+    </details>
   <div class="page-tools"><button type="button" class="clear-btn" tabindex="-1" onclick="clearFormConfirm()">Clear form</button></div>
   <div class="form-header">
     <h2 class="form-title" id="formTitle">Data entry form</h2>

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NSMHP Data Entry</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="workspace-theme.css?v=shared-file-details">
+  <link rel="stylesheet" href="workspace-theme.css?v=keyboard-guide">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
   <link rel="stylesheet" href="serial-correction.css">
 </head>
@@ -39,7 +39,15 @@
       <div class="toolbar">
         <label>Participant Serial No <input id="serialNo" name="Serial_No" inputmode="numeric" pattern="[0-9]+" required></label>
       </div>
-      <p class="case-meta">In a response dropdown, press 2 for 2. Press 2 three times quickly for 222 (Unclear). Use 999 for Missing where available. Complete each required field before pressing Tab. Observations is optional.</p>
+      <details class="report-details keyboard-guide">
+        <summary>Keyboard navigation</summary>
+        <ul>
+          <li><kbd>Tab</kbd> moves to the next field or control. <kbd>Shift</kbd> + <kbd>Tab</kbd> moves back.</li>
+          <li>In a dropdown, use <kbd>↑</kbd> and <kbd>↓</kbd> to move between options. Press <kbd>Enter</kbd> to choose from an open list.</li>
+          <li>Type a response code while its dropdown is focused. Press <kbd>2</kbd> three times quickly for <strong>222 (Unclear)</strong>, or <kbd>9</kbd> three times for <strong>999 (Missing)</strong> where available.</li>
+          <li>Complete each required field before tabbing forward. Observations is optional.</li>
+        </ul>
+      </details>
       <div class="questionnaire">
         <table aria-label="Assessment questionnaire">
           <thead>
