@@ -157,6 +157,8 @@ Admins and Super Users open Overview after sign-in and any required account step
 
 The **DEO Progress** tab is available to Admins and Super Users for their permitted projects. Filter by project, wave and stream. Assigned, Matched and Pending use active case files, while Entered includes all saved submissions in scope. Select Pending to see the case-file dates, locations and counts. An unknown target or overlapping files make the affected assignment totals unavailable.
 
+Admins and Super Users with NSMHP access see new and needs-review serial correction counts on Overview. The link opens pending requests oldest first. Use the Corrected status filter for completed requests.
+
 The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy checks, QC correction, and verified export fit together. The tab is available to Admins, Super Users, and QC accounts.
 
 **Save case** writes the selected QC corrections and their DEO error records in one database transaction for Usual Imp. and NSMHP. If either write fails, the case save rolls back. If the reviewed values or a saved correction changed, refresh the case before retrying. Apply [supabase_qc_atomic_save.sql](supabase_qc_atomic_save.sql) before publishing the QC pages that use it.

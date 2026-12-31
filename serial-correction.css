@@ -6,3 +6,4 @@
 .serial-case dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 8px; margin:0; }
 .serial-case dd { margin:0; font-weight:650; overflow-wrap:anywhere; }
 #holdSerial { margin-top:9px; }
+#serialMain .serial-filter { max-width: 260px; }

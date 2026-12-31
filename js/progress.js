@@ -10,12 +10,20 @@ const count = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const cardTemplate = document.getElementById("progressCard");
 const view = createQcView();
+let serialNoticeRevision = 0;
 const session = await requireSession({ roles: ["Admin", "Super User", "QC"] });
 
 if (session) {
   document.getElementById("qcUser").textContent = `${session.name} (${session.role})`;
   document.getElementById("logoutBtn").addEventListener("click", logout);
   document.getElementById("refreshBtn").addEventListener("click", load);
+  if (["Admin", "Super User"].includes(session.role) && session.projects.includes("nsmhp")) {
+    document.getElementById("refreshBtn").addEventListener("click", refreshSerialNotice);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) refreshSerialNotice();
+    });
+    refreshSerialNotice();
+  }
   const activityPanel = document.getElementById("submission-activity");
   const activity = initSubmissionActivity(activityPanel, session.projects);
   const workflowPanel = document.getElementById("qcWorkflowTemplate").content.firstElementChild.cloneNode(true);
@@ -50,6 +58,24 @@ if (session) {
   }
   window.addEventListener("hashchange", showTab);
   showTab();
+}
+
+async function refreshSerialNotice() {
+  const notice = document.getElementById("serialRequestNotice");
+  const revision = ++serialNoticeRevision;
+  try {
+    const requests = await callPortal("des_nsmhp_serial_requests");
+    if (revision !== serialNoticeRevision) return;
+    const open = requests.filter((request) => request.status === "open").length;
+    const review = requests.filter((request) => request.status === "needs_review").length;
+    document.getElementById("serialRequestCounts").textContent = `${count.format(open)} new · ${count.format(review)} needs review`;
+    notice.hidden = open + review === 0;
+  } catch {
+    if (revision === serialNoticeRevision) {
+      document.getElementById("serialRequestCounts").textContent = "Request counts unavailable.";
+      notice.hidden = false;
+    }
+  }
 }
 
 async function load() {

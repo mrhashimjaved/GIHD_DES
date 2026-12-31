@@ -8,16 +8,34 @@
 <link rel="stylesheet" href="qc-dashboard.css">
 <link rel="stylesheet" href="workspace-theme.css">
 <link rel="stylesheet" href="portal-sidebar.css">
-<link rel="stylesheet" href="serial-correction.css">
+<link rel="stylesheet" href="serial-correction.css?v=request-table">
 </head>
 <body>
 <header class="page-heading"><div class="wrap top-row"><div class="brand"><h1>Serial correction requests</h1></div></div></header>
 <main class="wrap dashboard" id="serialMain" hidden>
-  <section class="panel">
-    <div class="panel-head"><h2>Requests from Stream B</h2><button class="btn" id="refreshSerial" type="button">Refresh</button></div>
-    <label>Request <select id="serialRequest"><option value="">Select a request</option></select></label>
+  <section class="panel" id="serialRequests" aria-labelledby="serialRequestsTitle">
+    <div class="panel-head"><h2 id="serialRequestsTitle">Requests from Stream B</h2><button class="btn" id="refreshSerial" type="button">Refresh</button></div>
+    <label class="serial-filter">Status
+      <select id="serialRequestFilter">
+        <option value="pending">Needs attention</option>
+        <option value="open">New</option>
+        <option value="needs_review">Needs review</option>
+        <option value="corrected">Corrected</option>
+      </select>
+    </label>
     <p id="serialStatus" class="case-meta" role="status"></p>
-    <p id="requestDetails" class="case-meta"></p>
+    <div class="scroll" id="serialRequestTable" role="region" aria-label="Serial correction requests" tabindex="0" hidden>
+      <table>
+        <thead><tr><th scope="col" id="serialDateHeading">Submitted</th><th scope="col">Requested by</th><th scope="col">Programme and wave</th><th scope="col">Reported serial</th><th scope="col">Proposed serial</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody id="serialRequestRows"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel" id="requestDetails" aria-labelledby="requestDetailsTitle" hidden>
+    <h2 id="requestDetailsTitle" tabindex="-1">Request details</h2>
+    <p id="requestSummary" class="case-meta"></p>
+    <p id="requestNote"></p>
+    <p id="requestResolution" hidden></p>
   </section>
   <section class="panel" id="serialReview" hidden>
     <h2>Check the case records</h2>
@@ -39,7 +57,7 @@
     <button class="btn" id="holdSerial" type="button">Mark Needs review</button>
   </section>
 </main>
-<script type="module" src="js/serial-correction.js"></script>
+<script type="module" src="js/serial-correction.js?v=request-table"></script>
 <script type="module" src="js/portal-sidebar.js?v=serial-correction"></script>
 </body>
 </html>

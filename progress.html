@@ -33,6 +33,13 @@
       <a href="#deo-progress" id="deoProgressTab" hidden>DEO Progress</a>
       <a href="#qc-workflow" id="qcWorkflowTab" hidden>QC Workflow</a>
     </nav>
+    <section class="banner panel-head" id="serialRequestNotice" data-state="warning" aria-labelledby="serialRequestNoticeTitle" hidden>
+      <div>
+        <h2 id="serialRequestNoticeTitle">Serial correction requests</h2>
+        <p id="serialRequestCounts" role="status"></p>
+      </div>
+      <a class="btn" href="serial-correction.html#serialRequests">Open requests</a>
+    </section>
     <div class="page-tools" id="overviewTools">
       <button class="btn" id="refreshBtn" type="button">Refresh</button>
       <a class="btn" href="qc-readiness.html">Case Count Verification</a>
@@ -158,7 +165,7 @@
       </div>
     </section>
   </template>
-  <script type="module" src="js/progress.js?v=deo-progress"></script>
+  <script type="module" src="js/progress.js?v=serial-request-queue"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>
