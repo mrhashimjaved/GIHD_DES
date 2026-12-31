@@ -31,7 +31,11 @@ let editingCaseKey = null;
 let casePairs = [];
 let schoolCards = [];
 let eligibleKeys = new Set();
+const queue = batchId ? null : new URLSearchParams(location.search).get("queue");
+const missingStreamQueue = queue === "missing-a" || queue === "missing-b";
+
 const statusViews = {
+  missingA: { heading: "Cases missing Stream A", caption: "Stream B is saved and Stream A is missing.", button: "Open Stream B cases" },
   ready: { heading: "Cases to verify", caption: "Both streams are present and at least one difference needs a QC decision.", button: "Open for verification" },
   verified: { heading: "Verified cases", caption: "Both streams agree or all differences have saved corrections. Open a case to review it or edit its saved corrections.", button: "Open verified cases" },
   waiting: { heading: "Cases waiting for Stream B", caption: "Stream A is saved and Stream B is pending. This includes sections where some cases already have both streams.", button: "Open Stream A cases" },
@@ -65,7 +69,13 @@ if (session) {
   const params = new URLSearchParams(location.search);
   const wave = params.get("wave");
   if (["t0", "t1"].includes(wave)) cardWave.value = wave;
-  if (params.get("queue") === "aging" && !batchId) {
+  if (queue === "missing-a") {
+    const choice = document.getElementById("qcMissingAStatusChoice");
+    choice.hidden = false;
+    choice.querySelector("input").checked = true;
+  }
+  if (queue === "missing-b") document.querySelector('input[name="qcCardStatus"][value="waiting"]').checked = true;
+  if (queue === "aging") {
     const choice = document.getElementById("qcAgingStatusChoice");
     choice.hidden = false;
     choice.querySelector("input").checked = true;
@@ -157,7 +167,8 @@ function loadCardScope() {
     const verified = paired && !ready;
     const waiting = Boolean(pair.A && !pair.B);
     const aging = status === "aging" && isAgingUnpaired(pair.A, pair.B, cutoff);
-    const eligible = { ready, verified, waiting, aging, assigned: paired }[status];
+    const missingA = Boolean(pair.B && !pair.A);
+    const eligible = { ready, verified, waiting, aging, missingA, assigned: paired }[status];
     if (eligible) eligibleKeys.add(pair.key);
     return { eligible, wave: pair.wave, school: school.key, label: school.label, gender: school.gender, grade: grade.key, section: section.key,
       count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(waiting),
@@ -232,7 +243,8 @@ function render() {
   document.getElementById("discrepancyCount").textContent = matchingCount.toLocaleString("en-US");
   document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
   document.getElementById("pendingCaseCount").textContent = statusViews[getStatus()].caption;
-  const selectable = filters.schoolSelected
+  const showAllUnpaired = missingStreamQueue && ["missingA", "waiting"].includes(getStatus());
+  const selectable = (filters.schoolSelected || showAllUnpaired)
     ? pairs.filter((pair) => eligibleKeys.has(pair.key))
     : [];
   if (!filters.schoolSelected) editingCaseKey = null;
@@ -258,7 +270,7 @@ function render() {
     });
     selector.append(button);
   });
-  if (!filters.schoolSelected) selector.innerHTML = schoolCards.length
+  if (!filters.schoolSelected && !showAllUnpaired) selector.innerHTML = schoolCards.length
     ? '<p class="empty">Select a school to see its cases.</p>'
     : '<p class="empty">No cases match this status and wave.</p>';
   else if (!selectable.length) selector.innerHTML = '<p class="empty">No cases match these filters.</p>';

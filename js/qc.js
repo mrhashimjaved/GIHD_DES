@@ -41,6 +41,7 @@ const filters = createQcFilters((filterChanged) => {
   render();
 });
 const queue = batchId ? null : new URLSearchParams(location.search).get("queue");
+const missingStream = { "missing-a": "A", "missing-b": "B" }[queue];
 const session = await requireSession({ project: "gihd", roles: ["QC", "Admin", "Super User"] });
 init();
 
@@ -49,6 +50,7 @@ async function init() {
   els.qcUser.textContent = `${session.name} (${session.role})`;
   initQcReportTabs();
   if (queue === "backlog") document.getElementById("reviewTitle").textContent = "Open QC backlog";
+  if (missingStream) document.getElementById("missingTitle").textContent = `Missing Stream ${missingStream}`;
   if (queue === "aging") {
     document.getElementById("missingTitle").textContent = `Unpaired for more than ${AGING_DAYS} days`;
   }
@@ -309,7 +311,8 @@ function renderCaseCard(item) {
 function renderProblems() {
   const cutoff = agingCutoff();
   const problems = filters.selected.filter((item) => item.status === "problem" &&
-    (queue !== "aging" || isAgingUnpaired(item.streamA, item.streamB, cutoff)));
+    (queue !== "aging" || isAgingUnpaired(item.streamA, item.streamB, cutoff)) &&
+    (!missingStream || (missingStream === "A" ? !item.streamA : !item.streamB)));
   if (problems.length === 0) {
     els.problemList.textContent = queue === "aging" ? "No unpaired cases meet the aging threshold." : "No missing stream pairs.";
     return;

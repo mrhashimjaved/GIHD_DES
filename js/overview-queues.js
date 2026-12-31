@@ -12,3 +12,10 @@ export function isAgingUnpaired(streamA, streamB, cutoff) {
 export function agingCutoff() {
   return Date.now() - AGING_DAYS * 86_400_000;
 }
+
+export function qcQueueUrl(project, wave, queue) {
+  const query = new URLSearchParams({ queue });
+  if (project === "nsmhp" && wave && wave !== "Overall") query.set("wave", { Pre: "t0", Post: "t1" }[wave] || wave);
+  const page = project === "nsmhp" ? "nsmhp-qc.html" : "qc.html";
+  return `${page}?${query}#${project === "gihd" && queue !== "backlog" ? "missing" : "review"}`;
+}

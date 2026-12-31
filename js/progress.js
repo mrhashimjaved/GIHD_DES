@@ -1,6 +1,7 @@
+import { qcQueueUrl } from "./overview-queues.js?v=missing-streams";
 import { callPortal, logout, PROJECTS, requireSession } from "./auth.js?v=usual-imp";
 import { createQcView } from "./qc-view.js";
-import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js?v=overview-drilldowns";
+import { loadOverviewKpis, renderOverviewKpis } from "./overview-kpis.js?v=missing-streams";
 import { initSubmissionActivity } from "./submission-activity.js?v=shared-calendar";
 
 const count = new Intl.NumberFormat("en-US");
@@ -103,7 +104,13 @@ function renderProject(row) {
   section.querySelector("[data-rate]").textContent = percent.format(row.paired / total);
   for (const key of ["paired", "missing_b", "missing_a", "stream_a", "stream_b"]) {
     const value = row[key];
-    section.querySelector(`[data-count="${key}"]`).textContent = key.startsWith("stream_") ? ofTotal(value) : count.format(value);
+    const amount = section.querySelector(`[data-count="${key}"]`);
+    amount.textContent = key.startsWith("stream_") ? ofTotal(value) : count.format(value);
+    if (key.startsWith("missing_")) {
+      const missing = key.slice(-1).toUpperCase();
+      amount.href = qcQueueUrl(row.project, wave, `missing-${missing.toLowerCase()}`);
+      amount.setAttribute("aria-label", `Missing Stream ${missing}: ${amount.textContent}`);
+    }
     section.querySelector(`[data-bar="${key}"]`).style.width = `${value / total * 100}%`;
   }
   return section;

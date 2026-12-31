@@ -3,7 +3,7 @@ import { loadAssignmentCounts } from "./assignment-progress.js?v=unified-counts"
 import { assignmentCoverage, buildQcReadiness } from "./qc-readiness-data.js?v=unified-counts";
 import { readReadinessEntries } from "./qc-readiness-rows.js";
 
-import { AGING_DAYS } from "./overview-queues.js";
+import { AGING_DAYS, qcQueueUrl } from "./overview-queues.js?v=missing-streams";
 const integer = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 const scopeKey = (project, wave) => JSON.stringify([project, wave || "Overall"]);
@@ -36,13 +36,6 @@ function linkValue(element, href, label) {
   link.textContent = element.textContent;
   link.setAttribute("aria-label", label);
   element.replaceChildren(link);
-}
-
-function qcQueueUrl(project, wave, queue) {
-  const query = new URLSearchParams({ queue });
-  if (project === "nsmhp") query.set("wave", { Pre: "t0", Post: "t1" }[wave] || wave);
-  const page = project === "nsmhp" ? "nsmhp-qc.html" : "qc.html";
-  return `${page}?${query}#${project === "gihd" && queue === "aging" ? "missing" : "review"}`;
 }
 
 function meter(container, label, numerator, denominator, href) {
