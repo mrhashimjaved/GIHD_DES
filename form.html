@@ -623,6 +623,7 @@ const FORM_SECTIONS = [
   <button class="btn-submit" id="submitBtn" onclick="handleSubmit()">Submit Record ↗</button>
 </div>
 
+<script src="js/proper-case-names.js"></script>
 <script type="module" src="js/des-storage.js?v=isolated-test-entry"></script>
 
 <!-- ═══════════════════ MAIN SCRIPT ═══════════════════════════ -->
@@ -909,6 +910,7 @@ async function submitData() {
   };
   FORM_SECTIONS.forEach(s => s.fields.forEach(f => {
     const el = document.getElementById(f.id);
+    window.normalizeDesName(el);
     payload[f.id] = el ? el.value.trim() : '';
   }));
   payload.Class_Section = [payload.Class_Num, payload.Section].filter(Boolean).join('-');

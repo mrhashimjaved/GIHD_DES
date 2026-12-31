@@ -398,7 +398,7 @@ function bindResponseKeys(select) {
   });
 }
 
-// Saves the exact wave-prefixed raw responses and numeric values for Stream A/B QC.
+// Saves wave-prefixed responses and numeric values for Stream A/B QC.
 async function submitRecord(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -411,7 +411,9 @@ async function submitRecord(event) {
   const payload = { Serial_No: serialNo, project: "nsmhp", route, wave, stream, deo: session.name, deo_id: session.id };
   const numericData = {};
   sections.flatMap((section) => section.fields).forEach((item) => {
-    const value = item.id === `${wave}_DOE` ? session.name : form.elements.namedItem(item.id).value.trim();
+    const control = form.elements.namedItem(item.id);
+    window.normalizeDesName(control);
+    const value = item.id === `${wave}_DOE` ? session.name : control.value.trim();
     payload[item.id] = value;
     // Post class is new metadata. Older Post entries have no comparable numeric field.
     if (item.id !== "t1_Class_Num" && (item.type === "number" || item.type === "select") && value !== "") {

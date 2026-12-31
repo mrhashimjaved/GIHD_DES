@@ -107,6 +107,8 @@ MM&F offers Classes 6 and 7. EASE automatically sets Class 8. NSMHP verification
 
 Each route uses `nsmhp-form.html` for pre (`t0`) and post (`t1`) assessments. Field names and response codes are based on `Source Files/NSMHP_Batch_1_Assessment_Tools.md`. The form stores raw values and numeric responses; it does not calculate psychometric scores. Blank answers remain blank. Special codes are available where documented. These fields should be checked against the original paper forms and SPSS dictionaries before live collection, especially APQ parent applicability and exact item wording.
 
+The Child Name and Father Name fields in both entry forms use Proper Case when you leave the field and before the record is saved. For example, `MUHAMMAD ALI` becomes `Muhammad Ali`.
+
 The NSMHP entry form shows clickable section suggestions below Class for the DEO’s assigned school, class, wave and stream. It prefers matching Assessment Log sections and uses the DEO’s assigned sections when the log has no matching result or is unavailable. Clicking a suggestion fills the editable Section field.
 
 Run `supabase_nsmhp.sql` in the Supabase SQL Editor before submitting NSMHP records. NSMHP uses separate `nsmhp_records` and `nsmhp_corrections` tables, so the existing GIHD `records` uniqueness rule and QC data are unchanged. NSMHP records are unique by participant serial number, route, wave, and stream. Duplicate submissions are rejected; they do not overwrite a previous assessment.
