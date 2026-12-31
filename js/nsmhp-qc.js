@@ -11,7 +11,7 @@ import { initQcReportTabs, renderQcReport } from "./qc-report.js?v=unified-count
 import { loadAssignmentCounts } from "./assignment-progress.js?v=log-preview";
 import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
-import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=log-preview";
+import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=separate-waves";
 
 import { AGING_DAYS, agingCutoff, isAgingUnpaired } from "./overview-queues.js";
 
@@ -44,6 +44,7 @@ const statusViews = {
 };
 const getStatus = () => document.querySelector('input[name="qcCardStatus"]:checked').value;
 const cardWave = document.getElementById("qcCardWave");
+const waveNames = { t0: "Pre", t1: "Post" };
 const view = createQcView();
 function cardGroups(pair) {
   const [school, grade, section] = qcCaseGroups(pair);
@@ -145,8 +146,10 @@ async function load() {
     casePairs = [...byKey.values()];
     loadCardScope();
     view.success();
+    return true;
   } catch (error) {
     view.fail(error);
+    return false;
   } finally {
     view.finish();
   }
@@ -174,12 +177,18 @@ function loadCardScope() {
       count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(waiting),
       verified: Number(verified), integrity: Number(Boolean(pair.B && !pair.A)) };
   });
-  schoolCards = buildSchoolCards(cardRowsForLocations(counts, locations, counts.filter((row) => row.eligible)), log);
+  const waves = cardWave.value ? [cardWave.value] : Object.keys(waveNames);
+  schoolCards = waves.flatMap((wave) => {
+    const waveCounts = counts.filter((row) => row.wave === wave);
+    const waveLocations = locations.filter((row) => row.wave === wave);
+    const rows = cardRowsForLocations(waveCounts, waveLocations, waveCounts.filter((row) => row.eligible));
+    return buildSchoolCards(rows, log).map((card) => ({ ...card, wave, waveName: waveNames[wave] }));
+  });
   document.getElementById("qcSchoolPanel").hidden = document.getElementById("review").hidden;
   document.getElementById("qcSchoolPanel").dataset.loaded = "true";
   const note = batchId ? " Scheduled batch counts only."
     : countsUnavailable ? " Assessment Log unavailable."
-      : " Flags show Stream A minus the Assessment Log for the locations shown.";
+      : " Log counts show attendance for that wave. Assigned totals are listed under Case Count Verification.";
   document.getElementById("qcSchoolNote").textContent = statusViews[status].caption + note;
   const showingReport = !document.getElementById("report").hidden;
   filters.load(pairs, [], (pair) => showingReport || eligibleKeys.has(pair.key));
@@ -207,7 +216,11 @@ function renderVerificationCards() {
     openLabel: statusViews[getStatus()].button,
     empty: "No schools have cases in this status and wave.",
     onPreview: previewAssessmentLog,
-    onSelect(scope, open) {
+    onSelect(scope, open, wave) {
+      if (cardWave.value !== wave) {
+        cardWave.value = wave;
+        cardWave.dispatchEvent(new Event("change"));
+      }
       filters.select(scope);
       if (open) {
         const heading = document.getElementById("reviewTitle");
@@ -364,7 +377,7 @@ function render() {
       if (choices.length) {
         const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "Save case";
         save.setAttribute("data-save-case", "");
-        save.addEventListener("click", () => saveCase(pair, choices, save));
+        save.addEventListener("click", () => saveCase(pair, choices, save, selectable));
         actions.append(save);
         if (editing) {
           const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn"; cancel.textContent = "Cancel";
@@ -405,7 +418,7 @@ function renderDiscrepancyReport() {
     "nsmhp", assignments, assignmentsUnavailable, expectedCounts, countsUnavailable);
 }
 
-async function saveCase(pair, choices, button) {
+async function saveCase(pair, choices, button, queueCases) {
   const decisions = choices.map(({ diff, select, manual }) => ({
     diff, source: select.value,
     value: select.value === "A" ? diff.a : select.value === "B" ? diff.b : manual.value.trim(),
@@ -436,6 +449,10 @@ async function saveCase(pair, choices, button) {
       return;
     }
   }
+  const position = queueCases.indexOf(pair);
+  const nextCases = [...queueCases.slice(position + 1), ...queueCases.slice(0, position)];
+  const queueScope = () => JSON.stringify([filters.scope, cardWave.value, getStatus()]);
+  const scopeAtSave = queueScope();
   button.disabled = true;
   button.textContent = "Saving…";
   try {
@@ -455,9 +472,17 @@ async function saveCase(pair, choices, button) {
         manual_value: source === "manual" ? String(value) : null,
       })),
     });
-    editingCaseKey = null;
-    await load();
-    showQcMessage("Case choices saved.");
+    const advance = selectedCaseKey === pair.key && scopeAtSave === queueScope();
+    if (advance) editingCaseKey = null;
+    const refreshed = await load();
+    if (refreshed && advance && scopeAtSave === queueScope() &&
+        (!selectedCaseKey || selectedCaseKey === pair.key)) {
+      const pending = new Set(filters.selected.filter((item) => eligibleKeys.has(item.key)).map((item) => item.key));
+      selectedCaseKey = nextCases.find((item) => pending.has(item.key))?.key ?? null;
+      render();
+      if (selectedCaseKey) document.querySelector("#cases .field-actions select")?.focus();
+    }
+    if (refreshed) showQcMessage("Case choices saved.");
   } catch (error) {
     showQcMessage(`Could not confirm the case save. ${error.message}`, "error");
   } finally {

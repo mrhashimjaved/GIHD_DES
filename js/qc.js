@@ -99,8 +99,10 @@ async function loadDashboard() {
     state.assignments = assignments;
     filters.load(compareStreams(records.filter(inScope), state.corrections));
     view.success();
+    return true;
   } catch (error) {
     view.fail(error);
+    return false;
   } finally {
     setBusy(false);
     view.finish();
@@ -243,7 +245,7 @@ function renderMismatches() {
   els.mismatchList.querySelectorAll(".field-actions").forEach((controls) => {
     wireQcChoice(controls.querySelector("select"), controls.querySelector(".manual-input"));
   });
-  els.mismatchList.querySelector("[data-save-case]")?.addEventListener("click", (event) => saveCase(event.currentTarget, selected));
+  els.mismatchList.querySelector("[data-save-case]")?.addEventListener("click", (event) => saveCase(event.currentTarget, selected, selectable));
   els.mismatchList.querySelector("[data-edit-case]")?.addEventListener("click", () => {
     editingCaseSerial = selected.serialNo;
     renderMismatches();
@@ -381,7 +383,7 @@ function buildErrorReport() {
   }));
 }
 
-async function saveCase(button, comparison) {
+async function saveCase(button, comparison, queueCases) {
   const choices = comparison.differences.filter((diff) => editingCaseSerial === comparison.serialNo || !diff.resolved).map((diff) => {
     const controls = [...els.mismatchList.querySelectorAll(".field-actions")]
       .find((item) => item.dataset.field === diff.fieldName);
@@ -398,6 +400,10 @@ async function saveCase(button, comparison) {
     (invalid.source === "manual" ? invalid.manual : invalid.select).focus();
     return;
   }
+  const position = queueCases.indexOf(comparison);
+  const nextCases = [...queueCases.slice(position + 1), ...queueCases.slice(0, position)];
+  const queueScope = () => JSON.stringify(filters.scope);
+  const scopeAtSave = queueScope();
   button.disabled = true;
   button.textContent = "Saving…";
   try {
@@ -417,9 +423,18 @@ async function saveCase(button, comparison) {
         manual_value: source === "manual" ? String(correctValue) : null,
       })),
     });
-    editingCaseSerial = null;
-    await loadDashboard();
-    showToast("Case choices saved.", "success");
+    const advance = selectedCaseSerial === comparison.serialNo && scopeAtSave === queueScope();
+    if (advance) editingCaseSerial = null;
+    const refreshed = await loadDashboard();
+    if (refreshed && advance && scopeAtSave === queueScope() &&
+        (!selectedCaseSerial || selectedCaseSerial === comparison.serialNo)) {
+      const pending = new Set(filters.selected.filter((item) => item.differences.length && !item.isResolved)
+        .map((item) => item.serialNo));
+      selectedCaseSerial = nextCases.find((item) => pending.has(item.serialNo))?.serialNo ?? null;
+      renderMismatches();
+      if (selectedCaseSerial) els.mismatchList.querySelector(".field-actions select")?.focus();
+    }
+    if (refreshed) showToast("Case choices saved.", "success");
   } catch (error) {
     showToast(`Could not confirm the case save. ${error.message}`, "error");
   } finally {

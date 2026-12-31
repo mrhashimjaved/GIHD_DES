@@ -84,3 +84,5 @@
 .sc-log-dialog { width:min(58rem, calc(100% - 2rem)); max-height:calc(100% - 2rem); overflow:auto; }
 .sc-log-dialog::backdrop { background:#17283d80; }
 .sc-log-table { overflow:auto; }
+
+.sc-wave { display:inline-block; padding:1px 4px; border-radius:4px; background:#edf4fb; color:#244e79; font-size:.72rem; white-space:nowrap; }

@@ -134,14 +134,14 @@ function logControl(item, onPreview) {
   return button;
 }
 
-function numbers(item, { large = false, label, onPreview, separateLog = false } = {}) {
+function numbers(item, { large = false, label, onPreview, separateLog = false, showDifference = true } = {}) {
   const tile = node("span", large ? "sc-numbers sc-large" : "sc-numbers");
   const primary = node("span", "sc-primary");
   if (label) primary.append(node("small", "", label));
   const count = node("span", "sc-count");
   count.append(node("strong", "", format(item.count)));
   const log = item.reference.count;
-  const difference = log == null ? 0 : item.count - log;
+  const difference = !showDifference || log == null ? 0 : item.count - log;
   if (difference) {
     const badge = node("span", `sc-delta ${difference < 0 ? "sc-short" : "sc-extra"}`,
       `${difference < 0 ? "−" : "+"}${format(Math.abs(difference))}`);
@@ -176,7 +176,8 @@ export function renderSchoolCards(container, schools, { onSelect, onPreview, act
     const header = node("div", "sc-header");
     const name = node("h3", "sc-name", school.label);
     if (school.gender) name.append(" ", node("span", "sc-gender", school.gender === "b" ? "Boys" : "Girls"));
-    header.append(name, numbers(school, { large: true, label: qc ? "Stream A" : "Export cases", onPreview }));
+    if (school.waveName) name.append(" ", node("span", "sc-wave", school.waveName));
+    header.append(name, numbers(school, { large: true, label: qc ? "Stream A" : "Export cases", onPreview, showDifference: !qc }));
     card.append(header);
     if (qc) card.append(statusCounts(school));
     const classes = node("div", "sc-classes");
@@ -187,9 +188,9 @@ export function renderSchoolCards(container, schools, { onSelect, onPreview, act
       button.dataset.scope = JSON.stringify(path);
       button.setAttribute("aria-pressed", String(path.every((part, i) => part === active[i]) && path.length === active.length));
       const separateLog = Boolean(onPreview && item.reference.logRows.length);
-      button.append(numbers(item, { separateLog }));
+      button.append(numbers(item, { separateLog, showDifference: false }));
       if (item.ready) button.append(node("small", "sc-ready-count", `${format(item.ready)} to review`));
-      button.addEventListener("click", () => onSelect(path));
+      button.addEventListener("click", () => onSelect(path, false, school.wave));
       if (!separateLog) return button;
       const scope = node("div", "sc-scope-with-log");
       scope.append(button, logControl(item, onPreview));
@@ -225,7 +226,7 @@ export function renderSchoolCards(container, schools, { onSelect, onPreview, act
       open.addEventListener("click", () => {
         const scopes = school.classes.flatMap((grade) => grade.sections.map((section) => ({ grade, section })));
         const first = scopes.find(({ section }) => section[status] > 0) || scopes[0];
-        onSelect(first ? [school.key, first.grade.key, first.section.key] : [school.key, school.classes[0].key], true);
+        onSelect(first ? [school.key, first.grade.key, first.section.key] : [school.key, school.classes[0].key], true, school.wave);
       });
       card.append(open);
     }
