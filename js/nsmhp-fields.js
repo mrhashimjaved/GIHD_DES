@@ -6,10 +6,36 @@ const frequency = [
   [5, "Always", "ہمیشہ"],
 ];
 const sealScale = [[0, "No", "نہیں"], [1, "Yes", "ہاں"], [2, "May be", "شاید"]];
-const impact = [[0, "Not at all"], [1, "Rarely"], [2, "To some extent"], [3, "Moderately"], [4, "Quite a lot"], [5, "Very much"]];
-const difficulty = [[0, "Not difficult at all"], [1, "Slightly difficult"], [2, "Somewhat difficult"], [3, "Moderately difficult"], [4, "Quite difficult"], [5, "Extremely difficult"]];
-const wellbeing = [[0, "Bht acha"], [1, "Good"], [2, "Something good"], [3, "Something bad"], [4, "Bad"], [5, "Very bad"]];
-const duration = [[1, "Since this week"], [2, "For 6 months"], [3, "Since last year"], [4, "More than one year"]];
+const impact = [
+  [0, "Not at all", "بالکل بھی نہیں"],
+  [1, "Rarely", "بہت کم"],
+  [2, "To some extent", "کچھ حد تک"],
+  [3, "Moderately", "درمیانی حد تک"],
+  [4, "Quite a lot", "کافی حد تک"],
+  [5, "Very much", "بہت زیادہ"],
+];
+const difficulty = [
+  [0, "Not difficult at all", "بالکل بھی مشکل نہیں ہوئی"],
+  [1, "Slightly difficult", "بہت کم  مشکل ہوئی"],
+  [2, "Somewhat difficult", "کچھ حد تک مشکل ہوئی"],
+  [3, "Moderately difficult", "درمیانی حد تک مشکل ہوئی"],
+  [4, "Quite difficult", "کافی حد تک مشکل ہوئی"],
+  [5, "Extremely difficult", "بہت زیادہ مشکل ہوئی"],
+];
+const wellbeing = [
+  [0, "Very good", "بہت اچھا"],
+  [1, "Good", "اچھا"],
+  [2, "Something good", "کچھ اچھا"],
+  [3, "Something bad", "کچھ بُرا"],
+  [4, "Bad", "بُرا"],
+  [5, "Very bad", "بہت برا"],
+];
+const duration = [
+  [1, "Since this week", "یسی ہفتے سے"],
+  [2, "For 6 months", "چھمہینوں سے"],
+  [3, "Since last year", "پچھلے سال سے"],
+  [4, "More than one year", "ایک سال سے زیادہ"],
+];
 
 const field = (id, label, type = "text", options = null) => ({ id, label, type, options });
 const scale = (id, label, options) => field(id, label, "select", options);

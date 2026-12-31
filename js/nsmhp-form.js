@@ -4,7 +4,7 @@ import { bindGrowingText } from "./growing-text.js";
 import { callPortal, logout, requireSession } from "./auth.js?v=voluntary";
 import { isSupabaseConfigured, supabase } from "./supabase-client.js";
 import { checkStreamA, streamARequiredMessage } from "./stream-pair.js?v=private-pair-check";
-import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=urdu-responses";
+import { getNsmhpSections, NSMHP_ROUTES } from "./nsmhp-fields.js?v=psychlops-urdu";
 import { readScheduledEntry } from "./scheduled-entry.js?v=shared-file-details";
 
 const session = await requireSession({ project: "nsmhp", roles: ["DEO"] });
