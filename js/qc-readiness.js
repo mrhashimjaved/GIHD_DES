@@ -7,6 +7,8 @@ import { readReadinessEntries } from "./qc-readiness-rows.js";
 const get = (id) => document.getElementById(id);
 const project = get("readinessProject");
 const wave = get("readinessWave");
+const stream = get("readinessStream");
+let assignmentCountsOpened = false;
 const school = get("readinessSchool");
 const refresh = get("readinessRefresh");
 const status = get("readinessStatus");
@@ -39,7 +41,12 @@ if (session) {
   for (const [key, label] of Object.entries(PROJECTS)) {
     if (session.projects.includes(key)) project.add(new Option(label, key));
   }
-  const selected = new URLSearchParams(location.search).get("project");
+  const params = new URLSearchParams(location.search);
+  const selected = params.get("project");
+  if (session.projects.includes(selected)) {
+    if (["Pre", "Post"].includes(params.get("wave"))) wave.value = params.get("wave");
+    if (["A", "B"].includes(params.get("stream"))) stream.value = params.get("stream");
+  }
   if (session.projects.includes(selected)) project.value = selected;
   get("readinessMain").hidden = false;
   if (!canAssign) get("qcAssignmentTab").textContent = "Ready for QC";
@@ -47,7 +54,7 @@ if (session) {
   showWorkflowTab();
   project.addEventListener("change", load);
   refresh.addEventListener("click", load);
-  for (const picker of [wave, school]) picker.addEventListener("change", () => {
+  for (const picker of [wave, school, stream]) picker.addEventListener("change", () => {
     if (picker === school) {
       batchSelection.clear();
       openSection = null;
@@ -326,9 +333,14 @@ function render() {
   setRows("heldCases", held.map((item) => [item.serial, routes[item.route] || "—", item.wave,
     locationText(item.A), locationText(item.B), item.reason]), 6, "");
   const overrides = (result?.fileTotals || []).filter(({ file, locations }) =>
+    (!stream.value || stream.value === file.assigned_stream) &&
     (!wave.value || wave.value === file.assessment_wave) && (!school.value || locations.some((item) => item.school === school.value)));
-  get("overridePanel").hidden = !overrides.length;
+  get("overridePanel").hidden = !overrides.length && !stream.value;
+  if (result && location.hash === "#overridePanel" && !get("overridePanel").hidden && !assignmentCountsOpened) {
+    assignmentCountsOpened = true;
+    get("overridePanel").scrollIntoView();
+  }
   setRows("overrideRows", overrides.map(({ file, locations, originalTotal, reference, submitted, total }) =>
     [file.assigned_date, file.deo_name, locations.map(locationText).join("; "), file.assessment_wave || "Overall",
-      file.assigned_stream || "—", number(file.manual_total), number(originalTotal), number(reference), number(total), number(submitted)]), 10, "");
+      file.assigned_stream || "—", number(file.manual_total), number(originalTotal), number(reference), number(total), number(submitted)]), 10, "No active case files match these filters.");
 }

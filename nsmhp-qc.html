@@ -43,6 +43,7 @@
       <fieldset class="qc-view-picker" id="qcStatusFilter">
         <legend>Case status</legend>
         <div class="sc-tabs">
+          <label id="qcAgingStatusChoice" hidden><input type="radio" name="qcCardStatus" value="aging"><span class="btn">Aging unpaired</span></label>
           <label id="qcBatchStatusChoice" hidden><input type="radio" name="qcCardStatus" value="assigned"><span class="btn">Assigned pairs</span></label>
           <label><input type="radio" name="qcCardStatus" value="ready" checked><span class="btn">Needs verification</span></label>
           <label><input type="radio" name="qcCardStatus" value="verified"><span class="btn">Verified</span></label>
@@ -123,7 +124,7 @@
       </div>
     </section>
   </main>
-  <script type="module" src="js/nsmhp-qc.js?v=export-receipts"></script>
+  <script type="module" src="js/nsmhp-qc.js?v=overview-drilldowns"></script>
   <script type="module" src="js/portal-sidebar.js?v=qc-schedule"></script>
 </body>
 </html>

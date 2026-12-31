@@ -49,6 +49,9 @@
     </section>
     <section class="panel" id="overridePanel" hidden>
       <div class="panel-head"><h2>Case-file assignment counts</h2></div>
+      <div class="actions">
+        <div class="filter-field"><label for="readinessStream">Assignment stream</label><select id="readinessStream"><option value="">Both streams</option><option value="A">Stream A</option><option value="B">Stream B</option></select></div>
+      </div>
       <p class="case-meta">Each row shows the whole active case file. The assigned target uses the manual total, saved row counts, or an unambiguous Assessment Log count.</p>
       <div class="scroll" role="region" aria-label="Case-file assignment counts" tabindex="0">
         <table><thead><tr><th scope="col">File date</th><th scope="col">DEO</th><th scope="col">Locations</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Manual total</th><th scope="col">Row sum</th><th scope="col">Log</th><th scope="col">Assigned</th><th scope="col">Matched submissions</th></tr></thead><tbody id="overrideRows"></tbody></table>
@@ -102,7 +105,7 @@
     </section>
     </div>
   </main>
-  <script type="module" src="js/qc-readiness.js?v=isolated-test-entry"></script>
+  <script type="module" src="js/qc-readiness.js?v=overview-drilldowns"></script>
   <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
 </body>
 </html>

@@ -13,6 +13,8 @@ import { batchId, getBatchScope } from "./qc-batch-review.js";
 import { initEntryErrors } from "./entry-errors.js";
 import { assessmentLocations, buildSchoolCards, cardRowsForLocations, canonicalGrade, canonicalSchool, canonicalSection, genderFromSchoolCode, renderSchoolCards, schoolTitle } from "./nsmhp-school-cards.js?v=verification-status";
 
+import { AGING_DAYS, agingCutoff, isAgingUnpaired } from "./overview-queues.js";
+
 const session = await requireSession({ project: "nsmhp", roles: ["QC", "Admin", "Super User"] });
 
 let corrections = [];
@@ -33,6 +35,7 @@ const statusViews = {
   ready: { heading: "Cases to verify", caption: "Both streams are present and at least one difference needs a QC decision.", button: "Open for verification" },
   verified: { heading: "Verified cases", caption: "Both streams agree or all differences have saved corrections. Open a case to review it or edit its saved corrections.", button: "Open verified cases" },
   waiting: { heading: "Cases waiting for Stream B", caption: "Stream A is saved and Stream B is pending. This includes sections where some cases already have both streams.", button: "Open Stream A cases" },
+  aging: { heading: "Aging unpaired cases", caption: `One stream has been missing for more than ${AGING_DAYS} days since the first submission.`, button: "Open aging cases" },
   assigned: { heading: "Assigned cases", caption: "Paired cases in this scheduled batch.", button: "Open assigned cases" },
 };
 const getStatus = () => document.querySelector('input[name="qcCardStatus"]:checked').value;
@@ -59,6 +62,15 @@ const keyOf = (row) => `${row.serial_no}|${row.route}|${row.wave}`;
 const correctionKey = (row) => `${keyOf(row)}|${row.field_name}`;
 
 if (session) {
+  const params = new URLSearchParams(location.search);
+  const wave = params.get("wave");
+  if (["t0", "t1"].includes(wave)) cardWave.value = wave;
+  if (params.get("queue") === "aging" && !batchId) {
+    const choice = document.getElementById("qcAgingStatusChoice");
+    choice.hidden = false;
+    choice.querySelector("input").checked = true;
+  }
+
   initQcReportTabs((tab) => {
     document.getElementById("qcStatusFilter").hidden = tab !== "review";
     if (tab !== "errors" && document.getElementById("qcSchoolPanel").dataset.loaded) loadCardScope();
@@ -137,13 +149,15 @@ function loadCardScope() {
   const pairs = casePairs.filter(matchesWave);
   eligibleKeys = new Set();
   const status = getStatus();
+  const cutoff = agingCutoff();
   const counts = pairs.map((pair) => {
     const [school, grade, section] = cardGroups(pair);
     const paired = Boolean(pair.A && pair.B);
     const ready = paired && differences(pair).some((diff) => !diff.corrected);
     const verified = paired && !ready;
     const waiting = Boolean(pair.A && !pair.B);
-    const eligible = { ready, verified, waiting, assigned: paired }[status];
+    const aging = status === "aging" && isAgingUnpaired(pair.A, pair.B, cutoff);
+    const eligible = { ready, verified, waiting, aging, assigned: paired }[status];
     if (eligible) eligibleKeys.add(pair.key);
     return { eligible, wave: pair.wave, school: school.key, label: school.label, gender: school.gender, grade: grade.key, section: section.key,
       count: Number(Boolean(pair.A)), ready: Number(ready), waiting: Number(waiting),

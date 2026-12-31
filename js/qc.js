@@ -1,3 +1,4 @@
+import { AGING_DAYS, agingCutoff, isAgingUnpaired } from "./overview-queues.js";
 import { formatExportCount, sendConfirmedSheetRows, sheetDeliveryText, showQcExportResult } from "./export-receipts.js";
 import { callPortal, logout, requireSession } from "./auth.js";
 import { createQcView, quoteQcCsv } from "./qc-view.js";
@@ -39,6 +40,7 @@ const filters = createQcFilters((filterChanged) => {
   if (filterChanged) editingCaseSerial = null;
   render();
 });
+const queue = batchId ? null : new URLSearchParams(location.search).get("queue");
 const session = await requireSession({ project: "gihd", roles: ["QC", "Admin", "Super User"] });
 init();
 
@@ -46,6 +48,10 @@ async function init() {
   if (!session) return;
   els.qcUser.textContent = `${session.name} (${session.role})`;
   initQcReportTabs();
+  if (queue === "backlog") document.getElementById("reviewTitle").textContent = "Open QC backlog";
+  if (queue === "aging") {
+    document.getElementById("missingTitle").textContent = `Unpaired for more than ${AGING_DAYS} days`;
+  }
   bindEvents();
   revealExportControls("gihd", [els.downloadCsvBtn, els.pushSheetsBtn, els.errorCsvBtn]);
   await loadDashboard();
@@ -207,7 +213,7 @@ function renderMismatches() {
   const discrepancyCases = filters.selected.filter((item) => item.differences.length > 0);
   const openCases = discrepancyCases.filter((item) => !item.isResolved);
   els.mismatchCount.textContent = `${openCases.length.toLocaleString("en-US")} of ${filters.selected.length.toLocaleString("en-US")} serials`;
-  document.getElementById("discrepancyCount").textContent = discrepancyCases.length.toLocaleString("en-US");
+  document.getElementById("discrepancyCount").textContent = (queue === "backlog" ? openCases.length : discrepancyCases.length).toLocaleString("en-US");
   document.getElementById("discrepancyScope").textContent = filters.scopeLabel;
   document.getElementById("pendingCaseCount").textContent = `${openCases.length.toLocaleString("en-US")} ${openCases.length === 1 ? "case" : "cases"} still need review`;
   const selector = document.getElementById("caseSelector");
@@ -217,7 +223,8 @@ function renderMismatches() {
     els.mismatchList.replaceChildren();
     return;
   }
-  const selectable = batchId ? filters.selected.filter((item) => item.streamA && item.streamB) : discrepancyCases;
+  const queueCases = queue === "backlog" ? openCases : discrepancyCases;
+  const selectable = batchId ? filters.selected.filter((item) => item.streamA && item.streamB) : queueCases;
   if (!selectable.some((item) => item.serialNo === selectedCaseSerial)) selectedCaseSerial = null;
   selector.innerHTML = selectable.length
     ? selectable.map((item) => `<button class="btn" type="button" data-case-serial="${escapeAttr(item.serialNo)}" aria-pressed="${item.serialNo === selectedCaseSerial}">Serial ${escapeHtml(item.serialNo)} <small>${item.isPerfect ? "Streams agree" : item.isResolved ? "Resolved" : "To review"}</small></button>`).join("")
@@ -300,9 +307,11 @@ function renderCaseCard(item) {
 }
 
 function renderProblems() {
-  const problems = filters.selected.filter((item) => item.status === "problem");
+  const cutoff = agingCutoff();
+  const problems = filters.selected.filter((item) => item.status === "problem" &&
+    (queue !== "aging" || isAgingUnpaired(item.streamA, item.streamB, cutoff)));
   if (problems.length === 0) {
-    els.problemList.innerHTML = '<div class="empty">No missing stream pairs.</div>';
+    els.problemList.textContent = queue === "aging" ? "No unpaired cases meet the aging threshold." : "No missing stream pairs.";
     return;
   }
 
