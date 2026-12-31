@@ -8,6 +8,7 @@
   <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
   <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+  <link rel="stylesheet" href="my-progress.css">
 </head>
 <body>
   <header class="page-heading"><div class="wrap top-row">
@@ -22,14 +23,22 @@
       <p class="case-meta" id="progressStatus" role="status">Loading your progress…</p>
       <div class="scroll" role="region" aria-label="Progress by project, wave and stream" tabindex="0">
         <table id="myProgressTable" hidden>
-          <thead><tr><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Submitted</th><th scope="col">Submitted out of assigned</th><th scope="col">Remaining</th></tr></thead>
+          <thead><tr><th scope="col">Project</th><th scope="col">Wave</th><th scope="col">Stream</th><th scope="col">Submitted</th><th scope="col">Matched out of assigned</th><th scope="col">Remaining</th></tr></thead>
           <tbody id="myProgressRows"></tbody>
         </table>
       </div>
-      <p class="case-meta" id="progressNote" hidden>Assignment progress matches your submissions to active case files by school, class and section. Totals appear when all matching files have a reliable count.</p>
+      <p class="case-meta" id="progressNote" hidden>Select a Remaining count to see its case files. Totals appear when all matching files have a reliable count.</p>
+    </section>
+    <section class="panel" id="progressAssignments" aria-labelledby="progressAssignmentsTitle" hidden>
+      <div class="panel-head">
+        <h2 id="progressAssignmentsTitle" tabindex="-1">Assignment details</h2>
+        <button class="btn" id="closeProgressAssignments" type="button">Close details</button>
+      </div>
+      <p class="case-meta" id="progressAssignmentsNote" hidden></p>
+      <div class="progress-file-list" id="progressFiles"></div>
     </section>
   </main>
-  <script type="module" src="js/my-progress.js?v=unified-counts"></script>
+  <script type="module" src="js/my-progress.js?v=assignment-details"></script>
   <script type="module" src="js/portal-sidebar.js?v=my-progress"></script>
 </body>
 </html>

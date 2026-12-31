@@ -70,7 +70,8 @@ const els = {
   countAcademic: document.getElementById("countAcademic"),
 };
 
-const view = new URLSearchParams(location.search).get("view");
+const params = new URLSearchParams(location.search);
+const view = params.get("view");
 const session = await requireSession();
 if (session?.role === "DEO" && view === "overview") location.replace("my-progress.html");
 else if (session) initSelectionPage();
@@ -91,7 +92,11 @@ function initSelectionPage() {
   renderSession();
   renderCategories();
   bindActions();
-  const savedProject = sessionStorage.getItem("project");
+  const requestedStream = params.get("stream");
+  const openUsualEntry = view === "entry" && params.get("project") === "gihd"
+    && ["A", "B"].includes(requestedStream) && session.role === "DEO" && session.projects.includes("gihd");
+  if (openUsualEntry) sessionStorage.setItem("stream", requestedStream);
+  const savedProject = openUsualEntry ? "gihd" : sessionStorage.getItem("project");
   els.projectField.classList.toggle("hidden", !session.projects.length);
   if (session.projects.includes(savedProject)) setProject(savedProject);
   else if (!session.projects.length) showAccessMessage("No projects are assigned to your account.");

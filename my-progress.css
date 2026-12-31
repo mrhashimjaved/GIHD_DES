@@ -1,0 +1,10 @@
+.progress-file-list { display: grid; gap: 12px; }
+.progress-file { display: grid; gap: 8px; }
+.progress-file h3, .progress-file p { margin: 0; }
+.progress-file-locations { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.progress-file-locations li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.progress-file-locations .btn { margin-inline-start: auto; }
+@media (max-width: 600px) {
+  .progress-file-locations li { align-items: start; flex-direction: column; }
+  .progress-file-locations .btn { margin-inline-start: 0; }
+}

@@ -30,7 +30,7 @@ begin
     select f.id, f.project, case when f.project = 'gihd' then '' else coalesce(f.assessment_wave, '') end as wave,
       f.assigned_stream as stream,
       coalesce(f.manual_total, des_private.case_file_row_total(f.sections)) as assigned,
-      f.manual_total, f.sections
+      f.manual_total, f.assigned_date, f.sections
     from public.des_case_files f
     where f.deo_id = account.id and f.project = any(account.projects) and f.active
   ), scopes as (
@@ -81,15 +81,16 @@ begin
     select m.project, m.wave, m.stream from matches m
     group by m.project, m.wave, m.stream, m.serial_no, m.route having count(*) > 1
   ), file_counts as (
-    select f.id, f.project, f.wave, f.stream, f.assigned, f.manual_total, f.sections,
+    select f.id, f.project, f.wave, f.stream, f.assigned, f.manual_total, f.assigned_date, f.sections,
       (select count(distinct (lower(btrim(m.serial_no)), m.route)) from matches m where m.id = f.id) as submitted
     from own_files f
   )
   select s.project, nullif(s.wave, ''), s.stream,
     (select count(*) from own_entries e where (e.project, e.wave, e.stream) = (s.project, s.wave, s.stream)),
     coalesce((select jsonb_agg(jsonb_build_object(
-      'id', f.id, 'assigned', f.assigned, 'manual_total', f.manual_total, 'submitted', f.submitted, 'sections', f.sections
-    ) order by f.id) from file_counts f where (f.project, f.wave, f.stream) = (s.project, s.wave, s.stream)), '[]'::jsonb),
+      'id', f.id, 'assigned', f.assigned, 'manual_total', f.manual_total,
+      'assigned_date', f.assigned_date, 'submitted', f.submitted, 'sections', f.sections
+    ) order by f.assigned_date desc, f.id) from file_counts f where (f.project, f.wave, f.stream) = (s.project, s.wave, s.stream)), '[]'::jsonb),
     exists (select 1 from overlapping_locations o where (o.project, o.wave, o.stream) = (s.project, s.wave, s.stream))
     or exists (select 1 from own_files f where f.project = s.project
       and (f.wave = s.wave or f.wave = '') and (f.stream = s.stream or f.stream is null)

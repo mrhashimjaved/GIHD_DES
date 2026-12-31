@@ -161,6 +161,8 @@ The **QC Workflow** tab on Overview shows how Stream A/B entry, discrepancy chec
 
 Assignment reporting uses the file’s manual target first, then saved row counts, with an unambiguous Assessment Log count available for legacy rows without a saved count. In NSMHP, `none` and `One Section Only` match a blank assignment section within the same DEO, school, class, wave, and stream. Case Count Verification lists each active case file’s assigned target and matched submissions. Apply the current [supabase_my_progress.sql](supabase_my_progress.sql) before publishing the updated assignment views.
 
+In **My Progress**, select **Remaining** to see the DEO’s active case files, file dates, locations, and assigned, matched, and pending counts. NSMHP links open the assigned entry form. Usual Imp. links select the project and stream so the DEO can choose the appropriate questionnaire.
+
 Deploy [supabase_isolate_test_submissions.sql](supabase_isolate_test_submissions.sql) before publishing the test-entry forms. The designated `test-user` account saves to private test storage. Test Stream B requires a matching test Stream A and test entries cannot appear in production pairing, QC, or exports. Test assignments remain available to that DEO and Admins but are excluded from live assignment reporting.
 
 On NSMHP quality control, **Data Entry Errors** counts affected cases by serial, route and wave and shows how many incorrect answers QC flagged for each named item. Filter the tab by operator or wave, or expand a case for details.
