@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="gihd-favicon-transparent.png" type="image/png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Suggestions | GIHD-DES</title>
+  <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
+  <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
+  <link rel="stylesheet" href="suggestions.css">
+</head>
+<body>
+  <header class="page-heading"><div class="wrap top-row">
+    <div class="brand"><h1 id="suggestionTitle">Suggestions</h1></div>
+  </div></header>
+  <main class="wrap dashboard">
+    <section class="panel" aria-labelledby="suggestionTitle">
+      <form id="suggestionForm" class="suggestion-form" hidden>
+        <label for="suggestionSubject">Subject</label>
+        <input id="suggestionSubject" name="subject" required maxlength="120">
+        <label for="suggestionMessage">Suggestion</label>
+        <textarea id="suggestionMessage" name="message" rows="5" required maxlength="2000" aria-describedby="suggestionHelp"></textarea>
+        <p id="suggestionHelp" class="case-meta">Admins and Super Users can see your name and suggestion. Keep participant names and case details out of suggestions.</p>
+        <button type="submit" class="btn primary">Send suggestion</button>
+      </form>
+      <p id="suggestionStatus" class="case-meta" role="status"></p>
+      <div id="suggestionInbox" class="suggestion-inbox" hidden></div>
+    </section>
+  </main>
+  <script type="module" src="js/suggestions.js"></script>
+  <script type="module" src="js/portal-sidebar.js?v=suggestions"></script>
+</body>
+</html>

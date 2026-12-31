@@ -1,0 +1,11 @@
+.suggestion-form { display:grid; gap:8px; max-width:42rem; }
+.suggestion-form label { font-weight:650; }
+.suggestion-form input, .suggestion-form textarea {
+  width:100%; padding:8px 10px; border:1px solid var(--hair); border-radius:8px;
+  color:inherit; background:var(--surface); font:inherit;
+}
+.suggestion-form textarea { resize:vertical; }
+.suggestion-form .btn { justify-self:start; }
+.suggestion-inbox article { padding:12px 0; border-bottom:1px solid var(--hair); overflow-wrap:anywhere; }
+.suggestion-inbox h2 { font-size:1rem; margin:0 0 4px; }
+.suggestion-message { white-space:pre-wrap; margin:6px 0 0; }

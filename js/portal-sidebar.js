@@ -8,11 +8,13 @@ const ITEMS = [
   ["assignments", "Case File Assignment", "admin.html#assignments", "▣"],
   ["verification", "QC (Verification)", "select.html?view=verification", "✓"],
   ["export", "Export Data", "export.html", "⇩"],
+  ["suggestions", "Make a suggestion", "suggestions.html", "✉"],
   ["users", "User Management", "admin.html#users", "♙"],
 ];
 
 function currentItem() {
   const page = location.pathname.split("/").pop();
+  if (page === "suggestions.html") return "suggestions";
   if (page === "admin.html") return ["#assignments", "#assignments-history", "#assignments-schedule"].includes(location.hash) ? "assignments" : "users";
   if (page === "qc.html" || page === "nsmhp-qc.html") return "verification";
   if (page === "export.html") return "export";
@@ -24,6 +26,7 @@ function currentItem() {
 
 function canSee(item, session) {
   const admin = ["Admin", "Super User"].includes(session.role);
+  if (item === "suggestions") return admin || ["DEO", "QC"].includes(session.role);
   if (["assignments", "export", "users"].includes(item)) return admin;
   if (item === "verification") return admin || session.role === "QC";
   if (item === "schedule") return ["DEO", "QC"].includes(session.role);
@@ -75,7 +78,8 @@ async function init() {
     if (personalProgress) link.href = "my-progress.html";
     const qcSchedule = id === "schedule" && session.role === "QC";
     if (qcSchedule) link.href = "qc-schedule.html";
-    const label = personalProgress ? "My Progress" : qcSchedule ? "My QC Schedule" : defaultLabel;
+    const label = id === "suggestions" && ["Admin", "Super User"].includes(session.role) ? "Suggestions inbox"
+      : personalProgress ? "My Progress" : qcSchedule ? "My QC Schedule" : defaultLabel;
     if (id === "verification" && session.projects.length === 1) {
       const [project] = session.projects;
       if (project === "gihd") link.href = "qc.html#review";

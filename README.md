@@ -540,3 +540,7 @@ Example:
 - Records are not saved offline if the browser closes before submission.
 - The project does not include automated tests.
 - Google Sheets availability depends on the deployed Apps Script endpoint and network connectivity.
+
+## Suggestions
+
+DEOs and QCs can open **Make a suggestion** from the portal menu. Admins and Super Users can read submissions in **Suggestions inbox**. The inbox shows the subject, message, sender, role, and submission time. Apply `supabase_portal_suggestions.sql` before publishing the portal files.
