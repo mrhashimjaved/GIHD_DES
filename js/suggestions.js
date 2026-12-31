@@ -41,25 +41,57 @@ async function sendSuggestion(event) {
 async function loadInbox() {
   status.textContent = "Loading suggestions…";
   try {
-    const rows = await callPortal("des_suggestion_inbox");
-    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+    const rows = await callPortal("des_suggestion_headers");
     const entries = rows.map((row) => {
-      const article = document.createElement("article");
-      const subject = document.createElement("h2");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "suggestion-row";
+      button.setAttribute("aria-haspopup", "dialog");
+      const sender = document.createElement("span");
+      sender.textContent = row.sender_name;
+      const subject = document.createElement("span");
       subject.textContent = row.subject;
-      const sender = document.createElement("p");
-      sender.className = "case-meta";
-      sender.textContent = `${row.sender_name} · ${row.sender_role} · ${dateFormat.format(new Date(row.submitted_at))}`;
-      const message = document.createElement("p");
-      message.className = "suggestion-message";
-      message.textContent = row.message;
-      article.append(subject, sender, message);
-      return article;
+      button.append(sender, subject);
+      setReadState(button, row.unread);
+      button.addEventListener("click", () => openSuggestion(row.id, button));
+      return button;
     });
     inbox.replaceChildren(...entries);
     inbox.hidden = !entries.length;
     status.textContent = entries.length ? "" : "No suggestions yet.";
   } catch {
     status.textContent = "Could not load suggestions. Refresh the page to try again.";
+  }
+}
+
+function setReadState(button, unread) {
+  button.classList.toggle("suggestion-unread", unread);
+  const [sender, subject] = button.children;
+  button.setAttribute("aria-label", `${unread ? "Unread suggestion" : "Suggestion"} from ${sender.textContent}: ${subject.textContent}`);
+}
+
+async function openSuggestion(id, button) {
+  const dialog = document.getElementById("suggestionDetail");
+  if (dialog.open) return;
+  const title = document.getElementById("suggestionDetailTitle");
+  const sender = document.getElementById("suggestionDetailSender");
+  const message = document.getElementById("suggestionDetailMessage");
+  title.textContent = button.lastElementChild.textContent;
+  sender.textContent = "";
+  message.textContent = "Loading message…";
+  dialog.showModal();
+  const request = Symbol();
+  dialog.suggestionRequest = request;
+  try {
+    const [row] = await callPortal("des_open_suggestion", { selected_id: id });
+    if (!row) throw new Error("Suggestion unavailable");
+    setReadState(button, false);
+    window.dispatchEvent(new Event("des:suggestions-read"));
+    if (!dialog.open || dialog.suggestionRequest !== request) return;
+    const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+    sender.textContent = `${row.sender_name} · ${row.sender_role} · ${date.format(new Date(row.submitted_at))}`;
+    message.textContent = row.message;
+  } catch {
+    if (dialog.open && dialog.suggestionRequest === request) message.textContent = "Could not open this suggestion. Close it and try again.";
   }
 }

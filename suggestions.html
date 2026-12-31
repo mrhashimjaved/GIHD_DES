@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Suggestions | GIHD-DES</title>
   <link rel="stylesheet" href="qc-dashboard.css?v=shared-header">
-  <link rel="stylesheet" href="portal-sidebar.css?v=shared-header">
-  <link rel="stylesheet" href="suggestions.css">
+  <link rel="stylesheet" href="portal-sidebar.css?v=suggestion-unread">
+  <link rel="stylesheet" href="suggestions.css?v=unread">
 </head>
 <body>
   <header class="page-heading"><div class="wrap top-row">
@@ -28,7 +28,15 @@
       <div id="suggestionInbox" class="suggestion-inbox" hidden></div>
     </section>
   </main>
-  <script type="module" src="js/suggestions.js"></script>
-  <script type="module" src="js/portal-sidebar.js?v=suggestions"></script>
+  <dialog class="panel suggestion-detail" id="suggestionDetail" aria-labelledby="suggestionDetailTitle">
+    <div class="panel-head">
+      <h2 id="suggestionDetailTitle"></h2>
+      <form method="dialog"><button class="btn" autofocus>Close</button></form>
+    </div>
+    <p class="case-meta" id="suggestionDetailSender"></p>
+    <p class="suggestion-message" id="suggestionDetailMessage" role="status"></p>
+  </dialog>
+  <script type="module" src="js/suggestions.js?v=unread"></script>
+  <script type="module" src="js/portal-sidebar.js?v=suggestion-unread"></script>
 </body>
 </html>

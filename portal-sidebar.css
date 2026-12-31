@@ -96,3 +96,10 @@
   .portal-sidebar nav, .portal-sidebar-footer { padding-inline: 5px; }
   .portal-sidebar nav a, .portal-sidebar-toggle, .portal-sidebar-account summary { padding-inline: 5px; }
 }
+
+.portal-sidebar [data-nav="suggestions"] .portal-sidebar-icon { position:relative; }
+.portal-sidebar .portal-suggestion-badge {
+  position:absolute; top:0; right:0; min-width:16px; height:16px; padding:0 3px;
+  border-radius:10px; background:#b91c1c; color:#fff; font:700 10px/16px system-ui;
+  text-align:center; box-shadow:0 0 0 1px #fff;
+}

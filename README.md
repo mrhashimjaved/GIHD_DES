@@ -543,4 +543,4 @@ Example:
 
 ## Suggestions
 
-DEOs and QCs can open **Make a suggestion** from the portal menu. Admins and Super Users can read submissions in **Suggestions inbox**. The inbox shows the subject, message, sender, role, and submission time. Apply `supabase_portal_suggestions.sql` before publishing the portal files.
+DEOs and QCs can open **Make a suggestion** from the portal menu. Admins and Super Users can read submissions in **Suggestions inbox**. The inbox lists sender and subject. Open a row to read the message. The red envelope badge counts unread suggestions separately for each Admin and Super User. Apply `supabase_suggestion_unread.sql` after the initial migration before publishing the inbox update. Apply `supabase_portal_suggestions.sql` before publishing the portal files.

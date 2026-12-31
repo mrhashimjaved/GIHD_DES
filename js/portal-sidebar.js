@@ -1,4 +1,4 @@
-import { getSession } from "./auth.js";
+import { callPortal, getSession } from "./auth.js";
 import { renderPortalHeader } from "./portal-header.js";
 
 const ITEMS = [
@@ -31,6 +31,31 @@ function canSee(item, session) {
   if (item === "verification") return admin || session.role === "QC";
   if (item === "schedule") return ["DEO", "QC"].includes(session.role);
   return true;
+}
+
+function bindSuggestionBadge(link, icon, label) {
+  const badge = document.createElement("span");
+  badge.className = "portal-suggestion-badge";
+  badge.hidden = true;
+  icon.append(badge);
+  let refreshId = 0;
+  async function refresh() {
+    if (document.hidden) return;
+    const id = ++refreshId;
+    try {
+      const count = Number(await callPortal("des_suggestion_unread_count"));
+      if (id !== refreshId) return;
+      badge.hidden = !(count > 0);
+      badge.textContent = count > 99 ? "99+" : String(count);
+      link.setAttribute("aria-label", count > 0 ? `${label}, ${count} unread` : label);
+    } catch {
+      // Keep the last known count if a refresh fails.
+    }
+  }
+  window.addEventListener("des:suggestions-read", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  window.setInterval(refresh, 30000);
+  void refresh();
 }
 
 async function init() {
@@ -90,6 +115,7 @@ async function init() {
     link.setAttribute("aria-label", label);
     const icon = document.createElement("span"); icon.className = "portal-sidebar-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = symbol;
     const text = document.createElement("span"); text.className = "portal-sidebar-label"; text.textContent = label;
+    if (id === "suggestions" && label === "Suggestions inbox") bindSuggestionBadge(link, icon, label);
     link.replaceChildren(icon, text);
     nav.append(link);
   }
